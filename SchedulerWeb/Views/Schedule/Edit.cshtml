@@ -1,0 +1,119 @@
+﻿@model SchedulerWeb.Models.Schedule
+
+@{
+    ViewData["Title"] = "Edit Schedule";
+}
+
+<div class="container mt-4">
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <h2>
+                <a asp-action="Details" asp-route-id="@Model.ScheduleID" class="text-decoration-none">
+                    <i class="bi bi-arrow-left"></i>
+                </a>
+                Edit Schedule
+            </h2>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-body">
+                    <form asp-action="Edit" method="post">
+                        <input type="hidden" asp-for="ScheduleID" />
+                        <input type="hidden" asp-for="CreatedDate" />
+                        <input type="hidden" asp-for="CreatedBy" />
+
+                        <div class="mb-3">
+                            <label asp-for="TenantID" class="form-label">Tenant *</label>
+                            <select asp-for="TenantID" class="form-select" required>
+                                <option value="">-- Select Tenant --</option>
+                                @foreach (var tenant in (List<SchedulerWeb.Models.Tenant>)ViewBag.Tenants)
+                                {
+                                    <option value="@tenant.TenantID" selected="@(Model.TenantID == tenant.TenantID)">
+                                        @tenant.TenantName
+                                    </option>
+                                }
+                            </select>
+                            <span asp-validation-for="TenantID" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="ScheduleName" class="form-label">Schedule Name *</label>
+                            <input asp-for="ScheduleName" class="form-control" required />
+                            <span asp-validation-for="ScheduleName" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label">Description</label>
+                            <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                        </div>
+
+                        @* Hide timezone field
+                        <div class="mb-3">
+                            <label asp-for="TimeZone" class="form-label">Timezone</label>
+                            <select asp-for="TimeZone" class="form-select">
+                                <option value="W. Europe Standard Time">W. Europe Standard Time (UTC+1)</option>
+                                <option value="Central European Standard Time">Central European Standard Time (UTC+1)</option>
+                                <option value="GMT Standard Time">GMT Standard Time (UTC+0)</option>
+                                <option value="Eastern Standard Time">Eastern Standard Time (UTC-5)</option>
+                                <option value="Pacific Standard Time">Pacific Standard Time (UTC-8)</option>
+                            </select>
+                        </div>
+                        *@
+
+                        <div class="mb-3 form-check">
+                            <input asp-for="IsActive" class="form-check-input" />
+                            <label asp-for="IsActive" class="form-check-label">Active</label>
+                        </div>
+
+                        <div class="d-flex justify-content-between mt-4">
+                            <a asp-action="Details" asp-route-id="@Model.ScheduleID" class="btn btn-secondary">
+                                <i class="bi bi-x-circle"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-save"></i> Save Changes
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card bg-light">
+                <div class="card-body">
+                    <h5 class="card-title">Quick Links</h5>
+                    <div class="d-grid gap-2">
+                        <a asp-action="Calendar" asp-route-id="@Model.ScheduleID" class="btn btn-success btn-sm">
+                            <i class="bi bi-calendar3"></i> Calendar
+                        </a>
+                        <a asp-action="OpeningHours" asp-route-id="@Model.ScheduleID" class="btn btn-secondary btn-sm">
+                            <i class="bi bi-clock"></i> Opening Hours
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card bg-light mt-3">
+                <div class="card-body">
+                    <h6 class="card-title">Schedule Info</h6>
+                    <p class="small mb-1"><strong>Created:</strong><br />@Model.CreatedDate.ToString("yyyy-MM-dd HH:mm")</p>
+                    <p class="small mb-0"><strong>By:</strong> @Model.CreatedBy</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+}
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

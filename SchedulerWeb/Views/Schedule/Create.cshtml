@@ -1,0 +1,168 @@
+﻿@model SchedulerWeb.Models.Schedule
+
+@{
+    ViewData["Title"] = "Create Schedule";
+    var currentUser = ViewBag.CurrentUser as SchedulerWeb.Models.AppUser;
+    var tenants = ViewBag.Tenants as List<SchedulerWeb.Models.Tenant> ?? new List<SchedulerWeb.Models.Tenant>();
+    var selectedTenantId = ViewBag.SelectedTenantId as int?;
+}
+
+<div class="container mt-4">
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <h2>
+                <a asp-action="Index" class="text-decoration-none">
+                    <i class="bi bi-arrow-left"></i>
+                </a>
+                Create New Schedule
+            </h2>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-body">
+                    <form asp-action="Create" method="post">
+                        @* Tenant Selection - Behavior depends on user permissions *@
+                        @if (currentUser != null && currentUser.CanSelectTenant && tenants.Count > 1)
+                        {
+                            @* Admin or multi-tenant user: Show dropdown *@
+                            <div class="mb-3">
+                                <label asp-for="TenantID" class="form-label">
+                                    <i class="bi bi-building"></i> Tenant <span class="text-danger">*</span>
+                                </label>
+                                <select asp-for="TenantID" class="form-select" required>
+                                    <option value="">-- Select Tenant --</option>
+                                    @foreach (var tenant in tenants)
+                                    {
+                                        <option value="@tenant.TenantID" selected="@(selectedTenantId == tenant.TenantID)">
+                                            @tenant.TenantName
+                                        </option>
+                                    }
+                                </select>
+                                <span asp-validation-for="TenantID" class="text-danger"></span>
+                            </div>
+                        }
+                        else if (tenants.Count == 1)
+                        {
+                            @* Single tenant user: Hidden field with tenant shown as info *@
+                            <input type="hidden" asp-for="TenantID" value="@tenants.First().TenantID" />
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-building"></i> Tenant
+                                </label>
+                                <div class="form-control-plaintext">
+                                    <strong>@tenants.First().TenantName</strong>
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            @* Fallback: Standard dropdown *@
+                            <div class="mb-3">
+                                <label asp-for="TenantID" class="form-label">Tenant *</label>
+                                <select asp-for="TenantID" class="form-select" required>
+                                    <option value="">-- Select Tenant --</option>
+                                    @foreach (var tenant in tenants)
+                                    {
+                                        <option value="@tenant.TenantID">@tenant.TenantName</option>
+                                    }
+                                </select>
+                                <span asp-validation-for="TenantID" class="text-danger"></span>
+                            </div>
+                        }
+
+                        <div class="mb-3">
+                            <label asp-for="ScheduleName" class="form-label">Schedule Name <span class="text-danger">*</span></label>
+                            <input asp-for="ScheduleName" class="form-control" placeholder="e.g., Customer Support Schedule" required />
+                            <span asp-validation-for="ScheduleName" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label">Description</label>
+                            <textarea asp-for="Description" class="form-control" rows="3"
+                                      placeholder="Brief description of this schedule"></textarea>
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3 form-check">
+                            <input asp-for="IsActive" class="form-check-input" checked />
+                            <label asp-for="IsActive" class="form-check-label">Active</label>
+                        </div>
+
+                        <div class="alert alert-info">
+                            <strong>Note:</strong> After creating the schedule, you'll be able to configure:
+                            <ul class="mb-0">
+                                <li>Weekly opening hours (default: Mon-Fri 08:00-17:00)</li>
+                                <li>Exceptions (meetings, holidays, closures)</li>
+                            </ul>
+                        </div>
+
+                        <div class="d-flex justify-content-between mt-4">
+                            <a asp-action="Index" class="btn btn-secondary">
+                                <i class="bi bi-x-circle"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-plus-circle"></i> Create Schedule
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card bg-light">
+                <div class="card-body">
+                    <h5 class="card-title">Quick Guide</h5>
+                    <p class="card-text">
+                        <strong>Step 1:</strong> Create the schedule<br />
+                        <strong>Step 2:</strong> Configure weekly opening hours<br />
+                        <strong>Step 3:</strong> Add exceptions as needed
+                    </p>
+                    <p class="card-text small text-muted">
+                        Default opening hours (Mon-Fri 08:00-17:00) will be created automatically.
+                    </p>
+                </div>
+            </div>
+
+            @if (currentUser != null)
+            {
+                <div class="card bg-light mt-3">
+                    <div class="card-body small">
+                        <h6 class="card-title">Your Access</h6>
+                        @if (currentUser.IsAdmin)
+                        {
+                            <span class="badge bg-warning text-dark">Administrator</span>
+                            <p class="mt-2 mb-0">You can create schedules in any tenant.</p>
+                        }
+                        else
+                        {
+                            <p class="mb-1">You can create schedules in:</p>
+                            <ul class="mb-0">
+                                @foreach (var tenant in tenants)
+                                {
+                                    <li>@tenant.TenantName</li>
+                                }
+                            </ul>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+}
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}
+
+
+

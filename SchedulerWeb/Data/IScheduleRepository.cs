@@ -1,0 +1,62 @@
+﻿using SchedulerWeb.Models;
+
+namespace SchedulerWeb.Data
+{
+    public interface IScheduleRepository
+    {
+        // Schedules
+        Task<List<Schedule>> GetAllSchedulesAsync(int? tenantId = null);
+        Task<Schedule?> GetScheduleByIdAsync(int scheduleId);
+        Task<int> CreateScheduleAsync(Schedule schedule);
+        Task<bool> UpdateScheduleAsync(Schedule schedule);
+        Task<bool> DeleteScheduleAsync(int scheduleId);
+
+        // Opening Hours
+        Task<List<OpeningHours>> GetOpeningHoursAsync(int scheduleId);
+        Task<bool> SaveOpeningHoursAsync(int scheduleId, List<OpeningHours> hours);
+
+        // Exceptions
+        Task<List<ScheduleException>> GetExceptionsAsync(int scheduleId, DateTime? startDate = null, DateTime? endDate = null);
+        Task<ScheduleException?> GetExceptionByIdAsync(int exceptionId);
+        Task<int> CreateExceptionAsync(ScheduleException exception);
+        Task<bool> UpdateExceptionAsync(ScheduleException exception);
+        Task<bool> DeleteExceptionAsync(int exceptionId);
+
+        Task<bool> DeleteRecurringSeriesAsync(Guid recurrenceGroupId);
+        Task<int> GetRecurringSeriesCountAsync(Guid recurrenceGroupId);
+
+        // Schedule Status
+        Task<ScheduleStatusResult> GetScheduleStatusAsync(int scheduleId, DateTime? checkDateTime = null);
+
+        // Tenants
+        Task<List<Tenant>> GetAllTenantsAsync();
+
+        // Schedule Groups
+        Task<List<ScheduleGroup>> GetAllGroupsAsync();
+        Task<ScheduleGroup?> GetGroupByIdAsync(int groupId);
+        Task<int> CreateGroupAsync(ScheduleGroup group);
+        Task<bool> UpdateGroupAsync(ScheduleGroup group);
+        Task<bool> DeleteGroupAsync(int groupId);
+
+        // Group Members
+        Task<List<Schedule>> GetSchedulesInGroupAsync(int groupId);
+        Task<bool> AddScheduleToGroupAsync(int groupId, int scheduleId, string addedBy);
+        Task<bool> RemoveScheduleFromGroupAsync(int groupId, int scheduleId);
+
+        // User Access
+        Task<List<ScheduleGroup>> GetUserAccessibleGroupsAsync(string username);
+        Task<List<Schedule>> GetUserAccessibleSchedulesAsync(string username);
+        Task<bool> GrantUserAccessAsync(string username, int groupId, string accessLevel, string grantedBy);
+        Task<bool> RevokeUserAccessAsync(string username, int groupId);
+        Task<string?> GetUserAccessLevelAsync(string username, int groupId);
+
+    }
+
+    public class ScheduleStatusResult
+    {
+        public string Status { get; set; } = "Closed";
+        public string Message { get; set; } = string.Empty;
+        public string? AudioFile { get; set; }
+        public DateTime CheckedDateTime { get; set; }
+    }
+}
