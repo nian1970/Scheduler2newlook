@@ -14,9 +14,10 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
 {
-    options.IdleTimeout = TimeSpan.FromMinutes(30);
+    options.IdleTimeout = TimeSpan.FromHours(8); // Match cookie timeout
     options.Cookie.HttpOnly = true;
     options.Cookie.IsEssential = true;
+    options.Cookie.Name = "SchedulerWeb.Session";
 });
 
 // DB
@@ -39,7 +40,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.LogoutPath = "/Account/Logout";
         options.AccessDeniedPath = "/Account/AccessDenied";
 
-        options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+        options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.SlidingExpiration = true;
 
         options.Cookie.Name = "SchedulerWeb.Auth";
@@ -47,44 +48,72 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Cookie.IsEssential = true;
         options.Cookie.SameSite = SameSiteMode.Lax;
         options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+
+        // ✅ FIXED: Activity tracking for session refresh
+        options.Events.OnValidatePrincipal = async context =>
+        {
+            var userService = context.HttpContext.RequestServices
+                .GetRequiredService<IUserService>();
+            var user = await userService.GetCurrentUserAsync();
+
+            if (user != null)
+            {
+                // Update last activity every 5 minutes
+                var lastUpdateKey = "LastUpdate";
+
+                // ✅ CORRECT WAY: Use TryGetValue instead of GetValueOrDefault
+                string? lastUpdateStr = null;
+                context.Properties.Items.TryGetValue(lastUpdateKey, out lastUpdateStr);
+
+                DateTime lastUpdate = DateTime.MinValue;
+                if (!string.IsNullOrEmpty(lastUpdateStr))
+                {
+                    DateTime.TryParse(lastUpdateStr, out lastUpdate);
+                }
+
+                if (DateTime.UtcNow - lastUpdate > TimeSpan.FromMinutes(5))
+                {
+                    context.Properties.Items[lastUpdateKey] = DateTime.UtcNow.ToString("o");
+                    context.ShouldRenew = true;
+                }
+            }
+        };
     });
 
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
+// Optional: Seed admin user (comment out after first run)
+/*
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<SchedulerDbContext>();
+    var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<AppUser>>();
 
-//using (var scope = app.Services.CreateScope())
-//{
-//    var db = scope.ServiceProvider.GetRequiredService<SchedulerDbContext>();
-//    var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<AppUser>>();
+    var username = "admin";
+    var pin = "admin123";
 
-//    var username = "nian";
-//    var pin = "nian";
+    var user = db.AppUsers.FirstOrDefault(u => u.Username == username);
+    if (user == null)
+    {
+        user = new AppUser
+        {
+            Username = username,
+            DisplayName = "Administrator",
+            IsAdmin = true,
+            IsActive = true,
+            CreatedDate = DateTime.Now
+        };
 
-//    var user = db.AppUsers.FirstOrDefault(u => u.Username == username);
-//    if (user == null)
-//    {
-//        user = new AppUser
-//        {
-//            Username = username,
-//            DisplayName = "nian",
-//            IsAdmin = true,
-//            IsActive = true
-//        };
-
-//        user.PinHash = hasher.HashPassword(user, pin);
-//        db.AppUsers.Add(user);
-//        db.SaveChanges();
-//    }
-//    else if (string.IsNullOrWhiteSpace(user.PinHash))
-//    {
-//        user.PinHash = hasher.HashPassword(user, pin);
-//        db.SaveChanges();
-//    }
-//}
-
-
+        user.PinHash = hasher.HashPassword(user, pin);
+        db.AppUsers.Add(user);
+        db.SaveChanges();
+        
+        Console.WriteLine($"Admin user created: {username} / {pin}");
+    }
+}
+*/
 
 if (!app.Environment.IsDevelopment())
 {

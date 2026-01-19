@@ -1,5 +1,4 @@
-﻿
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SchedulerWeb.Data;
 using SchedulerWeb.Models;
@@ -44,11 +43,14 @@ namespace SchedulerWeb.Controllers
             return await _userService.CanUserAccessTenantAsync(currentUser.Username, tenantId);
         }
 
+
         private async Task<bool> EnsureTenantEditAsync(AppUser currentUser, int tenantId)
         {
             if (currentUser.IsAdmin) return true;
             return await _userService.CanUserEditTenantAsync(currentUser.Username, tenantId);
         }
+
+        // GET: Schedule
 
         // GET: Schedule
         public async Task<IActionResult> Index(int? tenantId)
@@ -82,19 +84,28 @@ namespace SchedulerWeb.Controllers
             // If still no tenant selected -> show select tenant UI
             if (!tenantId.HasValue)
             {
-                TempData["Error"] = "Please select a tenant.";
-                ViewBag.Tenants = currentUser.IsAdmin
-                    ? await _repository.GetAllTenantsAsync()
-                    : userTenants;
-                ViewBag.SelectedTenantId = null;
-                ViewBag.CurrentUser = currentUser;
+                // Try to use default tenant
+                tenantId = currentUser.DefaultTenantID;
 
-                HttpContext.Session.Remove("SelectedTenantID");
-                return View(new List<Schedule>());
+                // If still no tenant, use first available tenant
+                if (!tenantId.HasValue && userTenants.Any())
+                {
+                    tenantId = userTenants.First().TenantID;
+                }
+
+                // If admin and no tenant selected, get first tenant from all tenants
+                if (!tenantId.HasValue && currentUser.IsAdmin)
+                {
+                    var allTenants = await _repository.GetAllTenantsAsync();
+                    if (allTenants.Any())
+                    {
+                        tenantId = allTenants.First().TenantID;
+                    }
+                }
             }
 
             // Validate selected tenant against permissions
-            if (!currentUser.IsAdmin && !userTenants.Any(t => t.TenantID == tenantId.Value))
+            if (!currentUser.IsAdmin && tenantId.HasValue && !userTenants.Any(t => t.TenantID == tenantId.Value))
             {
                 TempData["Error"] = "You do not have access to this tenant.";
                 tenantId = currentUser.DefaultTenantID;
@@ -106,12 +117,13 @@ namespace SchedulerWeb.Controllers
 
             if (!tenantId.HasValue)
             {
-                TempData["Error"] = "Please select a tenant.";
+                TempData["Info"] = "Please select a tenant to view schedules.";
                 ViewBag.Tenants = currentUser.IsAdmin
                     ? await _repository.GetAllTenantsAsync()
                     : userTenants;
                 ViewBag.SelectedTenantId = null;
                 ViewBag.CurrentUser = currentUser;
+                HttpContext.Session.Remove("SelectedTenantID");
                 return View(new List<Schedule>());
             }
 
@@ -119,6 +131,12 @@ namespace SchedulerWeb.Controllers
             HttpContext.Session.SetInt32("SelectedTenantID", tenantId.Value);
 
             var schedules = await _repository.GetAllSchedulesAsync(tenantId);
+
+            // Filter inactive schedules based on user preference
+            //if (!currentUser.ShowInactiveSchedules)
+            //{
+            //    schedules = schedules.Where(s => s.IsActive);
+            //}
 
             ViewBag.Tenants = currentUser.IsAdmin
                 ? await _repository.GetAllTenantsAsync()
@@ -128,6 +146,93 @@ namespace SchedulerWeb.Controllers
 
             return View(schedules);
         }
+        //public async Task<IActionResult> Index(int? tenantId)
+        //{
+        //    var currentUser = await RequireCurrentUserAsync();
+        //    if (currentUser == null)
+        //        return RedirectToAction("Login", "Account");
+
+        //    // Get user's accessible tenants
+        //    var userTenants = currentUser.TenantAccess
+        //        .Where(ta => ta.Tenant != null)
+        //        .Select(ta => ta.Tenant!)
+        //        .ToList();
+
+        //    if (!userTenants.Any() && !currentUser.IsAdmin)
+        //    {
+        //        TempData["Error"] = "You do not have access to any tenants. Please contact an administrator.";
+        //        ViewBag.Tenants = new List<Tenant>();
+        //        ViewBag.CurrentUser = currentUser;
+        //        return View(new List<Schedule>());
+        //    }
+
+        //    // Reuse last selected tenant from Session if not provided
+        //    if (!tenantId.HasValue)
+        //    {
+        //        var sessionTenantId = HttpContext.Session.GetInt32("SelectedTenantID");
+        //        if (sessionTenantId.HasValue)
+        //            tenantId = sessionTenantId.Value;
+        //    }
+
+        //    // If still no tenant selected -> show select tenant UI
+        //    if (!tenantId.HasValue)
+        //    {
+        //        // Try to use default tenant
+        //        tenantId = currentUser.DefaultTenantID;
+
+        //        // If still no tenant, use first available tenant
+        //        if (!tenantId.HasValue && userTenants.Any())
+        //        {
+        //            tenantId = userTenants.First().TenantID;
+        //        }
+
+        //        // If admin and no tenant selected, get first tenant from all tenants
+        //        if (!tenantId.HasValue && currentUser.IsAdmin)
+        //        {
+        //            var allTenants = await _repository.GetAllTenantsAsync();
+        //            if (allTenants.Any())
+        //            {
+        //                tenantId = allTenants.First().TenantID;
+        //            }
+        //        }
+        //    }
+
+        //    // Validate selected tenant against permissions
+        //    if (!currentUser.IsAdmin && tenantId.HasValue && !userTenants.Any(t => t.TenantID == tenantId.Value))
+        //    {
+        //        TempData["Error"] = "You do not have access to this tenant.";
+        //        tenantId = currentUser.DefaultTenantID;
+
+        //        // If still not valid, fallback to first tenant
+        //        if (tenantId == null || !userTenants.Any(t => t.TenantID == tenantId.Value))
+        //            tenantId = userTenants.FirstOrDefault()?.TenantID;
+        //    }
+
+        //    if (!tenantId.HasValue)
+        //    {
+        //        TempData["Info"] = "Please select a tenant to view schedules.";
+        //        ViewBag.Tenants = currentUser.IsAdmin
+        //            ? await _repository.GetAllTenantsAsync()
+        //            : userTenants;
+        //        ViewBag.SelectedTenantId = null;
+        //        ViewBag.CurrentUser = currentUser;
+        //        HttpContext.Session.Remove("SelectedTenantID");
+        //        return View(new List<Schedule>());
+        //    }
+
+        //    // Store selected tenant in session
+        //    HttpContext.Session.SetInt32("SelectedTenantID", tenantId.Value);
+
+        //    var schedules = await _repository.GetAllSchedulesAsync(tenantId);
+
+        //    ViewBag.Tenants = currentUser.IsAdmin
+        //        ? await _repository.GetAllTenantsAsync()
+        //        : userTenants;
+        //    ViewBag.SelectedTenantId = tenantId;
+        //    ViewBag.CurrentUser = currentUser;
+
+        //    return View(schedules);
+        //}
 
         // GET: Schedule/Details/5
         public async Task<IActionResult> Details(int id)
@@ -413,6 +518,32 @@ namespace SchedulerWeb.Controllers
             return View();
         }
 
+        // Add this method to your ScheduleController.cs
+
+        // GET: Schedule/GetScheduleStatusJson/5
+        [HttpGet]
+        public async Task<IActionResult> GetScheduleStatusJson(int id)
+        {
+            var currentUser = await RequireCurrentUserAsync();
+            if (currentUser == null)
+                return Unauthorized();
+
+            var schedule = await _repository.GetScheduleByIdAsync(id);
+            if (schedule == null) return NotFound();
+
+            if (!await EnsureTenantAccessAsync(currentUser, schedule.TenantID))
+                return Forbid();
+
+            var status = await _repository.GetScheduleStatusAsync(id, DateTime.Now);
+
+            return Json(new
+            {
+                status = status.Status,
+                message = status.Message,
+                checkedDateTime = status.CheckedDateTime.ToString("yyyy-MM-dd HH:mm:ss")
+            });
+        }
+
         // GET: Schedule/OpeningHours/5
         public async Task<IActionResult> OpeningHours(int id)
         {
@@ -512,8 +643,6 @@ namespace SchedulerWeb.Controllers
         }
     }
 }
-
-
 
 
 

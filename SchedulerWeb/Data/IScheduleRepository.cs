@@ -1,11 +1,12 @@
 ﻿using SchedulerWeb.Models;
+using SchedulerWeb.Models.ViewModels;
 
 namespace SchedulerWeb.Data
 {
     public interface IScheduleRepository
     {
         // Schedules
-        Task<List<Schedule>> GetAllSchedulesAsync(int? tenantId = null);
+        Task<IEnumerable<Schedule>> GetAllSchedulesAsync(int? tenantId = null);
         Task<Schedule?> GetScheduleByIdAsync(int scheduleId);
         Task<int> CreateScheduleAsync(Schedule schedule);
         Task<bool> UpdateScheduleAsync(Schedule schedule);
@@ -21,15 +22,16 @@ namespace SchedulerWeb.Data
         Task<int> CreateExceptionAsync(ScheduleException exception);
         Task<bool> UpdateExceptionAsync(ScheduleException exception);
         Task<bool> DeleteExceptionAsync(int exceptionId);
-
         Task<bool> DeleteRecurringSeriesAsync(Guid recurrenceGroupId);
         Task<int> GetRecurringSeriesCountAsync(Guid recurrenceGroupId);
+        Task DeleteRecurringExceptionsAsync(Guid recurrenceGroupId);
 
         // Schedule Status
         Task<ScheduleStatusResult> GetScheduleStatusAsync(int scheduleId, DateTime? checkDateTime = null);
 
         // Tenants
         Task<List<Tenant>> GetAllTenantsAsync();
+        Task<Tenant?> GetTenantByIdAsync(int tenantId);
 
         // Schedule Groups
         Task<List<ScheduleGroup>> GetAllGroupsAsync();
@@ -46,10 +48,22 @@ namespace SchedulerWeb.Data
         // User Access
         Task<List<ScheduleGroup>> GetUserAccessibleGroupsAsync(string username);
         Task<List<Schedule>> GetUserAccessibleSchedulesAsync(string username);
+        Task<List<Schedule>> GetUserAccessibleSchedulesAsync(string username, int? tenantId = null);
         Task<bool> GrantUserAccessAsync(string username, int groupId, string accessLevel, string grantedBy);
         Task<bool> RevokeUserAccessAsync(string username, int groupId);
         Task<string?> GetUserAccessLevelAsync(string username, int groupId);
 
+        // User Group Access - Enhanced
+        Task<List<UserGroupAccessItem>> GetGroupUserAccessAsync(int groupId);
+        Task<bool> HasUserGroupAccessAsync(string username, int groupId);
+        Task<string?> GetUserGroupAccessLevelAsync(string username, int groupId);
+
+        // Ungrouped schedules
+        Task<List<Schedule>> GetUngroupedSchedulesAsync(int? tenantId = null);
+
+        // Schedule-level permissions
+        Task<bool> CanUserAccessScheduleAsync(string username, int scheduleId);
+        Task<bool> CanUserEditScheduleAsync(string username, int scheduleId);
     }
 
     public class ScheduleStatusResult

@@ -15,10 +15,12 @@
         public bool IsActive { get; set; } = true;
 
         public DateTime CreatedDate { get; set; } = DateTime.Now;
-
-
+     
+        public int FailedLoginAttempts { get; set; } = 0;
+        public DateTime? LockoutEnd { get; set; }
         public string? PinHash { get; set; }
 
+        //public bool ShowInactiveSchedules { get; set; } = true;  // Add this line
 
 
         public DateTime? LastLoginDate { get; set; }

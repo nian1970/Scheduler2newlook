@@ -17,6 +17,8 @@
         public Tenant? Tenant { get; set; }
         public List<OpeningHours> OpeningHours { get; set; } = new();
         public List<ScheduleException> Exceptions { get; set; } = new();
+        // Computed property for display
+        public string TenantName => Tenant?.TenantName ?? "Unknown";
     }
 
     public class Tenant

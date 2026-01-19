@@ -1,0 +1,300 @@
+﻿@model SchedulerWeb.Models.ViewModels.ScheduleGroupAccessViewModel
+
+@{
+    ViewData["Title"] = "Manage Access - " + Model.Group.GroupName;
+}
+
+<div class="container-fluid mt-4">
+    <div class="row mb-3">
+        <div class="col-md-8">
+            <h2>
+                <a asp-action="Details" asp-route-id="@Model.Group.GroupID" class="text-decoration-none">
+                    <i class="bi bi-arrow-left"></i>
+                </a>
+                Manage Access - @Model.Group.GroupName
+            </h2>
+            <p class="text-muted">Grant or revoke user access to this schedule group</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a asp-action="Details" asp-route-id="@Model.Group.GroupID" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Back to Group
+            </a>
+        </div>
+    </div>
+
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle"></i>
+        <strong>Access Levels:</strong>
+        <ul class="mb-0">
+            <li><strong>Read:</strong> User can view schedules in this group</li>
+            <li><strong>Edit:</strong> User can view and modify schedules in this group</li>
+            <li><strong>Admin:</strong> Full control including managing group membership</li>
+        </ul>
+    </div>
+
+    <div class="row">
+        <!-- Current User Access -->
+        <div class="col-md-8 mb-3">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-people"></i>
+                        Users with Access (@Model.UserAccess.Count)
+                    </h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.UserAccess.Count == 0)
+                    {
+                        <p class="text-muted">No users have been granted access to this group yet.</p>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>User</th>
+                                        <th>Access Level</th>
+                                        <th>Granted Date</th>
+                                        <th>Granted By</th>
+                                        <th class="text-end">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var access in Model.UserAccess.OrderBy(a => a.Username))
+                                    {
+                                        <tr>
+                                            <td>
+                                                <strong>@(access.DisplayName ?? access.Username)</strong>
+                                                @if (!string.IsNullOrEmpty(access.DisplayName))
+                                                {
+                                                    <br />
+                                        
+                                                    <small class="text-muted">@access.Username</small>
+                                                }
+                                            </td>
+                                            <td>
+                                                <form asp-action="UpdateAccess" method="post" class="d-inline">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="groupId" value="@Model.Group.GroupID" />
+                                                    <input type="hidden" name="username" value="@access.Username" />
+
+                                                    <select name="accessLevel" class="form-select form-select-sm"
+                                                            style="width: auto; display: inline-block;"
+                                                            onchange="this.form.submit()">
+                                                        <option value="Read" selected="@(access.AccessLevel == "Read")">Read</option>
+                                                        <option value="Edit" selected="@(access.AccessLevel == "Edit")">Edit</option>
+                                                        <option value="Admin" selected="@(access.AccessLevel == "Admin")">Admin</option>
+                                                    </select>
+                                                </form>
+
+                                                @if (access.AccessLevel == "Read")
+                                                {
+                                                    <span class="badge bg-info ms-2">
+                                                        <i class="bi bi-eye"></i> Read Only
+                                                    </span>
+                                                }
+                                                else if (access.AccessLevel == "Edit")
+                                                {
+                                                    <span class="badge bg-success ms-2">
+                                                        <i class="bi bi-pencil"></i> Can Edit
+                                                    </span>
+                                                }
+                                                else if (access.AccessLevel == "Admin")
+                                                {
+                                                    <span class="badge bg-warning text-dark ms-2">
+                                                        <i class="bi bi-shield-lock"></i> Admin
+                                                    </span>
+                                                }
+                                            </td>
+                                            <td>@access.GrantedDate.ToString("yyyy-MM-dd HH:mm")</td>
+                                            <td>@(access.GrantedBy ?? "-")</td>
+                                            <td class="text-end">
+                                                <form asp-action="RevokeAccess" method="post" class="d-inline">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="groupId" value="@Model.Group.GroupID" />
+                                                    <input type="hidden" name="username" value="@access.Username" />
+                                                    <button type="submit" class="btn btn-sm btn-danger"
+                                                            onclick="return confirm('Revoke access for @access.Username?');">
+                                                        <i class="bi bi-x-circle"></i> Revoke
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Grant New Access -->
+        <div class="col-md-4 mb-3">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-person-plus"></i> Grant Access
+                    </h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.AvailableUsers.Count == 0)
+                    {
+                        <p class="text-muted">All users have been granted access to this group.</p>
+                    }
+                    else
+                    {
+                        <form asp-action="GrantAccess" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="groupId" value="@Model.Group.GroupID" />
+
+                            <div class="mb-3">
+                                <label class="form-label">Select User <span class="text-danger">*</span></label>
+                                <select name="username" class="form-select" required>
+                                    <option value="">-- Select User --</option>
+                                    @foreach (var user in Model.AvailableUsers.OrderBy(u => u.DisplayName ?? u.Username))
+                                    {
+                                        <option value="@user.Username">
+                                            @(user.DisplayName ?? user.Username)
+                                            @if (!string.IsNullOrEmpty(user.DisplayName))
+                                            {
+                                                @:(@user.Username)
+                                            }
+                                        </option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Access Level <span class="text-danger">*</span></label>
+                                <select name="accessLevel" class="form-select" required>
+                                    <option value="Read">Read</option>
+                                    <option value="Edit" selected>Edit</option>
+                                    <option value="Admin">Admin</option>
+                                </select>
+                                <small class="form-text text-muted">
+                                    Most users should have "Edit" access
+                                </small>
+                            </div>
+
+                            <button type="submit" class="btn btn-success w-100">
+                                <i class="bi bi-plus-circle"></i> Grant Access
+                            </button>
+                        </form>
+                    }
+                </div>
+            </div>
+
+            <!-- Group Info -->
+            <div class="card mt-3 bg-light">
+                <div class="card-body">
+                    <h6 class="card-title">Quick Stats</h6>
+                    <p class="mb-2">
+                        <i class="bi bi-people"></i>
+                        <strong>@Model.UserAccess.Count</strong> user(s) with access
+                    </p>
+                    <p class="mb-2">
+                        <i class="bi bi-calendar-check"></i>
+                        <strong>@Model.Group.ScheduleCount</strong> schedule(s) in group
+                    </p>
+                    <hr />
+                    <div class="d-grid gap-2">
+                        <a asp-action="Details" asp-route-id="@Model.Group.GroupID"
+                           class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-folder"></i> View Group
+                        </a>
+                        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">
+                            <i class="bi bi-list"></i> All Groups
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+}
+
+
+@* @{
+    ViewData["Title"] = "Manage Access";
+    var group = ViewBag.Group as SchedulerWeb.Models.ScheduleGroup;
+}
+
+<div class="container-fluid mt-4">
+    <div class="row mb-3">
+        <div class="col-md-8">
+            <h2>
+                <a asp-action="Details" asp-route-id="@group.GroupID" class="text-decoration-none">
+                    <i class="bi bi-arrow-left"></i>
+                </a>
+                Manage Access - @group.GroupName
+            </h2>
+            <p class="text-muted">Grant or revoke user access to this schedule group</p>
+        </div>
+    </div>
+
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle"></i>
+        <strong>Access Levels:</strong>
+        <ul class="mb-0">
+            <li><strong>Read:</strong> User can view schedules in this group</li>
+            <li><strong>Edit:</strong> User can view and modify schedules in this group</li>
+            <li><strong>Admin:</strong> Full control including managing group membership</li>
+        </ul>
+    </div>
+
+    <div class="card">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0">
+                <i class="bi bi-person-plus"></i> Grant User Access
+            </h5>
+        </div>
+        <div class="card-body">
+            <form asp-action="GrantAccess" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="groupId" value="@group.GroupID" />
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Username <span class="text-danger">*</span></label>
+                        <input type="text" name="username" class="form-control"
+                               placeholder="Enter username" required />
+                        <small class="form-text text-muted">
+                            User must exist in the system
+                        </small>
+                    </div>
+
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Access Level <span class="text-danger">*</span></label>
+                        <select name="accessLevel" class="form-select" required>
+                            <option value="Read">Read</option>
+                            <option value="Edit" selected>Edit</option>
+                            <option value="Admin">Admin</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-2 mb-3">
+                        <label class="form-label">&nbsp;</label>
+                        <button type="submit" class="btn btn-success w-100">
+                            <i class="bi bi-plus-circle"></i> Grant
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="alert alert-warning mt-3">
+        <i class="bi bi-exclamation-triangle"></i>
+        <strong>Note:</strong> This feature requires the UserGroupAccess table to be fully implemented.
+        You'll need to query and display existing access grants here. See AdminController for reference on managing user access.
+    </div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+} *@

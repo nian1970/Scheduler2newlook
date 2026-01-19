@@ -1,474 +1,307 @@
-﻿
-using Microsoft.AspNetCore.Http;
+﻿using Dapper;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
-using SchedulerWeb.Data;
+using Microsoft.Data.SqlClient;
 using SchedulerWeb.Models;
+using System.Security.Claims;
+
 
 namespace SchedulerWeb.Services
 {
     public class UserService : IUserService
     {
-        private readonly SchedulerDbContext _db;
-        private readonly IHttpContextAccessor _http;
-        private readonly IPasswordHasher<AppUser> _hasher;
+        private readonly IHttpContextAccessor _httpContextAccessor;
+        private readonly string _connectionString;
 
-        public UserService(
-            SchedulerDbContext db,
-            IHttpContextAccessor http,
-            IPasswordHasher<AppUser> hasher)
+        public UserService(IHttpContextAccessor httpContextAccessor, IConfiguration configuration)
         {
-            _db = db;
-            _http = http;
-            _hasher = hasher;
+            _httpContextAccessor = httpContextAccessor;
+            _connectionString = configuration.GetConnectionString("DefaultConnection")
+                ?? throw new ArgumentNullException("Connection string not found");
         }
 
         public async Task<AppUser?> GetCurrentUserAsync()
         {
-            var username = _http.HttpContext?.User?.Identity?.Name;
-            if (string.IsNullOrWhiteSpace(username))
+            var username = _httpContextAccessor.HttpContext?.User?.Identity?.Name;
+            if (string.IsNullOrEmpty(username))
                 return null;
 
-            return await _db.AppUsers
-                .Include(u => u.TenantAccess)
-                .ThenInclude(a => a.Tenant)
-                .FirstOrDefaultAsync(u => u.Username == username && u.IsActive);
+            return await GetUserByUsernameAsync(username);
         }
 
-        public async Task<bool> CanUserAccessTenantAsync(string username, int tenantId)
+        public async Task<AppUser?> GetUserByUsernameAsync(string username)
         {
-            if (string.IsNullOrWhiteSpace(username))
-                return false;
+            using var conn = new SqlConnection(_connectionString);
 
-            var user = await _db.AppUsers
-                .AsNoTracking()
-                .FirstOrDefaultAsync(u => u.Username == username && u.IsActive);
+            var sql = @"
+                SELECT * FROM Users WHERE Username = @Username AND IsActive = 1";
 
-            if (user == null) return false;
-            if (user.IsAdmin) return true;
+            var user = await conn.QueryFirstOrDefaultAsync<AppUser>(sql, new { Username = username });
 
-            return await _db.UserTenantAccess
-                .AsNoTracking()
-                .AnyAsync(a => a.UserID == user.UserID && a.TenantID == tenantId);
-        }
-
-        public async Task<bool> CanUserEditTenantAsync(string username, int tenantId)
-        {
-            if (string.IsNullOrWhiteSpace(username))
-                return false;
-
-            var user = await _db.AppUsers
-                .AsNoTracking()
-                .FirstOrDefaultAsync(u => u.Username == username && u.IsActive);
-
-            if (user == null) return false;
-            if (user.IsAdmin) return true;
-
-            return await _db.UserTenantAccess
-                .AsNoTracking()
-                .AnyAsync(a => a.UserID == user.UserID && a.TenantID == tenantId && a.CanEdit);
-        }
-
-        public async Task<AppUser> GetOrCreateUserAsync(string username, string displayName)
-        {
-            username = (username ?? "").Trim();
-            displayName = (displayName ?? "").Trim();
-
-            var existing = await _db.AppUsers.FirstOrDefaultAsync(u => u.Username == username);
-            if (existing != null)
+            if (user != null)
             {
-                if (string.IsNullOrWhiteSpace(existing.DisplayName) && !string.IsNullOrWhiteSpace(displayName))
-                {
-                    existing.DisplayName = displayName;
-                    await _db.SaveChangesAsync();
-                }
-                return existing;
-            }
+                // Load tenant access
+                var tenantAccessSql = @"
+                    SELECT ta.*, t.*
+                    FROM UserTenantAccess ta
+                    INNER JOIN Tenants t ON ta.TenantID = t.TenantID
+                    WHERE ta.UserID = @UserID AND t.IsActive = 1";
 
-            var newUser = new AppUser
-            {
-                Username = username,
-                DisplayName = string.IsNullOrWhiteSpace(displayName) ? username : displayName,
-                IsAdmin = false,
-                IsActive = true
-            };
+                var tenantAccess = await conn.QueryAsync<UserTenantAccess, Tenant, UserTenantAccess>(
+                    tenantAccessSql,
+                    (access, tenant) =>
+                    {
+                        access.Tenant = tenant;
+                        return access;
+                    },
+                    new { UserID = user.UserID },
+                    splitOn: "TenantID"
+                );
 
-            _db.AppUsers.Add(newUser);
-            await _db.SaveChangesAsync();
-            return newUser;
-        }
-
-        public async Task<AppUser?> AuthenticateAsync(string username, string pin)
-        {
-            username = (username ?? "").Trim();
-            pin = (pin ?? "").Trim();
-
-            if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(pin))
-                return null;
-
-            var user = await _db.AppUsers.FirstOrDefaultAsync(u => u.Username == username && u.IsActive);
-            if (user == null)
-                return null;
-
-            if (string.IsNullOrWhiteSpace(user.PinHash))
-                return null; // no PIN set => can't login
-
-            var verify = _hasher.VerifyHashedPassword(user, user.PinHash, pin);
-            if (verify == PasswordVerificationResult.Failed)
-                return null;
-
-            if (verify == PasswordVerificationResult.SuccessRehashNeeded)
-            {
-                user.PinHash = _hasher.HashPassword(user, pin);
-                await _db.SaveChangesAsync();
+                user.TenantAccess = tenantAccess.ToList();
             }
 
             return user;
         }
 
+        public async Task<AppUser?> AuthenticateAsync(string username, string pin)
+        {
+            using var conn = new SqlConnection(_connectionString);
+
+            // Check if account is locked
+            var lockCheckSql = @"
+                SELECT LockoutEnd 
+                FROM Users 
+                WHERE Username = @Username AND IsActive = 1";
+
+            var lockoutEnd = await conn.QueryFirstOrDefaultAsync<DateTime?>(lockCheckSql, new { Username = username });
+
+            if (lockoutEnd.HasValue && lockoutEnd.Value > DateTime.Now)
+            {
+                return null;
+            }
+
+            // Get user first (need to verify hashed PIN)
+            var sql = @"
+                SELECT * 
+                FROM Users 
+                WHERE Username = @Username 
+                    AND IsActive = 1";
+
+            var user = await conn.QueryFirstOrDefaultAsync<AppUser>(sql, new { Username = username });
+
+            if (user == null)
+            {
+                await conn.ExecuteAsync(@"
+                    UPDATE Users 
+                    SET FailedLoginAttempts = ISNULL(FailedLoginAttempts, 0) + 1,
+                        LockoutEnd = CASE 
+                            WHEN ISNULL(FailedLoginAttempts, 0) + 1 >= 5 
+                            THEN DATEADD(MINUTE, 15, GETDATE())
+                            ELSE NULL
+                        END
+                    WHERE Username = @Username",
+                    new { Username = username });
+
+                return null;
+            }
+
+            // Verify hashed PIN
+            var hasher = new PasswordHasher<AppUser>();
+            var result = hasher.VerifyHashedPassword(user, user.PinHash ?? "", pin);
+
+            
+            if (result == PasswordVerificationResult.Success)
+                //if (result == Microsoft.AspNetCore.Identity.PasswordVerificationResult.Success)
+            {
+                // Reset failed login attempts on successful login
+                await conn.ExecuteAsync(
+                    "UPDATE Users SET FailedLoginAttempts = 0, LockoutEnd = NULL, LastLoginDate = GETDATE() WHERE Username = @Username",
+                    new { Username = username });
+
+                // Load tenant access
+                var tenantAccessSql = @"
+                    SELECT ta.*, t.*
+                    FROM UserTenantAccess ta
+                    INNER JOIN Tenants t ON ta.TenantID = t.TenantID
+                    WHERE ta.UserID = @UserID AND t.IsActive = 1";
+
+                var tenantAccess = await conn.QueryAsync<UserTenantAccess, Tenant, UserTenantAccess>(
+                    tenantAccessSql,
+                    (access, tenant) =>
+                    {
+                        access.Tenant = tenant;
+                        return access;
+                    },
+                    new { UserID = user.UserID },
+                    splitOn: "TenantID"
+                );
+
+                user.TenantAccess = tenantAccess.ToList();
+                return user;
+            }
+            else
+            {
+                // Increment failed login attempts
+                await conn.ExecuteAsync(@"
+                    UPDATE Users 
+                    SET FailedLoginAttempts = ISNULL(FailedLoginAttempts, 0) + 1,
+                        LockoutEnd = CASE 
+                            WHEN ISNULL(FailedLoginAttempts, 0) + 1 >= 5 
+                            THEN DATEADD(MINUTE, 15, GETDATE())
+                            ELSE NULL
+                        END
+                    WHERE Username = @Username",
+                    new { Username = username });
+
+                return null;
+            }
+        }
+
+        public async Task<AppUser> GetOrCreateUserAsync(string username, string displayName)
+        {
+            using var conn = new SqlConnection(_connectionString);
+
+            var sql = "SELECT * FROM Users WHERE Username = @Username";
+            var user = await conn.QueryFirstOrDefaultAsync<AppUser>(sql, new { Username = username });
+
+            if (user == null)
+            {
+                var insertSql = @"
+                    INSERT INTO Users (Username, DisplayName, IsAdmin, IsActive, CreatedDate)
+                    VALUES (@Username, @DisplayName, 0, 1, GETDATE());
+                    SELECT CAST(SCOPE_IDENTITY() as int);";
+
+                var userId = await conn.ExecuteScalarAsync<int>(insertSql, new { Username = username, DisplayName = displayName });
+
+                user = await conn.QueryFirstOrDefaultAsync<AppUser>("SELECT * FROM Users WHERE UserID = @UserID", new { UserID = userId });
+            }
+
+            return user!;
+        }
+
+        public async Task UpdateLastLoginAsync(int userId)
+        {
+            using var conn = new SqlConnection(_connectionString);
+            await conn.ExecuteAsync("UPDATE Users SET LastLoginDate = GETDATE() WHERE UserID = @UserID", new { UserID = userId });
+        }
+
         public async Task SetPinAsync(int userId, string pin)
         {
-            pin = (pin ?? "").Trim();
-            if (string.IsNullOrWhiteSpace(pin))
-                throw new ArgumentException("PIN cannot be empty.", nameof(pin));
+            using var conn = new SqlConnection(_connectionString);
 
-            var user = await _db.AppUsers.FirstOrDefaultAsync(u => u.UserID == userId);
-            if (user == null)
-                throw new InvalidOperationException("User not found.");
+            // Hash the PIN before storing
+            var hasher = new PasswordHasher<AppUser>();
+            var tempUser = new AppUser { UserID = userId };
+            var hashedPin = hasher.HashPassword(tempUser, pin);
 
-            user.PinHash = _hasher.HashPassword(user, pin);
-            await _db.SaveChangesAsync();
+            await conn.ExecuteAsync("UPDATE Users SET PinHash = @Pin WHERE UserID = @UserID", new { UserID = userId, Pin = hashedPin });
+        }
+
+        public async Task<bool> CanUserAccessTenantAsync(string username, int tenantId)
+        {
+            using var conn = new SqlConnection(_connectionString);
+
+            var sql = @"
+                SELECT COUNT(*) 
+                FROM UserTenantAccess ta
+                INNER JOIN Users u ON ta.UserID = u.UserID
+                WHERE u.Username = @Username AND ta.TenantID = @TenantID";
+
+            var count = await conn.ExecuteScalarAsync<int>(sql, new { Username = username, TenantID = tenantId });
+            return count > 0;
+        }
+
+        public async Task<bool> CanUserEditTenantAsync(string username, int tenantId)
+        {
+            using var conn = new SqlConnection(_connectionString);
+
+            var sql = @"
+                SELECT COUNT(*) 
+                FROM UserTenantAccess ta
+                INNER JOIN Users u ON ta.UserID = u.UserID
+                WHERE u.Username = @Username AND ta.TenantID = @TenantID AND ta.CanEdit = 1";
+
+            var count = await conn.ExecuteScalarAsync<int>(sql, new { Username = username, TenantID = tenantId });
+            return count > 0;
+        }
+
+        public async Task<List<AppUser>> GetAllUsersAsync()
+        {
+            using var conn = new SqlConnection(_connectionString);
+
+            var sql = "SELECT * FROM Users WHERE IsActive = 1 ORDER BY DisplayName";
+            var users = await conn.QueryAsync<AppUser>(sql);
+            return users.ToList();
+        }
+
+        public async Task<AppUser?> GetUserByIdAsync(int userId)
+        {
+            using var conn = new SqlConnection(_connectionString);
+
+            var sql = "SELECT * FROM Users WHERE UserID = @UserID";
+            var user = await conn.QueryFirstOrDefaultAsync<AppUser>(sql, new { UserID = userId });
+
+            if (user != null)
+            {
+                // Load tenant access
+                var tenantAccessSql = @"
+                    SELECT ta.*, t.*
+                    FROM UserTenantAccess ta
+                    INNER JOIN Tenants t ON ta.TenantID = t.TenantID
+                    WHERE ta.UserID = @UserID";
+
+                var tenantAccess = await conn.QueryAsync<UserTenantAccess, Tenant, UserTenantAccess>(
+                    tenantAccessSql,
+                    (access, tenant) =>
+                    {
+                        access.Tenant = tenant;
+                        return access;
+                    },
+                    new { UserID = userId },
+                    splitOn: "TenantID"
+                );
+
+                user.TenantAccess = tenantAccess.ToList();
+            }
+
+            return user;
+        }
+
+        public async Task<int> CreateUserAsync(AppUser user)
+        {
+            using var conn = new SqlConnection(_connectionString);
+
+            var sql = @"
+                INSERT INTO Users (Username, DisplayName, PinHash, IsAdmin, IsActive, CreatedDate)
+                VALUES (@Username, @DisplayName, @PinHash, @IsAdmin, @IsActive, GETDATE());
+                SELECT CAST(SCOPE_IDENTITY() as int);";
+
+            return await conn.ExecuteScalarAsync<int>(sql, user);
+        }
+
+        public async Task<bool> UpdateUserAsync(AppUser user)
+        {
+            using var conn = new SqlConnection(_connectionString);
+
+            var sql = @"
+                UPDATE Users
+                SET DisplayName = @DisplayName,
+                    PinHash = @PinHash,
+                    IsAdmin = @IsAdmin,
+                    IsActive = @IsActive
+                WHERE UserID = @UserID";
+
+            var rows = await conn.ExecuteAsync(sql, user);
+            return rows > 0;
+        }
+
+        public async Task<bool> DeleteUserAsync(int userId)
+        {
+            using var conn = new SqlConnection(_connectionString);
+
+            var sql = "UPDATE Users SET IsActive = 0 WHERE UserID = @UserID";
+            var rows = await conn.ExecuteAsync(sql, new { UserID = userId });
+            return rows > 0;
         }
     }
 }
-
-
-
-
-//using Microsoft.AspNetCore.Http;
-//using Microsoft.AspNetCore.Identity;
-//using Microsoft.EntityFrameworkCore;
-//using SchedulerWeb.Data;
-//using SchedulerWeb.Models;
-
-//namespace SchedulerWeb.Services
-//{
-//    public class UserService : IUserService
-//    {
-//        private readonly SchedulerDbContext _db;
-//        private readonly IHttpContextAccessor _http;
-//        private readonly IPasswordHasher<AppUser> _hasher;
-
-//        public UserService(
-//            SchedulerDbContext db,
-//            IHttpContextAccessor http,
-//            IPasswordHasher<AppUser> hasher)
-//        {
-//            _db = db;
-//            _http = http;
-//            _hasher = hasher;
-//        }
-
-//        public async Task<AppUser?> GetCurrentUserAsync()
-//        {
-//            var username = _http.HttpContext?.User?.Identity?.Name;
-//            if (string.IsNullOrWhiteSpace(username))
-//                return null;
-
-//            return await _db.Set<AppUser>()
-//                .Include(u => u.TenantAccess)
-//                .ThenInclude(ta => ta.Tenant)
-//                .FirstOrDefaultAsync(u => u.Username == username && u.IsActive);
-//        }
-
-//        public async Task<bool> CanUserAccessTenantAsync(string username, int tenantId)
-//        {
-//            if (string.IsNullOrWhiteSpace(username))
-//                return false;
-
-//            var user = await _db.Set<AppUser>()
-//                .Include(u => u.TenantAccess)
-//                .FirstOrDefaultAsync(u => u.Username == username && u.IsActive);
-
-//            if (user == null) return false;
-//            if (user.IsAdmin) return true;
-
-//            return user.TenantAccess.Any(a => a.TenantID == tenantId);
-//        }
-
-//        public async Task<bool> CanUserEditTenantAsync(string username, int tenantId)
-//        {
-//            if (string.IsNullOrWhiteSpace(username))
-//                return false;
-
-//            var user = await _db.Set<AppUser>()
-//                .Include(u => u.TenantAccess)
-//                .FirstOrDefaultAsync(u => u.Username == username && u.IsActive);
-
-//            if (user == null) return false;
-//            if (user.IsAdmin) return true;
-
-//            return user.TenantAccess.Any(a => a.TenantID == tenantId && a.CanEdit);
-//        }
-
-//        public async Task<AppUser> GetOrCreateUserAsync(string username, string displayName)
-//        {
-//            username = (username ?? "").Trim();
-//            displayName = (displayName ?? "").Trim();
-
-//            var user = await _db.Set<AppUser>()
-//                .FirstOrDefaultAsync(u => u.Username == username);
-
-//            if (user != null)
-//            {
-//                if (string.IsNullOrWhiteSpace(user.DisplayName) && !string.IsNullOrWhiteSpace(displayName))
-//                {
-//                    user.DisplayName = displayName;
-//                    await _db.SaveChangesAsync();
-//                }
-//                return user;
-//            }
-
-//            // NOTE:
-//            // DefaultTenantID is computed from TenantAccess in your model, so we DO NOT set it.
-//            // Also: we do NOT grant tenant access automatically here (you said you want control).
-
-//            var newUser = new AppUser
-//            {
-//                Username = username,
-//                DisplayName = string.IsNullOrWhiteSpace(displayName) ? username : displayName,
-//                IsAdmin = false,
-//                IsActive = true,
-//                LastLoginDate = null,
-//                PinHash = null
-//            };
-
-//            _db.Add(newUser);
-//            await _db.SaveChangesAsync();
-//            return newUser;
-//        }
-
-//        // ✅ Local DB auth using hashed PIN stored in AppUser.PinHash
-//        public async Task<AppUser?> AuthenticateAsync(string username, string pin)
-//        {
-//            username = (username ?? "").Trim();
-//            pin = (pin ?? "").Trim();
-
-//            if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(pin))
-//                return null;
-
-//            var user = await _db.Set<AppUser>()
-//                .FirstOrDefaultAsync(u => u.Username == username && u.IsActive);
-
-//            if (user == null)
-//                return null;
-
-//            if (string.IsNullOrWhiteSpace(user.PinHash))
-//                return null; // user exists but no PIN set
-
-//            var verify = _hasher.VerifyHashedPassword(user, user.PinHash, pin);
-//            if (verify == PasswordVerificationResult.Failed)
-//                return null;
-
-//            // Optional: upgrade hash automatically
-//            if (verify == PasswordVerificationResult.SuccessRehashNeeded)
-//            {
-//                user.PinHash = _hasher.HashPassword(user, pin);
-//            }
-
-//            user.LastLoginDate = DateTime.Now;
-//            await _db.SaveChangesAsync();
-
-//            return user;
-//        }
-
-//        // Optional helper if you want to set/change a user's PIN later (admin UI etc.)
-//        public async Task<bool> SetPinAsync(string username, string newPin)
-//        {
-//            username = (username ?? "").Trim();
-//            newPin = (newPin ?? "").Trim();
-//            if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(newPin))
-//                return false;
-
-//            var user = await _db.Set<AppUser>()
-//                .FirstOrDefaultAsync(u => u.Username == username);
-
-//            if (user == null) return false;
-
-//            user.PinHash = _hasher.HashPassword(user, newPin);
-//            await _db.SaveChangesAsync();
-//            return true;
-//        }
-//    }
-//}
-
-
-
-//using Microsoft.AspNetCore.Http;
-//using Microsoft.AspNetCore.Identity;
-//using Microsoft.EntityFrameworkCore;
-//using SchedulerWeb.Data;
-//using SchedulerWeb.Models;
-
-//namespace SchedulerWeb.Services
-//{
-//    public class UserService : IUserService
-//    {
-//        private readonly SchedulerDbContext _db;
-//        private readonly IHttpContextAccessor _http;
-//        private readonly IPasswordHasher<AppUser> _hasher;
-
-//        public UserService(
-//            SchedulerDbContext db,
-//            IHttpContextAccessor http,
-//            IPasswordHasher<AppUser> hasher)
-//        {
-//            _db = db;
-//            _http = http;
-//            _hasher = hasher;
-//        }
-
-//        public async Task<AppUser?> GetCurrentUserAsync()
-//        {
-//            var username = _http.HttpContext?.User?.Identity?.Name;
-//            if (string.IsNullOrWhiteSpace(username))
-//                return null;
-
-//            return await _db.Set<AppUser>()
-//                .Include(u => u.TenantAccess)
-//                .ThenInclude(ta => ta.Tenant)
-//                .FirstOrDefaultAsync(u => u.Username == username);
-//        }
-
-//        public async Task<bool> CanUserAccessTenantAsync(string username, int tenantId)
-//        {
-//            if (string.IsNullOrWhiteSpace(username))
-//                return false;
-
-//            var user = await _db.Set<AppUser>()
-//                .Include(u => u.TenantAccess)
-//                .FirstOrDefaultAsync(u => u.Username == username);
-
-//            if (user == null) return false;
-//            if (user.IsAdmin) return true;
-
-//            return user.TenantAccess != null && user.TenantAccess.Any(a => a.TenantID == tenantId);
-//        }
-
-//        public async Task<bool> CanUserEditTenantAsync(string username, int tenantId)
-//        {
-//            if (string.IsNullOrWhiteSpace(username))
-//                return false;
-
-//            var user = await _db.Set<AppUser>()
-//                .Include(u => u.TenantAccess)
-//                .FirstOrDefaultAsync(u => u.Username == username);
-
-//            if (user == null) return false;
-//            if (user.IsAdmin) return true;
-
-//            return user.TenantAccess != null && user.TenantAccess.Any(a => a.TenantID == tenantId && a.CanEdit);
-//        }
-
-//        public async Task<AppUser> GetOrCreateUserAsync(string username, string displayName)
-//        {
-//            username = (username ?? "").Trim();
-//            displayName = (displayName ?? "").Trim();
-
-//            var user = await _db.Set<AppUser>().FirstOrDefaultAsync(u => u.Username == username);
-//            if (user != null)
-//            {
-//                if (string.IsNullOrWhiteSpace(user.DisplayName) && !string.IsNullOrWhiteSpace(displayName))
-//                {
-//                    user.DisplayName = displayName;
-//                    await _db.SaveChangesAsync();
-//                }
-//                return user;
-//            }
-
-//            var newUser = new AppUser
-//            {
-//                Username = username,
-//                DisplayName = string.IsNullOrWhiteSpace(displayName) ? username : displayName,
-//                IsAdmin = false
-//                // ❌ Do NOT set DefaultTenantID here if it's read-only
-//            };
-
-//            _db.Add(newUser);
-//            await _db.SaveChangesAsync();
-//            return newUser;
-//        }
-
-//        public async Task<AppUser?> AuthenticateAsync(string username, string pin)
-//        {
-//            username = (username ?? "").Trim();
-//            pin = (pin ?? "").Trim();
-
-//            if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(pin))
-//                return null;
-
-//            var user = await _db.Set<AppUser>().FirstOrDefaultAsync(u => u.Username == username);
-//            if (user == null)
-//                return null;
-
-//            // Supported property names: PinHash, PINHash, PasswordHash, HashedPin
-//            var (hashProp, hashValue) = TryGetStringProperty(user, "PinHash", "PINHash", "PasswordHash", "HashedPin");
-
-//            if (!string.IsNullOrWhiteSpace(hashProp) && !string.IsNullOrWhiteSpace(hashValue))
-//            {
-//                var verify = _hasher.VerifyHashedPassword(user, hashValue, pin);
-//                if (verify == PasswordVerificationResult.Failed)
-//                    return null;
-
-//                if (verify == PasswordVerificationResult.SuccessRehashNeeded)
-//                {
-//                    var newHash = _hasher.HashPassword(user, pin);
-//                    TrySetStringProperty(user, hashProp, newHash);
-//                    await _db.SaveChangesAsync();
-//                }
-
-//                return user;
-//            }
-
-//            // Fallback: plain Pin or PIN (not recommended long-term)
-//            var (_, plainPin) = TryGetStringProperty(user, "Pin", "PIN");
-//            if (!string.IsNullOrWhiteSpace(plainPin))
-//            {
-//                if (plainPin != pin)
-//                    return null;
-
-//                return user;
-//            }
-
-//            return null;
-//        }
-
-//        private static (string propName, string? value) TryGetStringProperty(object obj, params string[] names)
-//        {
-//            var t = obj.GetType();
-//            foreach (var name in names)
-//            {
-//                var p = t.GetProperty(name);
-//                if (p != null && p.PropertyType == typeof(string))
-//                {
-//                    return (name, p.GetValue(obj) as string);
-//                }
-//            }
-
-//            // ✅ Must return a tuple, not "return;"
-//            return ("", null);
-//        }
-
-//        private static bool TrySetStringProperty(object obj, string propName, string value)
-//        {
-//            var t = obj.GetType();
-//            var p = t.GetProperty(propName);
-//            if (p == null) return false;
-//            if (!p.CanWrite) return false;
-//            if (p.PropertyType != typeof(string)) return false;
-
-//            p.SetValue(obj, value);
-//            return true;
-//        }
-//    }
-//}
