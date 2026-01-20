@@ -3,6 +3,706 @@
 @{
     ViewData["Title"] = "Opening Hours - " + ViewBag.Schedule.ScheduleName;
     var schedule = (SchedulerWeb.Models.Schedule)ViewBag.Schedule;
+    var dayNames = new[] { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" };
+}
+
+<div class="container-fluid mt-4">
+    <div class="row mb-3">
+        <div class="col-md-8">
+            <h2>
+                <a asp-action="Details" asp-route-id="@schedule.ScheduleID" class="text-decoration-none">
+                    <i class="bi bi-arrow-left"></i>
+                </a>
+                Opening Hours - @schedule.ScheduleName
+            </h2>
+        </div>
+    </div>
+
+    <form asp-action="SaveOpeningHours" method="post">
+        <input type="hidden" name="scheduleId" value="@schedule.ScheduleID" />
+
+        <div class="accordion" id="scheduleAccordion">
+            @for (int i = 0; i < Model.Count; i++)
+            {
+                var hour = Model[i];
+                var dayIndex = i;
+                var dayName = dayNames[hour.DayOfWeek];
+                var accordionId = $"day{dayIndex}";
+
+                // Build summary of periods for accordion header
+                var periodsSummary = new List<string>();
+                if (hour.Period1_StartTime.HasValue && hour.Period1_EndTime.HasValue)
+                    periodsSummary.Add($"{hour.Period1_StartTime.Value:hh\\:mm}-{hour.Period1_EndTime.Value:hh\\:mm}");
+                if (hour.Period2_StartTime.HasValue && hour.Period2_EndTime.HasValue)
+                    periodsSummary.Add($"{hour.Period2_StartTime.Value:hh\\:mm}-{hour.Period2_EndTime.Value:hh\\:mm}");
+                if (hour.Period3_StartTime.HasValue && hour.Period3_EndTime.HasValue)
+                    periodsSummary.Add($"{hour.Period3_StartTime.Value:hh\\:mm}-{hour.Period3_EndTime.Value:hh\\:mm}");
+                if (hour.Period4_StartTime.HasValue && hour.Period4_EndTime.HasValue)
+                    periodsSummary.Add($"{hour.Period4_StartTime.Value:hh\\:mm}-{hour.Period4_EndTime.Value:hh\\:mm}");
+
+                var summary = periodsSummary.Any() ? string.Join(", ", periodsSummary) : "Not configured";
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#@accordionId">
+                            <strong>@dayName</strong>
+                            @if (hour.IsClosed)
+                            {
+                                <span class="ms-3 badge bg-danger">All Day Closed</span>
+                            }
+                            else if (periodsSummary.Any())
+                            {
+                                <span class="ms-3 badge bg-success">@periodsSummary.Count Period@(periodsSummary.Count > 1 ? "s" : "")</span>
+                                <span class="ms-2 text-muted small">@summary</span>
+                            }
+                            else
+                            {
+                                <span class="ms-3 badge bg-secondary">Not Set</span>
+                            }
+                        </button>
+                    </h2>
+                    <!--<div id="@accordionId" class="accordion-collapse collapse @(i == 0 ? "show" : "")"
+                         data-bs-parent="#scheduleAccordion">-->
+                    <div id="@accordionId" class="accordion-collapse collapse"
+                         data-bs-parent="#scheduleAccordion">
+                        <div class="accordion-body">
+                            <input type="hidden" name="hours[@i].DayOfWeek" value="@hour.DayOfWeek" />
+                            <input type="hidden" name="hours[@i].OpeningHoursID" value="@hour.OpeningHoursID" />
+
+                            <!-- All Day Closed Checkbox -->
+                            <div class="form-check mb-3">
+                                <input type="checkbox" class="form-check-input"
+                                       name="hours[@i].IsClosed"
+                                       value="true"
+                                       @(hour.IsClosed ? "checked" : "")
+                                       id="closed_@dayIndex"
+                                       onchange="toggleDayInputs(@dayIndex)" />
+                                <label class="form-check-label" for="closed_@dayIndex">
+                                    <strong>All Day Closed</strong>
+                                </label>
+                            </div>
+
+                            <div id="periods_@dayIndex" class="@(hour.IsClosed ? "d-none" : "")">
+                                <div class="row g-3">
+                                    <!-- Period 1 -->
+                                    <div class="col-md-6">
+                                        <div class="card border-success">
+                                            <div class="card-header bg-success text-white">
+                                                <i class="bi bi-clock"></i> Period 1
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="row g-2">
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Start Time</label>
+                                                        <input type="time" class="form-control form-control-sm"
+                                                               name="hours[@i].Period1_StartTime"
+                                                               value="@hour.Period1_StartTime?.ToString(@"hh\:mm")"
+                                                               id="p1start_@dayIndex" />
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <label class="form-label small">End Time</label>
+                                                        <input type="time" class="form-control form-control-sm"
+                                                               name="hours[@i].Period1_EndTime"
+                                                               value="@hour.Period1_EndTime?.ToString(@"hh\:mm")"
+                                                               id="p1end_@dayIndex" />
+                                                    </div>
+                                                </div>
+                                                <hr class="my-2">
+                                                <small class="text-muted"><i class="bi bi-arrow-down"></i> When closed after this period:</small>
+                                                <div class="row g-2 mt-1">
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Message</label>
+                                                        <input type="text" class="form-control form-control-sm"
+                                                               name="hours[@i].Closed1_MessageAudioFile"
+                                                               value="@hour.Closed1_MessageAudioFile"
+                                                               placeholder="Audio file"
+                                                               id="closed1msg_@dayIndex" />
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Redirect</label>
+                                                        <input type="text" class="form-control form-control-sm"
+                                                               name="hours[@i].Closed1_RedirectToNumber"
+                                                               value="@hour.Closed1_RedirectToNumber"
+                                                               placeholder="+46..."
+                                                               id="closed1redirect_@dayIndex" />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Period 2 -->
+                                    <div class="col-md-6">
+                                        <div class="card border-success">
+                                            <div class="card-header bg-success text-white">
+                                                <i class="bi bi-clock"></i> Period 2
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="row g-2">
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Start Time</label>
+                                                        <input type="time" class="form-control form-control-sm"
+                                                               name="hours[@i].Period2_StartTime"
+                                                               value="@hour.Period2_StartTime?.ToString(@"hh\:mm")"
+                                                               id="p2start_@dayIndex" />
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <label class="form-label small">End Time</label>
+                                                        <input type="time" class="form-control form-control-sm"
+                                                               name="hours[@i].Period2_EndTime"
+                                                               value="@hour.Period2_EndTime?.ToString(@"hh\:mm")"
+                                                               id="p2end_@dayIndex" />
+                                                    </div>
+                                                </div>
+                                                <hr class="my-2">
+                                                <small class="text-muted"><i class="bi bi-arrow-down"></i> When closed after this period:</small>
+                                                <div class="row g-2 mt-1">
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Message</label>
+                                                        <input type="text" class="form-control form-control-sm"
+                                                               name="hours[@i].Closed2_MessageAudioFile"
+                                                               value="@hour.Closed2_MessageAudioFile"
+                                                               placeholder="Audio file"
+                                                               id="closed2msg_@dayIndex" />
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Redirect</label>
+                                                        <input type="text" class="form-control form-control-sm"
+                                                               name="hours[@i].Closed2_RedirectToNumber"
+                                                               value="@hour.Closed2_RedirectToNumber"
+                                                               placeholder="+46..."
+                                                               id="closed2redirect_@dayIndex" />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Period 3 -->
+                                    <div class="col-md-6">
+                                        <div class="card border-success">
+                                            <div class="card-header bg-success text-white">
+                                                <i class="bi bi-clock"></i> Period 3
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="row g-2">
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Start Time</label>
+                                                        <input type="time" class="form-control form-control-sm"
+                                                               name="hours[@i].Period3_StartTime"
+                                                               value="@hour.Period3_StartTime?.ToString(@"hh\:mm")"
+                                                               id="p3start_@dayIndex" />
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <label class="form-label small">End Time</label>
+                                                        <input type="time" class="form-control form-control-sm"
+                                                               name="hours[@i].Period3_EndTime"
+                                                               value="@hour.Period3_EndTime?.ToString(@"hh\:mm")"
+                                                               id="p3end_@dayIndex" />
+                                                    </div>
+                                                </div>
+                                                <hr class="my-2">
+                                                <small class="text-muted"><i class="bi bi-arrow-down"></i> When closed after this period:</small>
+                                                <div class="row g-2 mt-1">
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Message</label>
+                                                        <input type="text" class="form-control form-control-sm"
+                                                               name="hours[@i].Closed3_MessageAudioFile"
+                                                               value="@hour.Closed3_MessageAudioFile"
+                                                               placeholder="Audio file"
+                                                               id="closed3msg_@dayIndex" />
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Redirect</label>
+                                                        <input type="text" class="form-control form-control-sm"
+                                                               name="hours[@i].Closed3_RedirectToNumber"
+                                                               value="@hour.Closed3_RedirectToNumber"
+                                                               placeholder="+46..."
+                                                               id="closed3redirect_@dayIndex" />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Period 4 -->
+                                    <div class="col-md-6">
+                                        <div class="card border-success">
+                                            <div class="card-header bg-success text-white">
+                                                <i class="bi bi-clock"></i> Period 4
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="row g-2">
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Start Time</label>
+                                                        <input type="time" class="form-control form-control-sm"
+                                                               name="hours[@i].Period4_StartTime"
+                                                               value="@hour.Period4_StartTime?.ToString(@"hh\:mm")"
+                                                               id="p4start_@dayIndex" />
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <label class="form-label small">End Time</label>
+                                                        <input type="time" class="form-control form-control-sm"
+                                                               name="hours[@i].Period4_EndTime"
+                                                               value="@hour.Period4_EndTime?.ToString(@"hh\:mm")"
+                                                               id="p4end_@dayIndex" />
+                                                    </div>
+                                                </div>
+                                                <hr class="my-2">
+                                                <small class="text-muted"><i class="bi bi-info-circle"></i> No gap after Period 4</small>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Default Settings -->
+                                    <div class="col-12">
+                                        <div class="card border-primary">
+                                            <div class="card-header bg-primary text-white">
+                                                <i class="bi bi-moon"></i> Default Closed Settings
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="row g-2">
+                                                    <div class="col-md-6">
+                                                        <label class="form-label small">Message</label>
+                                                        <input type="text" class="form-control"
+                                                               name="hours[@i].ClosedMessageAudioFile"
+                                                               value="@hour.ClosedMessageAudioFile"
+                                                               placeholder="Default closed message"
+                                                               id="defaultmsg_@dayIndex" />
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label class="form-label small">Redirect</label>
+                                                        <input type="text" class="form-control"
+                                                               name="hours[@i].RedirectToNumber"
+                                                               value="@hour.RedirectToNumber"
+                                                               placeholder="Default redirect"
+                                                               id="defaultredirect_@dayIndex" />
+                                                    </div>
+                                                </div>
+                                                <small class="text-muted d-block mt-2">
+                                                    <i class="bi bi-info-circle"></i>
+                                                    Used <strong>before first period</strong> and <strong>after last period</strong>
+                                                </small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-body">
+                <div class="alert alert-info mb-3">
+                    <strong><i class="bi bi-lightbulb"></i> Tips:</strong>
+                    <ul class="mb-0">
+                        <li><strong>All Day Closed:</strong> Check to mark entire day as closed</li>
+                        <li><strong>Optional Periods:</strong> Leave period times empty if not needed</li>
+                        <li><strong>Time Format:</strong> Use 24-hour format (08:00, 17:00)</li>
+                        <li><strong>Gap Messages:</strong> Set different messages for gaps between periods</li>
+                        <li><strong>Default Message:</strong> Used before first and after last period</li>
+                    </ul>
+                </div>
+
+                <div class="d-flex justify-content-between">
+                    <a asp-action="Details" asp-route-id="@schedule.ScheduleID" class="btn btn-secondary">
+                        <i class="bi bi-x-circle"></i> Cancel
+                    </a>
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="bi bi-save"></i> Save Opening Hours
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        .accordion-button:not(.collapsed) {
+            background-color: #e7f3ff;
+            color: #0d6efd;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        function toggleDayInputs(dayIndex) {
+            var isClosed = document.getElementById('closed_' + dayIndex).checked;
+            var periodsDiv = document.getElementById('periods_' + dayIndex);
+
+            if (isClosed) {
+                periodsDiv.classList.add('d-none');
+            } else {
+                periodsDiv.classList.remove('d-none');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            @for (int i = 0; i < Model.Count; i++)
+            {
+                    <text>toggleDayInputs(@i);</text>
+            }
+        });
+    </script>
+}
+
+
+
+@* @model List<SchedulerWeb.Models.OpeningHours>
+
+@{
+    ViewData["Title"] = "Opening Hours - " + ViewBag.Schedule.ScheduleName;
+    var schedule = (SchedulerWeb.Models.Schedule)ViewBag.Schedule;
+    var dayNames = new[] { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" };
+}
+
+<div class="container-fluid mt-4">
+    <div class="row mb-3">
+        <div class="col-md-8">
+            <h2>
+                <a asp-action="Details" asp-route-id="@schedule.ScheduleID" class="text-decoration-none">
+                    <i class="bi bi-arrow-left"></i>
+                </a>
+                Opening Hours - @schedule.ScheduleName
+            </h2>
+        </div>
+    </div>
+
+    <form asp-action="SaveOpeningHours" method="post">
+        <input type="hidden" name="scheduleId" value="@schedule.ScheduleID" />
+
+        <div class="accordion" id="scheduleAccordion">
+            @for (int i = 0; i < Model.Count; i++)
+            {
+                var hour = Model[i];
+                var dayIndex = i;
+                var dayName = dayNames[hour.DayOfWeek];
+                var accordionId = $"day{dayIndex}";
+
+                // Build summary of periods for accordion header
+                var periodsSummary = new List<string>();
+                if (hour.Period1_StartTime.HasValue && hour.Period1_EndTime.HasValue)
+                    periodsSummary.Add($"{hour.Period1_StartTime.Value:hh\\:mm}-{hour.Period1_EndTime.Value:hh\\:mm}");
+                if (hour.Period2_StartTime.HasValue && hour.Period2_EndTime.HasValue)
+                    periodsSummary.Add($"{hour.Period2_StartTime.Value:hh\\:mm}-{hour.Period2_EndTime.Value:hh\\:mm}");
+
+                var summary = periodsSummary.Any() ? string.Join(", ", periodsSummary) : "Not configured";
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button @(i > 0 ? "collapsed" : "")" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#@accordionId">
+                            <strong>@dayName</strong>
+                            @if (hour.IsClosed)
+                            {
+                                <span class="ms-3 badge bg-danger">All Day Closed</span>
+                            }
+                            else if (periodsSummary.Any())
+                            {
+                                <span class="ms-3 badge bg-success">@periodsSummary.Count Period@(periodsSummary.Count > 1 ? "s" : "")</span>
+                                <span class="ms-2 text-muted small">@summary</span>
+                            }
+                            else
+                            {
+                                <span class="ms-3 badge bg-secondary">Not Set</span>
+                            }
+                        </button>
+                    </h2>
+                    <div id="@accordionId" class="accordion-collapse collapse @(i == 0 ? "show" : "")"
+                         data-bs-parent="#scheduleAccordion">
+                        <div class="accordion-body">
+                            <input type="hidden" name="hours[@i].DayOfWeek" value="@hour.DayOfWeek" />
+                            <input type="hidden" name="hours[@i].OpeningHoursID" value="@hour.OpeningHoursID" />
+
+                            <!-- All Day Closed Checkbox -->
+                            <div class="form-check mb-3">
+                                <input type="checkbox" class="form-check-input"
+                                       name="hours[@i].IsClosed"
+                                       value="true"
+                                       @(hour.IsClosed ? "checked" : "")
+                                       id="closed_@dayIndex"
+                                       onchange="toggleDayInputs(@dayIndex)" />
+                                <label class="form-check-label" for="closed_@dayIndex">
+                                    <strong>All Day Closed</strong>
+                                </label>
+                            </div>
+
+                            <div id="periods_@dayIndex" class="@(hour.IsClosed ? "d-none" : "")">
+                                <div class="row g-3">
+                                    <!-- Period 1 -->
+                                    <div class="col-md-6">
+                                        <div class="card border-success">
+                                            <div class="card-header bg-success text-white">
+                                                <i class="bi bi-clock"></i> Period 1
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="row g-2">
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Start Time</label>
+                                                        <input type="time" class="form-control form-control-sm"
+                                                               name="hours[@i].Period1_StartTime"
+                                                               value="@hour.Period1_StartTime?.ToString(@"hh\:mm")"
+                                                               id="p1start_@dayIndex" />
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <label class="form-label small">End Time</label>
+                                                        <input type="time" class="form-control form-control-sm"
+                                                               name="hours[@i].Period1_EndTime"
+                                                               value="@hour.Period1_EndTime?.ToString(@"hh\:mm")"
+                                                               id="p1end_@dayIndex" />
+                                                    </div>
+                                                </div>
+                                                <hr class="my-2">
+                                                <small class="text-muted"><i class="bi bi-arrow-down"></i> When closed after this period:</small>
+                                                <div class="row g-2 mt-1">
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Message</label>
+                                                        <input type="text" class="form-control form-control-sm"
+                                                               name="hours[@i].Closed1_MessageAudioFile"
+                                                               placeholder="Audio file"
+                                                               id="closed1msg_@dayIndex" />
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Redirect</label>
+                                                        <input type="text" class="form-control form-control-sm"
+                                                               name="hours[@i].Closed1_RedirectToNumber"
+                                                               placeholder="+46..."
+                                                               id="closed1redirect_@dayIndex" />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Period 2 -->
+                                    <div class="col-md-6">
+                                        <div class="card border-success">
+                                            <div class="card-header bg-success text-white">
+                                                <i class="bi bi-clock"></i> Period 2
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="row g-2">
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Start Time</label>
+                                                        <input type="time" class="form-control form-control-sm"
+                                                               name="hours[@i].Period2_StartTime"
+                                                               value="@hour.Period2_StartTime?.ToString(@"hh\:mm")"
+                                                               id="p2start_@dayIndex" />
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <label class="form-label small">End Time</label>
+                                                        <input type="time" class="form-control form-control-sm"
+                                                               name="hours[@i].Period2_EndTime"
+                                                               value="@hour.Period2_EndTime?.ToString(@"hh\:mm")"
+                                                               id="p2end_@dayIndex" />
+                                                    </div>
+                                                </div>
+                                                <hr class="my-2">
+                                                <small class="text-muted"><i class="bi bi-arrow-down"></i> When closed after this period:</small>
+                                                <div class="row g-2 mt-1">
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Message</label>
+                                                        <input type="text" class="form-control form-control-sm"
+                                                               name="hours[@i].Closed2_MessageAudioFile"
+                                                               placeholder="Audio file"
+                                                               id="closed2msg_@dayIndex" />
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Redirect</label>
+                                                        <input type="text" class="form-control form-control-sm"
+                                                               name="hours[@i].Closed2_RedirectToNumber"
+                                                               placeholder="+46..."
+                                                               id="closed2redirect_@dayIndex" />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Period 3 -->
+                                    <div class="col-md-6">
+                                        <div class="card border-success">
+                                            <div class="card-header bg-success text-white">
+                                                <i class="bi bi-clock"></i> Period 3
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="row g-2">
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Start Time</label>
+                                                        <input type="time" class="form-control form-control-sm"
+                                                               name="hours[@i].Period3_StartTime"
+                                                               id="p3start_@dayIndex" />
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <label class="form-label small">End Time</label>
+                                                        <input type="time" class="form-control form-control-sm"
+                                                               name="hours[@i].Period3_EndTime"
+                                                               id="p3end_@dayIndex" />
+                                                    </div>
+                                                </div>
+                                                <hr class="my-2">
+                                                <small class="text-muted"><i class="bi bi-arrow-down"></i> When closed after this period:</small>
+                                                <div class="row g-2 mt-1">
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Message</label>
+                                                        <input type="text" class="form-control form-control-sm"
+                                                               name="hours[@i].Closed3_MessageAudioFile"
+                                                               placeholder="Audio file"
+                                                               id="closed3msg_@dayIndex" />
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Redirect</label>
+                                                        <input type="text" class="form-control form-control-sm"
+                                                               name="hours[@i].Closed3_RedirectToNumber"
+                                                               placeholder="+46..."
+                                                               id="closed3redirect_@dayIndex" />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Period 4 -->
+                                    <div class="col-md-6">
+                                        <div class="card border-success">
+                                            <div class="card-header bg-success text-white">
+                                                <i class="bi bi-clock"></i> Period 4
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="row g-2">
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Start Time</label>
+                                                        <input type="time" class="form-control form-control-sm"
+                                                               name="hours[@i].Period4_StartTime"
+                                                               id="p4start_@dayIndex" />
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <label class="form-label small">End Time</label>
+                                                        <input type="time" class="form-control form-control-sm"
+                                                               name="hours[@i].Period4_EndTime"
+                                                               id="p4end_@dayIndex" />
+                                                    </div>
+                                                </div>
+                                                <hr class="my-2">
+                                                <small class="text-muted"><i class="bi bi-info-circle"></i> No gap after Period 4</small>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Default Settings -->
+                                    <div class="col-12">
+                                        <div class="card border-primary">
+                                            <div class="card-header bg-primary text-white">
+                                                <i class="bi bi-moon"></i> Default Closed Settings
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="row g-2">
+                                                    <div class="col-md-6">
+                                                        <label class="form-label small">Message</label>
+                                                        <input type="text" class="form-control"
+                                                               name="hours[@i].ClosedMessageAudioFile"
+                                                               value="@hour.ClosedMessageAudioFile"
+                                                               placeholder="Default closed message"
+                                                               id="defaultmsg_@dayIndex" />
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label class="form-label small">Redirect</label>
+                                                        <input type="text" class="form-control"
+                                                               name="hours[@i].RedirectToNumber"
+                                                               value="@hour.RedirectToNumber"
+                                                               placeholder="Default redirect"
+                                                               id="defaultredirect_@dayIndex" />
+                                                    </div>
+                                                </div>
+                                                <small class="text-muted d-block mt-2">
+                                                    <i class="bi bi-info-circle"></i>
+                                                    Used <strong>before first period</strong> and <strong>after last period</strong>
+                                                </small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-body">
+                <div class="alert alert-info mb-3">
+                    <strong><i class="bi bi-lightbulb"></i> Tips:</strong>
+                    <ul class="mb-0">
+                        <li><strong>All Day Closed:</strong> Check to mark entire day as closed</li>
+                        <li><strong>Optional Periods:</strong> Leave period times empty if not needed</li>
+                        <li><strong>Time Format:</strong> Use 24-hour format (08:00, 17:00)</li>
+                        <li><strong>Gap Messages:</strong> Set different messages for gaps between periods</li>
+                        <li><strong>Default Message:</strong> Used before first and after last period</li>
+                    </ul>
+                </div>
+
+                <div class="d-flex justify-content-between">
+                    <a asp-action="Details" asp-route-id="@schedule.ScheduleID" class="btn btn-secondary">
+                        <i class="bi bi-x-circle"></i> Cancel
+                    </a>
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="bi bi-save"></i> Save Opening Hours
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        .accordion-button:not(.collapsed) {
+            background-color: #e7f3ff;
+            color: #0d6efd;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        function toggleDayInputs(dayIndex) {
+            var isClosed = document.getElementById('closed_' + dayIndex).checked;
+            var periodsDiv = document.getElementById('periods_' + dayIndex);
+
+            if (isClosed) {
+                periodsDiv.classList.add('d-none');
+            } else {
+                periodsDiv.classList.remove('d-none');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            @for (int i = 0; i < Model.Count; i++)
+            {
+                    <text>toggleDayInputs(@i);</text>
+            }
+        });
+    </script>
+}
+ *@
+
+
+@* @model List<SchedulerWeb.Models.OpeningHours>
+
+@{
+    ViewData["Title"] = "Opening Hours - " + ViewBag.Schedule.ScheduleName;
+    var schedule = (SchedulerWeb.Models.Schedule)ViewBag.Schedule;
 }
 
 <div class="container mt-4">
@@ -160,4 +860,4 @@
             }
         });
     </script>
-}
+} *@

@@ -13,7 +13,7 @@
                 </a>
                 @Model.Schedule.ScheduleName
             </h2>
-            
+
 
         </div>
         <div class="col-md-4 text-end">
@@ -106,15 +106,16 @@
                                     <th>Day</th>
                                     <th>Period 1</th>
                                     <th>Period 2</th>
+                                    <th>Period 3</th>
+                                    <th>Period 4</th>
                                     <th>Status</th>
-                                    <th>Closed Message</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach (var hour in Model.WeeklyHours.OrderBy(h => h.DayOfWeek == 0 ? 7 : h.DayOfWeek))
                                 {
                                     <tr>
-                                        <td><strong>@hour.DayName</strong></td>
+                                        <td rowspan="2"><strong>@hour.DayName</strong></td>
                                         <td>
                                             @if (hour.Period1_StartTime.HasValue && hour.Period1_EndTime.HasValue)
                                             {
@@ -136,6 +137,26 @@
                                             }
                                         </td>
                                         <td>
+                                            @if (hour.Period3_StartTime.HasValue && hour.Period3_EndTime.HasValue)
+                                            {
+                                                @($"{hour.Period3_StartTime.Value:hh\\:mm} - {hour.Period3_EndTime.Value:hh\\:mm}")
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">-</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (hour.Period4_StartTime.HasValue && hour.Period4_EndTime.HasValue)
+                                            {
+                                                @($"{hour.Period4_StartTime.Value:hh\\:mm} - {hour.Period4_EndTime.Value:hh\\:mm}")
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">-</span>
+                                            }
+                                        </td>
+                                        <td rowspan="2">
                                             @if (hour.IsClosed)
                                             {
                                                 <span class="badge bg-danger">Closed</span>
@@ -145,15 +166,37 @@
                                                 <span class="badge bg-success">Open</span>
                                             }
                                         </td>
-                                        <td>
-                                            @if (!string.IsNullOrEmpty(hour.ClosedMessageAudioFile))
-                                            {
-                                                <code>@hour.ClosedMessageAudioFile</code>
-                                            }
-                                            else
-                                            {
-                                                <span class="text-muted small">Default message</span>
-                                            }
+                                    </tr>
+                                    <tr>
+                                        <td colspan="4" class="bg-light">
+                                            <small class="text-muted">
+                                                <strong>Closed Settings:</strong>
+                                                @{
+                                                    var hasCustom = !string.IsNullOrEmpty(hour.Closed1_MessageAudioFile)
+                                                    || !string.IsNullOrEmpty(hour.Closed2_MessageAudioFile)
+                                                    || !string.IsNullOrEmpty(hour.Closed3_MessageAudioFile);
+                                                }
+                                                @if (hasCustom)
+                                                {
+                                                    <div class="mt-1">
+                                                        @if (!string.IsNullOrEmpty(hour.Closed1_MessageAudioFile) || !string.IsNullOrEmpty(hour.Closed1_RedirectToNumber))
+                                                        {
+                                                            <div>After P1: <code>@(hour.Closed1_MessageAudioFile ?? "-")</code> → <code>@(hour.Closed1_RedirectToNumber ?? "-")</code></div>
+                                                        }
+                                                        @if (!string.IsNullOrEmpty(hour.Closed2_MessageAudioFile) || !string.IsNullOrEmpty(hour.Closed2_RedirectToNumber))
+                                                        {
+                                                            <div>After P2: <code>@(hour.Closed2_MessageAudioFile ?? "-")</code> → <code>@(hour.Closed2_RedirectToNumber ?? "-")</code></div>
+                                                        }
+                                                        @if (!string.IsNullOrEmpty(hour.Closed3_MessageAudioFile) || !string.IsNullOrEmpty(hour.Closed3_RedirectToNumber))
+                                                        {
+                                                            <div>After P3: <code>@(hour.Closed3_MessageAudioFile ?? "-")</code> → <code>@(hour.Closed3_RedirectToNumber ?? "-")</code></div>
+                                                        }
+                                                    </div>
+                                                }
+                                                <div class="mt-1">
+                                                    Default: <code>@(hour.ClosedMessageAudioFile ?? "Standard")</code> → <code>@(hour.RedirectToNumber ?? "-")</code>
+                                                </div>
+                                            </small>
                                         </td>
                                     </tr>
                                 }

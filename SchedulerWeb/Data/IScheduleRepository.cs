@@ -12,6 +12,13 @@ namespace SchedulerWeb.Data
         Task<bool> UpdateScheduleAsync(Schedule schedule);
         Task<bool> DeleteScheduleAsync(int scheduleId);
 
+ 
+        // ADD THESE THREE NEW SIGNATURES:
+        Task<List<string>> GetScheduleGroupNamesAsync(int scheduleId);
+        Task<Dictionary<int, List<string>>> GetScheduleGroupNamesBulkAsync(IEnumerable<int> scheduleIds);
+        Task<Dictionary<int, string>> GetScheduleStatusesBulkAsync(IEnumerable<int> scheduleIds, DateTime? checkDateTime = null);
+
+
         // Opening Hours
         Task<List<OpeningHours>> GetOpeningHoursAsync(int scheduleId);
         Task<bool> SaveOpeningHoursAsync(int scheduleId, List<OpeningHours> hours);
@@ -64,6 +71,8 @@ namespace SchedulerWeb.Data
         // Schedule-level permissions
         Task<bool> CanUserAccessScheduleAsync(string username, int scheduleId);
         Task<bool> CanUserEditScheduleAsync(string username, int scheduleId);
+
+ 
     }
 
     public class ScheduleStatusResult
