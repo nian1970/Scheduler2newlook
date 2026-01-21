@@ -1,7 +1,7 @@
 ﻿@model SchedulerWeb.Data.ScheduleStatusResult
 
 @{
-    ViewData["Title"] = "Schedule Status";
+    ViewData["Title"] = "Schema Status";
     var schedule = (SchedulerWeb.Models.Schedule)ViewBag.Schedule;
     var checkDateTime = (DateTime)ViewBag.CheckDateTime;
 }
@@ -24,29 +24,29 @@
                 <div class="card-header @(Model.Status == "Open" ? "bg-success" : "bg-danger") text-white">
                     <h3 class="mb-0">
                         <i class="bi bi-@(Model.Status == "Open" ? "unlock" : "lock")"></i>
-                        @Model.Status
+                        @(Model.Status == "Open" ? "Öppet" : "Stängt")
                     </h3>
                 </div>
                 <div class="card-body">
                     <dl class="row">
-                        <dt class="col-sm-4">Checked At:</dt>
+                        <dt class="col-sm-4">Kontrollerad:</dt>
                         <dd class="col-sm-8">@checkDateTime.ToString("dddd, MMMM dd, yyyy HH:mm:ss")</dd>
 
                         <dt class="col-sm-4">Status:</dt>
                         <dd class="col-sm-8">
                             @if (Model.Status == "Open")
                             {
-                                <span class="badge bg-success fs-5">OPEN</span>
+                                <span class="badge bg-success fs-5">Öppet</span>
                             }
                             else
                             {
-                                <span class="badge bg-danger fs-5">CLOSED</span>
+                                <span class="badge bg-danger fs-5">Stängt</span>
                             }
                         </dd>
 
                         @if (!string.IsNullOrEmpty(Model.Message))
                         {
-                            <dt class="col-sm-4">Message:</dt>
+                            <dt class="col-sm-4">Meddelande (ljudfil):</dt>
                             <dd class="col-sm-8">
                                 <div class="alert alert-info">
                                     <i class="bi bi-info-circle"></i> @Model.Message
@@ -63,7 +63,7 @@
 
                     <hr />
 
-                    <h5>Check Different Time</h5>
+                    <h5>Kontrollera annan tidpunkt</h5>
                     <form asp-action="Status" method="get" class="row g-3">
                         <input type="hidden" name="id" value="@schedule.ScheduleID" />
                         <div class="col-md-8">
@@ -72,7 +72,7 @@
                         </div>
                         <div class="col-md-4">
                             <button type="submit" class="btn btn-primary w-100">
-                                <i class="bi bi-search"></i> Check Status
+                                <i class="bi bi-search"></i> Kontrollera Status
                             </button>
                         </div>
                     </form>
@@ -83,16 +83,16 @@
         <div class="col-md-4">
             <div class="card bg-light">
                 <div class="card-body">
-                    <h5 class="card-title">Quick Actions</h5>
+                    <h5 class="card-title">Snabbval</h5>
                     <div class="d-grid gap-2">
                         <a asp-action="Calendar" asp-route-id="@schedule.ScheduleID" class="btn btn-success">
-                            <i class="bi bi-calendar3"></i> View Calendar
+                            <i class="bi bi-calendar3"></i> Öppna Kalender
                         </a>
                         <a asp-action="OpeningHours" asp-route-id="@schedule.ScheduleID" class="btn btn-secondary">
-                            <i class="bi bi-clock"></i> Edit Hours
+                            <i class="bi bi-clock"></i> Ändra Tider
                         </a>
                         <a asp-action="Details" asp-route-id="@schedule.ScheduleID" class="btn btn-info">
-                            <i class="bi bi-info-circle"></i> Schedule Details
+                            <i class="bi bi-info-circle"></i> Schema Detaljer
                         </a>
                     </div>
                 </div>

@@ -892,6 +892,52 @@ namespace SchedulerWeb.Data
                 );
         }
 
+        public async Task<List<Schedule>> GetSchedulesByUserGroupsAsync(string username, int tenantId)
+        {
+            using var connection = new SqlConnection(_connectionString);
+
+            var sql = @"
+        SELECT DISTINCT s.*
+        FROM Schedules s
+        INNER JOIN ScheduleGroupMembers sgm ON s.ScheduleID = sgm.ScheduleID
+        INNER JOIN UserGroupAccess uga ON sgm.GroupID = uga.GroupID
+        WHERE s.TenantID = @TenantId
+          AND s.IsActive = 1
+          AND uga.Username = @Username
+        ORDER BY s.ScheduleName";
+
+            var schedules = await connection.QueryAsync<Schedule>(sql, new
+            {
+                Username = username,
+                TenantId = tenantId
+            });
+
+            return schedules.AsList();
+        }
+
+
+        public async Task<bool> CanUserEditScheduleViaGroupAsync(string username, int scheduleId)
+        {
+            using var connection = new SqlConnection(_connectionString);
+
+            var sql = @"
+        SELECT COUNT(*)
+        FROM UserGroupAccess uga
+        INNER JOIN ScheduleGroupMembers sgm ON uga.GroupID = sgm.GroupID
+        WHERE uga.Username = @Username
+          AND sgm.ScheduleID = @ScheduleId
+          AND uga.AccessLevel IN ('Edit', 'Admin')"; 
+
+            var count = await connection.ExecuteScalarAsync<int>(sql, new
+            {
+                Username = username,
+                ScheduleId = scheduleId
+            });
+
+            return count > 0;
+        }
+
+
         // Get status for multiple schedules (more efficient for bulk operations)
         public async Task<Dictionary<int, string>> GetScheduleStatusesBulkAsync(IEnumerable<int> scheduleIds, DateTime? checkDateTime = null)
         {

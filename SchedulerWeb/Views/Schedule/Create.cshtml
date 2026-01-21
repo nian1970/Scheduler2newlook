@@ -1,7 +1,7 @@
 ﻿@model SchedulerWeb.Models.Schedule
 
 @{
-    ViewData["Title"] = "Create Schedule";
+    ViewData["Title"] = "Skapa schema";
     var currentUser = ViewBag.CurrentUser as SchedulerWeb.Models.AppUser;
     var tenants = ViewBag.Tenants as List<SchedulerWeb.Models.Tenant> ?? new List<SchedulerWeb.Models.Tenant>();
     var selectedTenantId = ViewBag.SelectedTenantId as int?;
@@ -14,7 +14,7 @@
                 <a asp-action="Index" class="text-decoration-none">
                     <i class="bi bi-arrow-left"></i>
                 </a>
-                Create New Schedule
+                Skapa nytt schema
             </h2>
         </div>
     </div>
@@ -33,7 +33,7 @@
                                     <i class="bi bi-building"></i> Tenant <span class="text-danger">*</span>
                                 </label>
                                 <select asp-for="TenantID" class="form-select" required>
-                                    <option value="">-- Select Tenant --</option>
+                                    <option value="">-- Välj klient --</option>
                                     @foreach (var tenant in tenants)
                                     {
                                         <option value="@tenant.TenantID" selected="@(selectedTenantId == tenant.TenantID)">
@@ -61,9 +61,9 @@
                         {
                             @* Fallback: Standard dropdown *@
                             <div class="mb-3">
-                                <label asp-for="TenantID" class="form-label">Tenant *</label>
+                                <label asp-for="TenantID" class="form-label">Klient *</label>
                                 <select asp-for="TenantID" class="form-select" required>
-                                    <option value="">-- Select Tenant --</option>
+                                    <option value="">-- Välj klient --</option>
                                     @foreach (var tenant in tenants)
                                     {
                                         <option value="@tenant.TenantID">@tenant.TenantName</option>
@@ -74,37 +74,37 @@
                         }
 
                         <div class="mb-3">
-                            <label asp-for="ScheduleName" class="form-label">Schedule Name <span class="text-danger">*</span></label>
-                            <input asp-for="ScheduleName" class="form-control" placeholder="e.g., Customer Support Schedule" required />
+                            <label asp-for="ScheduleName" class="form-label">Schemanamn <span class="text-danger">*</span></label>
+                            <input asp-for="ScheduleName" class="form-control" placeholder="t.ex. Kundtjänstschema" required />
                             <span asp-validation-for="ScheduleName" class="text-danger"></span>
                         </div>
 
                         <div class="mb-3">
-                            <label asp-for="Description" class="form-label">Description</label>
+                            <label asp-for="Description" class="form-label">Beskrivning</label>
                             <textarea asp-for="Description" class="form-control" rows="3"
-                                      placeholder="Brief description of this schedule"></textarea>
+                                      placeholder="Kort beskrivning av detta schema"></textarea>
                             <span asp-validation-for="Description" class="text-danger"></span>
                         </div>
 
                         <div class="mb-3 form-check">
                             <input asp-for="IsActive" class="form-check-input" checked />
-                            <label asp-for="IsActive" class="form-check-label">Active</label>
+                            <label asp-for="IsActive" class="form-check-label">Aktiv</label>
                         </div>
 
                         <div class="alert alert-info">
-                            <strong>Note:</strong> After creating the schedule, you'll be able to configure:
+                            <strong>Observera:</strong> Efter att ha skapat schemat kan du konfigurera:
                             <ul class="mb-0">
-                                <li>Weekly opening hours (default: Mon-Fri 08:00-17:00)</li>
-                                <li>Exceptions (meetings, holidays, closures)</li>
+                                <li>Veckans öppettider (standard: Mån-Fre 08:00-17:00)</li>
+                                <li>Undantag (möten, helgdagar, stängningar)</li>
                             </ul>
                         </div>
 
                         <div class="d-flex justify-content-between mt-4">
                             <a asp-action="Index" class="btn btn-secondary">
-                                <i class="bi bi-x-circle"></i> Cancel
+                                <i class="bi bi-x-circle"></i> Avbryt
                             </a>
                             <button type="submit" class="btn btn-primary">
-                                <i class="bi bi-plus-circle"></i> Create Schedule
+                                <i class="bi bi-plus-circle"></i> Skapa schema
                             </button>
                         </div>
                     </form>
@@ -115,14 +115,14 @@
         <div class="col-md-4">
             <div class="card bg-light">
                 <div class="card-body">
-                    <h5 class="card-title">Quick Guide</h5>
+                    <h5 class="card-title">Snabbguide</h5>
                     <p class="card-text">
-                        <strong>Step 1:</strong> Create the schedule<br />
-                        <strong>Step 2:</strong> Configure weekly opening hours<br />
-                        <strong>Step 3:</strong> Add exceptions as needed
+                        <strong>Steg 1:</strong> Skapa schemat<br />
+                        <strong>Steg 2:</strong> Konfigurera veckans öppettider<br />
+                        <strong>Steg 3:</strong> Lägg till undantag vid behov
                     </p>
                     <p class="card-text small text-muted">
-                        Default opening hours (Mon-Fri 08:00-17:00) will be created automatically.
+                        Standardöppettider (Mån-Fre 08:00-17:00) skapas automatiskt.
                     </p>
                 </div>
             </div>
@@ -131,15 +131,15 @@
             {
                 <div class="card bg-light mt-3">
                     <div class="card-body small">
-                        <h6 class="card-title">Your Access</h6>
+                        <h6 class="card-title">Din behörighet</h6>
                         @if (currentUser.IsAdmin)
                         {
-                            <span class="badge bg-warning text-dark">Administrator</span>
-                            <p class="mt-2 mb-0">You can create schedules in any tenant.</p>
+                            <span class="badge bg-warning text-dark">Administratör</span>
+                            <p class="mt-2 mb-0">Du kan skapa scheman för alla klienter.</p>
                         }
                         else
                         {
-                            <p class="mb-1">You can create schedules in:</p>
+                            <p class="mb-1">Du kan skapa scheman för:</p>
                             <ul class="mb-0">
                                 @foreach (var tenant in tenants)
                                 {

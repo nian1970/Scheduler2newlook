@@ -40,12 +40,16 @@ namespace SchedulerWeb.Data
         Task<List<Tenant>> GetAllTenantsAsync();
         Task<Tenant?> GetTenantByIdAsync(int tenantId);
 
+        Task<List<Schedule>> GetSchedulesByUserGroupsAsync(string username, int tenantId);
+
         // Schedule Groups
         Task<List<ScheduleGroup>> GetAllGroupsAsync();
         Task<ScheduleGroup?> GetGroupByIdAsync(int groupId);
         Task<int> CreateGroupAsync(ScheduleGroup group);
         Task<bool> UpdateGroupAsync(ScheduleGroup group);
         Task<bool> DeleteGroupAsync(int groupId);
+
+        
 
         // Group Members
         Task<List<Schedule>> GetSchedulesInGroupAsync(int groupId);
@@ -64,6 +68,9 @@ namespace SchedulerWeb.Data
         Task<List<UserGroupAccessItem>> GetGroupUserAccessAsync(int groupId);
         Task<bool> HasUserGroupAccessAsync(string username, int groupId);
         Task<string?> GetUserGroupAccessLevelAsync(string username, int groupId);
+
+        Task<bool> CanUserEditScheduleViaGroupAsync(string username, int scheduleId);
+
 
         // Ungrouped schedules
         Task<List<Schedule>> GetUngroupedSchedulesAsync(int? tenantId = null);

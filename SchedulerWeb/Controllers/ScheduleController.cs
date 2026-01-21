@@ -134,7 +134,23 @@ namespace SchedulerWeb.Controllers
             // Store selected tenant in session
             HttpContext.Session.SetInt32("SelectedTenantID", tenantId.Value);
 
-            var schedules = await _repository.GetAllSchedulesAsync(tenantId);
+            // ===== THIS IS THE KEY FIX =====
+            // Get schedules filtered by user's group access
+            // Get schedules filtered by user's group access
+            List<Schedule> schedules;
+
+            if (currentUser.IsAdmin)
+            {
+                // Admins see ALL schedules for the tenant
+                schedules = (await _repository.GetAllSchedulesAsync(tenantId)).ToList();
+            }
+            else
+            {
+                // Non-admins see ONLY schedules from their assigned groups
+                schedules = (await _repository.GetSchedulesByUserGroupsAsync(currentUser.Username, tenantId.Value)).ToList();
+            }
+            // ===== END FIX =====
+
             var scheduleIds = schedules.Select(s => s.ScheduleID).ToList();
 
             // Load group names and statuses in bulk (parallel for better performance)
@@ -192,6 +208,146 @@ namespace SchedulerWeb.Controllers
 
             return View(viewModels);
         }
+
+        //public async Task<IActionResult> Index(int? tenantId, string sortBy = "ScheduleName", string sortOrder = "asc")
+        //{
+        //    var currentUser = await RequireCurrentUserAsync();
+        //    if (currentUser == null)
+        //        return RedirectToAction("Login", "Account");
+
+        //    // Get user's accessible tenants
+        //    var userTenants = currentUser.TenantAccess
+        //        .Where(ta => ta.Tenant != null)
+        //        .Select(ta => ta.Tenant!)
+        //        .ToList();
+
+        //    if (!userTenants.Any() && !currentUser.IsAdmin)
+        //    {
+        //        TempData["Error"] = "You do not have access to any tenants. Please contact an administrator.";
+        //        ViewBag.Tenants = new List<Tenant>();
+        //        ViewBag.CurrentUser = currentUser;
+        //        ViewBag.SortBy = sortBy;
+        //        ViewBag.SortOrder = sortOrder;
+        //        return View(new List<ScheduleListItemViewModel>());
+        //    }
+
+        //    // Reuse last selected tenant from Session if not provided
+        //    if (!tenantId.HasValue)
+        //    {
+        //        var sessionTenantId = HttpContext.Session.GetInt32("SelectedTenantID");
+        //        if (sessionTenantId.HasValue)
+        //            tenantId = sessionTenantId.Value;
+        //    }
+
+        //    // If still no tenant selected -> show select tenant UI
+        //    if (!tenantId.HasValue)
+        //    {
+        //        // Try to use default tenant
+        //        tenantId = currentUser.DefaultTenantID;
+
+        //        // If still no tenant, use first available tenant
+        //        if (!tenantId.HasValue && userTenants.Any())
+        //        {
+        //            tenantId = userTenants.First().TenantID;
+        //        }
+
+        //        // If admin and no tenant selected, get first tenant from all tenants
+        //        if (!tenantId.HasValue && currentUser.IsAdmin)
+        //        {
+        //            var allTenants = await _repository.GetAllTenantsAsync();
+        //            if (allTenants.Any())
+        //            {
+        //                tenantId = allTenants.First().TenantID;
+        //            }
+        //        }
+        //    }
+
+        //    // Validate selected tenant against permissions
+        //    if (!currentUser.IsAdmin && tenantId.HasValue && !userTenants.Any(t => t.TenantID == tenantId.Value))
+        //    {
+        //        TempData["Error"] = "You do not have access to this tenant.";
+        //        tenantId = currentUser.DefaultTenantID;
+
+        //        // If still not valid, fallback to first tenant
+        //        if (tenantId == null || !userTenants.Any(t => t.TenantID == tenantId.Value))
+        //            tenantId = userTenants.FirstOrDefault()?.TenantID;
+        //    }
+
+        //    if (!tenantId.HasValue)
+        //    {
+        //        TempData["Info"] = "Please select a tenant to view schedules.";
+        //        ViewBag.Tenants = currentUser.IsAdmin
+        //            ? await _repository.GetAllTenantsAsync()
+        //            : userTenants;
+        //        ViewBag.SelectedTenantId = null;
+        //        ViewBag.CurrentUser = currentUser;
+        //        ViewBag.SortBy = sortBy;
+        //        ViewBag.SortOrder = sortOrder;
+        //        HttpContext.Session.Remove("SelectedTenantID");
+        //        return View(new List<ScheduleListItemViewModel>());
+        //    }
+
+        //    // Store selected tenant in session
+        //    HttpContext.Session.SetInt32("SelectedTenantID", tenantId.Value);
+
+        //    var schedules = await _repository.GetAllSchedulesAsync(tenantId);
+        //    var scheduleIds = schedules.Select(s => s.ScheduleID).ToList();
+
+        //    // Load group names and statuses in bulk (parallel for better performance)
+        //    var groupsTask = _repository.GetScheduleGroupNamesBulkAsync(scheduleIds);
+        //    var statusesTask = _repository.GetScheduleStatusesBulkAsync(scheduleIds, DateTime.Now);
+
+        //    await Task.WhenAll(groupsTask, statusesTask);
+
+        //    var groupsDict = await groupsTask;
+        //    var statusesDict = await statusesTask;
+
+        //    // Create view models with group and status information
+        //    var viewModels = schedules.Select(s => new ScheduleListItemViewModel
+        //    {
+        //        Schedule = s,
+        //        GroupNames = groupsDict.ContainsKey(s.ScheduleID)
+        //            ? groupsDict[s.ScheduleID]
+        //            : new List<string>(),
+        //        Status = statusesDict.ContainsKey(s.ScheduleID)
+        //            ? statusesDict[s.ScheduleID]
+        //            : "Unknown"
+        //    }).ToList();
+
+        //    // Apply sorting
+        //    viewModels = sortBy.ToLower() switch
+        //    {
+        //        "scheduleid" => sortOrder == "desc"
+        //            ? viewModels.OrderByDescending(s => s.Schedule.ScheduleID).ToList()
+        //            : viewModels.OrderBy(s => s.Schedule.ScheduleID).ToList(),
+        //        "schedulename" => sortOrder == "desc"
+        //            ? viewModels.OrderByDescending(s => s.Schedule.ScheduleName).ToList()
+        //            : viewModels.OrderBy(s => s.Schedule.ScheduleName).ToList(),
+        //        "description" => sortOrder == "desc"
+        //            ? viewModels.OrderByDescending(s => s.Schedule.Description ?? "").ToList()
+        //            : viewModels.OrderBy(s => s.Schedule.Description ?? "").ToList(),
+        //        "status" => sortOrder == "desc"
+        //            ? viewModels.OrderByDescending(s => s.Status).ToList()
+        //            : viewModels.OrderBy(s => s.Status).ToList(),
+        //        "modifieddate" => sortOrder == "desc"
+        //            ? viewModels.OrderByDescending(s => s.Schedule.ModifiedDate).ToList()
+        //            : viewModels.OrderBy(s => s.Schedule.ModifiedDate).ToList(),
+        //        "groups" => sortOrder == "desc"
+        //            ? viewModels.OrderByDescending(s => s.GroupsDisplay).ToList()
+        //            : viewModels.OrderBy(s => s.GroupsDisplay).ToList(),
+        //        _ => viewModels.OrderBy(s => s.Schedule.ScheduleName).ToList()
+        //    };
+
+        //    ViewBag.Tenants = currentUser.IsAdmin
+        //        ? await _repository.GetAllTenantsAsync()
+        //        : userTenants;
+        //    ViewBag.SelectedTenantId = tenantId;
+        //    ViewBag.CurrentUser = currentUser;
+        //    ViewBag.SortBy = sortBy;
+        //    ViewBag.SortOrder = sortOrder;
+
+        //    return View(viewModels);
+        //}
         //public async Task<IActionResult> Index(int? tenantId)
         //{
         //    var currentUser = await RequireCurrentUserAsync();
@@ -304,13 +460,37 @@ namespace SchedulerWeb.Controllers
                 UpcomingExceptions = await _repository.GetExceptionsAsync(id, DateTime.Now, DateTime.Now.AddMonths(3))
             };
 
-            ViewBag.CanEdit = await EnsureTenantEditAsync(currentUser, schedule.TenantID);
+            //ViewBag.CanEdit = await EnsureTenantEditAsync(currentUser, schedule.TenantID);
+            ViewBag.CanEdit = await CanUserEditScheduleAsync(currentUser, id);
 
             // Optional: keep tenant sticky when browsing details
             HttpContext.Session.SetInt32("SelectedTenantID", schedule.TenantID);
 
             return View(viewModel);
         }
+
+        /// Check if user can edit a specific schedule (either via tenant edit rights OR group access)
+        /// </summary>
+        private async Task<bool> CanUserEditScheduleAsync(AppUser currentUser, int scheduleId)
+        {
+            // Admins can edit everything
+            if (currentUser.IsAdmin)
+                return true;
+
+            var schedule = await _repository.GetScheduleByIdAsync(scheduleId);
+            if (schedule == null)
+                return false;
+
+            // Check 1: Tenant-level edit permission (existing logic)
+            var hasTenantEdit = await EnsureTenantEditAsync(currentUser, schedule.TenantID);
+            if (hasTenantEdit)
+                return true;
+
+            // Check 2: Group-level access permission (NEW)
+            var hasGroupAccess = await _repository.CanUserEditScheduleViaGroupAsync(currentUser.Username, scheduleId);
+            return hasGroupAccess;
+        }
+
 
         // GET: Schedule/Create
         public async Task<IActionResult> Create()
@@ -455,11 +635,16 @@ namespace SchedulerWeb.Controllers
             var schedule = await _repository.GetScheduleByIdAsync(id);
             if (schedule == null) return NotFound();
 
-            if (!await EnsureTenantEditAsync(currentUser, schedule.TenantID))
+            if (!await CanUserEditScheduleAsync(currentUser, id))
             {
                 TempData["Error"] = "You do not have permission to edit this schedule.";
                 return RedirectToAction(nameof(Details), new { id });
             }
+            //if (!await EnsureTenantEditAsync(currentUser, schedule.TenantID))
+            //{
+            //    TempData["Error"] = "You do not have permission to edit this schedule.";
+            //    return RedirectToAction(nameof(Details), new { id });
+            //}
 
             ViewBag.Tenants = await _repository.GetAllTenantsAsync();
             ViewBag.CurrentUser = currentUser;
@@ -481,11 +666,16 @@ namespace SchedulerWeb.Controllers
             var existingSchedule = await _repository.GetScheduleByIdAsync(id);
             if (existingSchedule == null) return NotFound();
 
-            if (!await EnsureTenantEditAsync(currentUser, existingSchedule.TenantID))
+            if (!await CanUserEditScheduleAsync(currentUser, id))
             {
                 TempData["Error"] = "You do not have permission to edit this schedule.";
                 return RedirectToAction(nameof(Details), new { id });
             }
+            //if (!await EnsureTenantEditAsync(currentUser, existingSchedule.TenantID))
+            //{
+            //    TempData["Error"] = "You do not have permission to edit this schedule.";
+            //    return RedirectToAction(nameof(Details), new { id });
+            //}
 
             if (ModelState.IsValid)
             {
@@ -512,11 +702,17 @@ namespace SchedulerWeb.Controllers
             var schedule = await _repository.GetScheduleByIdAsync(id);
             if (schedule == null) return NotFound();
 
-            if (!await EnsureTenantEditAsync(currentUser, schedule.TenantID))
+            if (!await CanUserEditScheduleAsync(currentUser, id))
             {
                 TempData["Error"] = "You do not have permission to delete this schedule.";
                 return RedirectToAction(nameof(Details), new { id });
             }
+
+            //if (!await EnsureTenantEditAsync(currentUser, schedule.TenantID))
+            //{
+            //    TempData["Error"] = "You do not have permission to delete this schedule.";
+            //    return RedirectToAction(nameof(Details), new { id });
+            //}
 
             return View(schedule);
         }
@@ -533,11 +729,16 @@ namespace SchedulerWeb.Controllers
             var schedule = await _repository.GetScheduleByIdAsync(id);
             if (schedule == null) return NotFound();
 
-            if (!await EnsureTenantEditAsync(currentUser, schedule.TenantID))
+            if (!await CanUserEditScheduleAsync(currentUser, id))
             {
                 TempData["Error"] = "You do not have permission to delete this schedule.";
                 return RedirectToAction(nameof(Index));
             }
+            //if (!await EnsureTenantEditAsync(currentUser, schedule.TenantID))
+            //{
+            //    TempData["Error"] = "You do not have permission to delete this schedule.";
+            //    return RedirectToAction(nameof(Index));
+            //}
 
             await _repository.DeleteScheduleAsync(id);
             TempData["Success"] = $"Schedule '{schedule.ScheduleName}' deleted successfully.";
@@ -561,7 +762,8 @@ namespace SchedulerWeb.Controllers
             }
 
             ViewBag.Schedule = schedule;
-            ViewBag.CanEdit = await EnsureTenantEditAsync(currentUser, schedule.TenantID);
+            //ViewBag.CanEdit = await EnsureTenantEditAsync(currentUser, schedule.TenantID);
+            ViewBag.CanEdit = await CanUserEditScheduleAsync(currentUser, id);
 
             HttpContext.Session.SetInt32("SelectedTenantID", schedule.TenantID);
 
@@ -629,7 +831,8 @@ namespace SchedulerWeb.Controllers
             hours = hours.OrderBy(h => h.DayOfWeek == 0 ? 7 : h.DayOfWeek).ToList();
 
             ViewBag.Schedule = schedule;
-            ViewBag.CanEdit = await EnsureTenantEditAsync(currentUser, schedule.TenantID);
+            //ViewBag.CanEdit = await EnsureTenantEditAsync(currentUser, schedule.TenantID);
+            ViewBag.CanEdit = await CanUserEditScheduleAsync(currentUser, id);
 
             HttpContext.Session.SetInt32("SelectedTenantID", schedule.TenantID);
 
@@ -648,11 +851,16 @@ namespace SchedulerWeb.Controllers
             var schedule = await _repository.GetScheduleByIdAsync(scheduleId);
             if (schedule == null) return NotFound();
 
-            if (!await EnsureTenantEditAsync(currentUser, schedule.TenantID))
+            if (!await CanUserEditScheduleAsync(currentUser, scheduleId))
             {
                 TempData["Error"] = "You do not have permission to edit this schedule.";
                 return RedirectToAction(nameof(Details), new { id = scheduleId });
             }
+            //if (!await EnsureTenantEditAsync(currentUser, schedule.TenantID))
+            //{
+            //    TempData["Error"] = "You do not have permission to edit this schedule.";
+            //    return RedirectToAction(nameof(Details), new { id = scheduleId });
+            //}
 
             if (ModelState.IsValid)
             {

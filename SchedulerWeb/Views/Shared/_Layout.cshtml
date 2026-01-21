@@ -18,7 +18,7 @@
         <nav class="navbar navbar-expand-sm navbar-dark bg-dark mb-3">
             <div class="container-fluid">
                 <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">
-                    <i class="bi bi-calendar-check"></i> Scheduler
+                    <i class="bi bi-calendar-check"></i> Scheduler2
                 </a>
 
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse">
@@ -30,7 +30,7 @@
                     <ul class="navbar-nav flex-grow-1">
                         <li class="nav-item">
                             <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">
-                                <i class="bi bi-house"></i> Home
+                                <i class="bi bi-house"></i> Hem
                             </a>
                         </li>
 
@@ -38,7 +38,7 @@
                         {
                             <li class="nav-item">
                                 <a class="nav-link" asp-area="" asp-controller="Schedule" asp-action="Index">
-                                    <i class="bi bi-list-check"></i> Schedules
+                                    <i class="bi bi-list-check"></i> Scheman
                                 </a>
                             </li>
 
@@ -47,7 +47,7 @@
                             {
                                 <li class="nav-item">
                                     <a class="nav-link" asp-area="" asp-controller="ScheduleGroup" asp-action="Index">
-                                        <i class="bi bi-folder"></i> Groups
+                                        <i class="bi bi-folder"></i> Grupper
                                     </a>
                                 </li>
                             }
@@ -90,7 +90,7 @@
                                         <form asp-controller="Account" asp-action="Logout" method="post" id="logoutForm">
                                             @Html.AntiForgeryToken()
                                             <button type="submit" class="dropdown-item">
-                                                <i class="bi bi-box-arrow-right"></i> Logout
+                                                <i class="bi bi-box-arrow-right"></i> Logga ut
                                             </button>
                                         </form>
                                     </li>
