@@ -474,6 +474,7 @@ namespace SchedulerWeb.Data
         SELECT *
         FROM ScheduleExceptions
         WHERE ScheduleID = @ScheduleID
+            AND IsActive = 1                    -- ← ADD THIS LINE
             AND EndDateTime >= @StartDate
             AND StartDateTime <= @EndDate
         ORDER BY StartDateTime";

@@ -643,31 +643,67 @@
                 });
             }
 
-            function updateEventDateTime(eventId, start, end) {
-                fetch('@Url.Action("UpdateAjax", "Exception")', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value
-                    },
-                    body: JSON.stringify({
-                        id: eventId,
-                        start: start.toISOString(),
-                        end: end ? end.toISOString() : start.toISOString()
-                    })
-                })
-                .then(response => response.json())
-                .then(result => {
-                    if (!result.success) {
-                        alert('Error updating event: ' + result.message);
-                        calendar.refetchEvents();
-                    }
-                })
-                .catch(error => {
-                    alert('Error: ' + error);
-                    calendar.refetchEvents();
-                });
+                    function updateEventDateTime(eventId, start, end) {
+            // Helper function to convert Date to local datetime string
+            function toLocalDateTime(date) {
+                var year = date.getFullYear();
+                var month = String(date.getMonth() + 1).padStart(2, '0');
+                var day = String(date.getDate()).padStart(2, '0');
+                var hours = String(date.getHours()).padStart(2, '0');
+                var minutes = String(date.getMinutes()).padStart(2, '0');
+                var seconds = String(date.getSeconds()).padStart(2, '0');
+                return year + '-' + month + '-' + day + 'T' + hours + ':' + minutes + ':' + seconds;
             }
+
+            fetch('@Url.Action("UpdateAjax", "Exception")', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value
+                },
+                body: JSON.stringify({
+                    id: eventId,
+                    start: toLocalDateTime(start),                          // ✓ FIXED
+                    end: end ? toLocalDateTime(end) : toLocalDateTime(start) // ✓ FIXED
+                })
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (!result.success) {
+                    alert('Error updating event: ' + result.message);
+                    calendar.refetchEvents();
+                }
+            })
+            .catch(error => {
+                alert('Error: ' + error);
+                calendar.refetchEvents();
+            });
+        }
+            // function updateEventDateTime(eventId, start, end) {
+            //     fetch('@Url.Action("UpdateAjax", "Exception")', {
+            //         method: 'POST',
+            //         headers: {
+            //             'Content-Type': 'application/json',
+            //             'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value
+            //         },
+            //         body: JSON.stringify({
+            //             id: eventId,
+            //             start: start.toISOString(),
+            //             end: end ? end.toISOString() : start.toISOString()
+            //         })
+            //     })
+            //     .then(response => response.json())
+            //     .then(result => {
+            //         if (!result.success) {
+            //             alert('Error updating event: ' + result.message);
+            //             calendar.refetchEvents();
+            //         }
+            //     })
+            //     .catch(error => {
+            //         alert('Error: ' + error);
+            //         calendar.refetchEvents();
+            //     });
+            // }
 
             function resetForm() {
                 document.getElementById('exceptionId').value = '0';
