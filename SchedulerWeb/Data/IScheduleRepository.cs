@@ -19,7 +19,7 @@ namespace SchedulerWeb.Data
         Task<Dictionary<int, string>> GetScheduleStatusesBulkAsync(IEnumerable<int> scheduleIds, DateTime? checkDateTime = null);
 
 
-        // Opening Hours test
+        // Opening Hours testggg
         Task<List<OpeningHours>> GetOpeningHoursAsync(int scheduleId);
         Task<bool> SaveOpeningHoursAsync(int scheduleId, List<OpeningHours> hours);
 
