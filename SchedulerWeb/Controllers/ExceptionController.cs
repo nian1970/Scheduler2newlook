@@ -596,6 +596,7 @@ namespace SchedulerWeb.Controllers
         }
 
         // POST: Exception/DeleteSeries
+
         [HttpPost]
         public async Task<IActionResult> DeleteSeries(string groupId)
         {
@@ -606,15 +607,8 @@ namespace SchedulerWeb.Controllers
                     return Json(new { success = false, message = "Invalid group ID" });
                 }
 
-                // Get one exception from the series to check permissions
-                var allExceptions = await _repository.GetExceptionsAsync(
-                    0,
-                    DateTime.Now.AddYears(-1),
-                    DateTime.Now.AddYears(5)
-                );
-
-                var sampleException = allExceptions
-                    .FirstOrDefault(e => e.RecurrenceGroupID == recurrenceGroupId);
+                // ✅ FIXED: Get one exception directly by RecurrenceGroupID
+                var sampleException = await _repository.GetExceptionByRecurrenceGroupAsync(recurrenceGroupId);
 
                 if (sampleException == null)
                 {
@@ -652,6 +646,62 @@ namespace SchedulerWeb.Controllers
                 return Json(new { success = false, message = ex.Message });
             }
         }
+        //[HttpPost]
+        //public async Task<IActionResult> DeleteSeries(string groupId)
+        //{
+        //    try
+        //    {
+        //        if (!Guid.TryParse(groupId, out var recurrenceGroupId))
+        //        {
+        //            return Json(new { success = false, message = "Invalid group ID" });
+        //        }
+
+        //        // Get one exception from the series to check permissions
+        //        var allExceptions = await _repository.GetExceptionsAsync(
+        //            0,
+        //            DateTime.Now.AddYears(-1),
+        //            DateTime.Now.AddYears(5)
+        //        );
+
+        //        var sampleException = allExceptions
+        //            .FirstOrDefault(e => e.RecurrenceGroupID == recurrenceGroupId);
+
+        //        if (sampleException == null)
+        //        {
+        //            return Json(new { success = false, message = "Series not found" });
+        //        }
+
+        //        // Validate edit permission
+        //        var (canEdit, user, schedule) = await ValidateTenantEditAsync(sampleException.ScheduleID);
+        //        if (!canEdit)
+        //        {
+        //            _logger.LogWarning(
+        //                "User {Username} attempted to delete recurring series {GroupId} without permission",
+        //                user?.Username ?? "Unknown",
+        //                groupId
+        //            );
+        //            return Json(new { success = false, message = "Access denied" });
+        //        }
+
+        //        var count = await _repository.GetRecurringSeriesCountAsync(recurrenceGroupId);
+        //        await _repository.DeleteRecurringSeriesAsync(recurrenceGroupId);
+
+        //        _logger.LogInformation(
+        //            "User {Username} deleted recurring series {GroupId} ({Count} exceptions, '{ExceptionName}')",
+        //            user?.Username,
+        //            groupId,
+        //            count,
+        //            sampleException.ExceptionName
+        //        );
+
+        //        return Json(new { success = true, count = count, message = $"Deleted {count} recurring exceptions" });
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        _logger.LogError(ex, "Error deleting recurring series {GroupId}", groupId);
+        //        return Json(new { success = false, message = ex.Message });
+        //    }
+        //}
 
         #endregion
     }

@@ -12,7 +12,9 @@ namespace SchedulerWeb.Data
         Task<bool> UpdateScheduleAsync(Schedule schedule);
         Task<bool> DeleteScheduleAsync(int scheduleId);
 
- 
+        Task<ScheduleException?> GetExceptionByRecurrenceGroupAsync(Guid recurrenceGroupId);
+
+
         // ADD THESE THREE NEW SIGNATURES:
         Task<List<string>> GetScheduleGroupNamesAsync(int scheduleId);
         Task<Dictionary<int, List<string>>> GetScheduleGroupNamesBulkAsync(IEnumerable<int> scheduleIds);

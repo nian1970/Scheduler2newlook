@@ -442,7 +442,22 @@ namespace SchedulerWeb.Data
             return count > 0;
         }
 
+        public async Task<ScheduleException?> GetExceptionByRecurrenceGroupAsync(Guid recurrenceGroupId)
+        {
+            using var conn = CreateConnection();
 
+            var sql = @"
+        SELECT TOP 1 *
+        FROM ScheduleExceptions
+        WHERE RecurrenceGroupID = @RecurrenceGroupId
+            AND IsActive = 1
+        ORDER BY StartDateTime";
+
+            return await conn.QueryFirstOrDefaultAsync<ScheduleException>(sql, new
+            {
+                RecurrenceGroupId = recurrenceGroupId
+            });
+        }
 
 
 
