@@ -30,7 +30,7 @@ namespace SchedulerWeb.Controllers
             var currentUser = await _userService.GetCurrentUserAsync();
             if (currentUser == null)
             {
-                TempData["Error"] = "Your user account is not configured. Please contact an administrator.";
+                TempData["Error"] = "Användarkontot saknar konfiguration. Kontakta administratör.";
                 // cookie exists but no local user row / mapping -> force logout-ish behavior
                 return null;
             }
@@ -67,7 +67,7 @@ namespace SchedulerWeb.Controllers
 
             if (!userTenants.Any() && !currentUser.IsAdmin)
             {
-                TempData["Error"] = "You do not have access to any tenants. Please contact an administrator.";
+                TempData["Error"] = "Du har inte åtkomst till några tenants. Vänligen kontakta en administratör.";
                 ViewBag.Tenants = new List<Tenant>();
                 ViewBag.CurrentUser = currentUser;
                 ViewBag.SortBy = sortBy;
@@ -109,7 +109,7 @@ namespace SchedulerWeb.Controllers
             // Validate selected tenant against permissions
             if (!currentUser.IsAdmin && tenantId.HasValue && !userTenants.Any(t => t.TenantID == tenantId.Value))
             {
-                TempData["Error"] = "You do not have access to this tenant.";
+                TempData["Error"] = "Du saknar behörighet för denna tenant.";
                 tenantId = currentUser.DefaultTenantID;
 
                 // If still not valid, fallback to first tenant
@@ -119,7 +119,7 @@ namespace SchedulerWeb.Controllers
 
             if (!tenantId.HasValue)
             {
-                TempData["Info"] = "Please select a tenant to view schedules.";
+                TempData["Info"] = "Vänligen välj en tenant för att visa scheman.";
                 ViewBag.Tenants = currentUser.IsAdmin
                     ? await _repository.GetAllTenantsAsync()
                     : userTenants;
@@ -449,7 +449,7 @@ namespace SchedulerWeb.Controllers
             // ALWAYS enforce tenant access (even if user lookup changes later)
             if (!await EnsureTenantAccessAsync(currentUser, schedule.TenantID))
             {
-                TempData["Error"] = "You do not have access to this schedule.";
+                TempData["Error"] = "Du saknar behörighet för det här schemat.";
                 return RedirectToAction(nameof(Index));
             }
 
@@ -514,7 +514,7 @@ namespace SchedulerWeb.Controllers
 
             if (!editableTenants.Any())
             {
-                TempData["Error"] = "You do not have permission to create schedules in any tenant.";
+                TempData["Error"] = "Du har inte behörighet att skapa scheman.";
                 return RedirectToAction(nameof(Index));
             }
 
@@ -538,7 +538,7 @@ namespace SchedulerWeb.Controllers
 
             if (!await EnsureTenantEditAsync(currentUser, schedule.TenantID))
             {
-                TempData["Error"] = "You do not have permission to create schedules in this tenant.";
+                TempData["Error"] = "Du har inte behörighet att skapa schema i det här tenanten.";
                 return RedirectToAction(nameof(Index));
             }
 
@@ -579,7 +579,7 @@ namespace SchedulerWeb.Controllers
 
                 await _repository.SaveOpeningHoursAsync(scheduleId, defaultHours);
 
-                TempData["Success"] = $"Schedule '{schedule.ScheduleName}' created successfully.";
+                TempData["Success"] = $"Schema '{schedule.ScheduleName}' Skapades.";
                 return RedirectToAction(nameof(Details), new { id = scheduleId });
             }
 
@@ -637,7 +637,7 @@ namespace SchedulerWeb.Controllers
 
             if (!await CanUserEditScheduleAsync(currentUser, id))
             {
-                TempData["Error"] = "You do not have permission to edit this schedule.";
+                TempData["Error"] = "Du har inte behörighet att ändra det här schemat.";
                 return RedirectToAction(nameof(Details), new { id });
             }
             //if (!await EnsureTenantEditAsync(currentUser, schedule.TenantID))
@@ -668,7 +668,7 @@ namespace SchedulerWeb.Controllers
 
             if (!await CanUserEditScheduleAsync(currentUser, id))
             {
-                TempData["Error"] = "You do not have permission to edit this schedule.";
+                TempData["Error"] = "Du har inte behörighet att ändra det här schemat.";
                 return RedirectToAction(nameof(Details), new { id });
             }
             //if (!await EnsureTenantEditAsync(currentUser, existingSchedule.TenantID))
@@ -683,7 +683,7 @@ namespace SchedulerWeb.Controllers
                 schedule.ModifiedDate = DateTime.Now;
 
                 await _repository.UpdateScheduleAsync(schedule);
-                TempData["Success"] = "Schedule updated successfully.";
+                TempData["Success"] = "Schemat updaterades.";
                 return RedirectToAction(nameof(Details), new { id = schedule.ScheduleID });
             }
 
@@ -704,7 +704,7 @@ namespace SchedulerWeb.Controllers
 
             if (!await CanUserEditScheduleAsync(currentUser, id))
             {
-                TempData["Error"] = "You do not have permission to delete this schedule.";
+                TempData["Error"] = "Du har inte behörighet att ta bort det här schemat.";
                 return RedirectToAction(nameof(Details), new { id });
             }
 
@@ -731,7 +731,7 @@ namespace SchedulerWeb.Controllers
 
             if (!await CanUserEditScheduleAsync(currentUser, id))
             {
-                TempData["Error"] = "You do not have permission to delete this schedule.";
+                TempData["Error"] = "Du saknar behörighet för att radera detta schema.";
                 return RedirectToAction(nameof(Index));
             }
             //if (!await EnsureTenantEditAsync(currentUser, schedule.TenantID))
@@ -741,7 +741,7 @@ namespace SchedulerWeb.Controllers
             //}
 
             await _repository.DeleteScheduleAsync(id);
-            TempData["Success"] = $"Schedule '{schedule.ScheduleName}' deleted successfully.";
+            TempData["Success"] = $"Schema '{schedule.ScheduleName}' borttaget.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -757,7 +757,7 @@ namespace SchedulerWeb.Controllers
 
             if (!await EnsureTenantAccessAsync(currentUser, schedule.TenantID))
             {
-                TempData["Error"] = "You do not have access to this schedule.";
+                TempData["Error"] = "Du saknar behörighet för det här schemat.";
                 return RedirectToAction(nameof(Index));
             }
 
@@ -808,7 +808,7 @@ namespace SchedulerWeb.Controllers
 
             if (!await EnsureTenantAccessAsync(currentUser, schedule.TenantID))
             {
-                TempData["Error"] = "You do not have access to this schedule.";
+                TempData["Error"] = "Du saknar behörighet för det här schemat.";
                 return RedirectToAction(nameof(Index));
             }
 
@@ -853,7 +853,7 @@ namespace SchedulerWeb.Controllers
 
             if (!await CanUserEditScheduleAsync(currentUser, scheduleId))
             {
-                TempData["Error"] = "You do not have permission to edit this schedule.";
+                TempData["Error"] = "Du saknar behörighet att ändra detta schema.";
                 return RedirectToAction(nameof(Details), new { id = scheduleId });
             }
             //if (!await EnsureTenantEditAsync(currentUser, schedule.TenantID))
@@ -868,7 +868,7 @@ namespace SchedulerWeb.Controllers
                     hour.ScheduleID = scheduleId;
 
                 await _repository.SaveOpeningHoursAsync(scheduleId, hours);
-                TempData["Success"] = "Opening hours updated successfully!";
+                TempData["Success"] = "Öppettiderna har uppdaterats!";
                 return RedirectToAction(nameof(Details), new { id = scheduleId });
             }
 
@@ -887,7 +887,7 @@ namespace SchedulerWeb.Controllers
 
             if (!await EnsureTenantAccessAsync(currentUser, schedule.TenantID))
             {
-                TempData["Error"] = "You do not have access to this schedule.";
+                TempData["Error"] = "Du saknar behörighet för det här schemat.";
                 return RedirectToAction(nameof(Index));
             }
 

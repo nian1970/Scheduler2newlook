@@ -180,7 +180,7 @@
                                     <tr>
                                         <td colspan="4" class="bg-light">
                                             <small class="text-muted">
-                                                <strong>Closed Settings:</strong>
+                                                <strong>Inställningar för stängt:</strong>
                                                 @{
                                                     var hasCustom = !string.IsNullOrEmpty(hour.Closed1_MessageAudioFile)
                                                     || !string.IsNullOrEmpty(hour.Closed2_MessageAudioFile)
@@ -191,20 +191,20 @@
                                                     <div class="mt-1">
                                                         @if (!string.IsNullOrEmpty(hour.Closed1_MessageAudioFile) || !string.IsNullOrEmpty(hour.Closed1_RedirectToNumber))
                                                         {
-                                                            <div>After P1: <code>@(hour.Closed1_MessageAudioFile ?? "-")</code> → <code>@(hour.Closed1_RedirectToNumber ?? "-")</code></div>
+                                                            <div>Efter P1: <code>@(hour.Closed1_MessageAudioFile ?? "-")</code> → <code>@(hour.Closed1_RedirectToNumber ?? "-")</code></div>
                                                         }
                                                         @if (!string.IsNullOrEmpty(hour.Closed2_MessageAudioFile) || !string.IsNullOrEmpty(hour.Closed2_RedirectToNumber))
                                                         {
-                                                            <div>After P2: <code>@(hour.Closed2_MessageAudioFile ?? "-")</code> → <code>@(hour.Closed2_RedirectToNumber ?? "-")</code></div>
+                                                            <div>Efter P2: <code>@(hour.Closed2_MessageAudioFile ?? "-")</code> → <code>@(hour.Closed2_RedirectToNumber ?? "-")</code></div>
                                                         }
                                                         @if (!string.IsNullOrEmpty(hour.Closed3_MessageAudioFile) || !string.IsNullOrEmpty(hour.Closed3_RedirectToNumber))
                                                         {
-                                                            <div>After P3: <code>@(hour.Closed3_MessageAudioFile ?? "-")</code> → <code>@(hour.Closed3_RedirectToNumber ?? "-")</code></div>
+                                                            <div>Efter P3: <code>@(hour.Closed3_MessageAudioFile ?? "-")</code> → <code>@(hour.Closed3_RedirectToNumber ?? "-")</code></div>
                                                         }
                                                     </div>
                                                 }
                                                 <div class="mt-1">
-                                                    Default: <code>@(hour.ClosedMessageAudioFile ?? "Standard")</code> → <code>@(hour.RedirectToNumber ?? "-")</code>
+                                                    Standard: <code>@(hour.ClosedMessageAudioFile ?? "Standard")</code> → <code>@(hour.RedirectToNumber ?? "-")</code>
                                                 </div>
                                             </small>
                                         </td>

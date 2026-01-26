@@ -17,6 +17,15 @@ namespace SchedulerWeb.Models.ViewModels
             "Exception" => "bg-warning text-dark",
             _ => "bg-secondary"
         };
+
+        public string StatusDisplayName => Status switch
+        {
+            "Open" => "Öppet",
+            "Closed" => "Stängt",
+            "Exception" => "Undantag",
+            _ => Status // Fallback to original string
+        };
+
     }
     
     public class ScheduleStatusResult
