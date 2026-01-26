@@ -14,6 +14,17 @@ namespace SchedulerWeb.Data
 
         Task<ScheduleException?> GetExceptionByRecurrenceGroupAsync(Guid recurrenceGroupId);
 
+        Task<int> UpdateRecurringSeriesAsync(
+             Guid recurrenceGroupId,
+             string exceptionName,
+             string exceptionType,
+             string status,
+             string? closedMessageAudioFile,
+             string? redirectToNumber,
+             bool clearCall,
+             TimeSpan newStartTime,     // ← NEW parameter #8
+             TimeSpan newEndTime,       // ← NEW parameter #9
+             string modifiedBy);        // ← Now parameter #10
 
         // ADD THESE THREE NEW SIGNATURES:
         Task<List<string>> GetScheduleGroupNamesAsync(int scheduleId);

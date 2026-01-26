@@ -551,6 +551,165 @@ namespace SchedulerWeb.Controllers
 
         #endregion
 
+
+        // POST: Exception/EditRecurringSeries
+        [HttpPost]
+        public async Task<IActionResult> EditRecurringSeries([FromBody] EditRecurringSeriesModel model)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                {
+                    return Json(new { success = false, message = "Invalid data" });
+                }
+
+                if (!Guid.TryParse(model.RecurrenceGroupId, out var recurrenceGroupId))
+                {
+                    return Json(new { success = false, message = "Invalid recurrence group ID" });
+                }
+
+                // Parse start and end times
+                if (!DateTime.TryParse(model.StartDateTime, out var startDateTime))
+                {
+                    return Json(new { success = false, message = "Invalid start date/time" });
+                }
+
+                if (!DateTime.TryParse(model.EndDateTime, out var endDateTime))
+                {
+                    return Json(new { success = false, message = "Invalid end date/time" });
+                }
+
+                // Extract time of day (ignore date part)
+                var newStartTime = startDateTime.TimeOfDay;
+                var newEndTime = endDateTime.TimeOfDay;
+
+                // Get one exception from the series to check permissions
+                var sampleException = await _repository.GetExceptionByRecurrenceGroupAsync(recurrenceGroupId);
+
+                if (sampleException == null)
+                {
+                    return Json(new { success = false, message = "Series not found" });
+                }
+
+                // Validate edit permission
+                var (canEdit, user, schedule) = await ValidateTenantEditAsync(sampleException.ScheduleID);
+                if (!canEdit)
+                {
+                    _logger.LogWarning(
+                        "User {Username} attempted to edit recurring series {GroupId} without permission",
+                        user?.Username ?? "Unknown",
+                        model.RecurrenceGroupId
+                    );
+                    return Json(new { success = false, message = "Access denied" });
+                }
+
+                // Update all exceptions in the series
+                var rowsAffected = await _repository.UpdateRecurringSeriesAsync(
+                    recurrenceGroupId,
+                    model.ExceptionName,
+                    model.ExceptionType,
+                    model.Status,
+                    model.ClosedMessageAudioFile,
+                    model.RedirectToNumber,
+                    model.ClearCall,
+                    newStartTime,      // NEW: Pass time of day
+                    newEndTime,        // NEW: Pass time of day
+                    user?.Username ?? "System"
+                );
+
+                _logger.LogInformation(
+                    "User {Username} updated recurring series {GroupId} ({Count} exceptions, '{ExceptionName}', time: {Start}-{End})",
+                    user?.Username,
+                    model.RecurrenceGroupId,
+                    rowsAffected,
+                    model.ExceptionName,
+                    newStartTime.ToString(@"hh\:mm"),
+                    newEndTime.ToString(@"hh\:mm")
+                );
+
+                return Json(new
+                {
+                    success = true,
+                    count = rowsAffected,
+                    message = $"Updated {rowsAffected} occurrences in the series"
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error editing recurring series {GroupId}", model.RecurrenceGroupId);
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
+        //public async Task<IActionResult> EditRecurringSeries([FromBody] EditRecurringSeriesModel model)
+        //{
+        //    try
+        //    {
+        //        if (!ModelState.IsValid)
+        //        {
+        //            return Json(new { success = false, message = "Invalid data" });
+        //        }
+
+        //        if (!Guid.TryParse(model.RecurrenceGroupId, out var recurrenceGroupId))
+        //        {
+        //            return Json(new { success = false, message = "Invalid recurrence group ID" });
+        //        }
+
+        //        // Get one exception from the series to check permissions
+        //        var sampleException = await _repository.GetExceptionByRecurrenceGroupAsync(recurrenceGroupId);
+
+        //        if (sampleException == null)
+        //        {
+        //            return Json(new { success = false, message = "Series not found" });
+        //        }
+
+        //        // Validate edit permission
+        //        var (canEdit, user, schedule) = await ValidateTenantEditAsync(sampleException.ScheduleID);
+        //        if (!canEdit)
+        //        {
+        //            _logger.LogWarning(
+        //                "User {Username} attempted to edit recurring series {GroupId} without permission",
+        //                user?.Username ?? "Unknown",
+        //                model.RecurrenceGroupId
+        //            );
+        //            return Json(new { success = false, message = "Access denied" });
+        //        }
+
+        //        // Update all exceptions in the series
+        //        var rowsAffected = await _repository.UpdateRecurringSeriesAsync(
+        //            recurrenceGroupId,
+        //            model.ExceptionName,
+        //            model.ExceptionType,
+        //            model.Status,
+        //            model.ClosedMessageAudioFile,
+        //            model.RedirectToNumber,
+        //            model.ClearCall,
+        //            user?.Username ?? "System"
+        //        );
+
+        //        _logger.LogInformation(
+        //            "User {Username} updated recurring series {GroupId} ({Count} exceptions, '{ExceptionName}')",
+        //            user?.Username,
+        //            model.RecurrenceGroupId,
+        //            rowsAffected,
+        //            model.ExceptionName
+        //        );
+
+        //        return Json(new
+        //        {
+        //            success = true,
+        //            count = rowsAffected,
+        //            message = $"Updated {rowsAffected} occurrences in the series"
+        //        });
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        _logger.LogError(ex, "Error editing recurring series {GroupId}", model.RecurrenceGroupId);
+        //        return Json(new { success = false, message = ex.Message });
+        //    }
+        //}
+
+
+
         #region Delete Exception
 
         // POST: Exception/Delete/5
@@ -711,6 +870,21 @@ namespace SchedulerWeb.Controllers
         public int Id { get; set; }
         public DateTime Start { get; set; }
         public DateTime End { get; set; }
+    }
+
+    public class EditRecurringSeriesModel
+    {
+        public string RecurrenceGroupId { get; set; } = string.Empty;
+        public string ExceptionName { get; set; } = string.Empty;
+        public string ExceptionType { get; set; } = "Custom";
+        public string Status { get; set; } = "Closed";
+        public string? ClosedMessageAudioFile { get; set; }
+        public string? RedirectToNumber { get; set; }
+        public bool ClearCall { get; set; } = true;
+
+        // NEW: Add date/time fields
+        public string StartDateTime { get; set; } = string.Empty;  // ISO format: "2026-02-03T14:00"
+        public string EndDateTime { get; set; } = string.Empty;    // ISO format: "2026-02-03T15:00"
     }
 }
 

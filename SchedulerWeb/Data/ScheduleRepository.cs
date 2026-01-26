@@ -370,10 +370,11 @@ namespace SchedulerWeb.Data
             using var conn = CreateConnection();
 
             var sql = @"
-        SELECT g.*, COUNT(DISTINCT m.ScheduleID) AS ScheduleCount
+        SELECT g.*, COUNT(DISTINCT s.ScheduleID) AS ScheduleCount
         FROM ScheduleGroups g
         INNER JOIN UserGroupAccess u ON g.GroupID = u.GroupID
         LEFT JOIN ScheduleGroupMembers m ON g.GroupID = m.GroupID
+        LEFT JOIN Schedules s ON m.ScheduleID = s.ScheduleID AND s.IsActive = 1
         WHERE g.IsActive = 1 AND u.Username = @Username
         GROUP BY g.GroupID, g.GroupName, g.Description, g.IsActive, g.CreatedDate, g.CreatedBy
         ORDER BY g.GroupName";
@@ -459,7 +460,56 @@ namespace SchedulerWeb.Data
             });
         }
 
+        /// <summary>
+/// Update all exceptions in a recurring series
+/// </summary>
+public async Task<int> UpdateRecurringSeriesAsync(
+    Guid recurrenceGroupId,
+    string exceptionName,
+    string exceptionType,
+    string status,
+    string? closedMessageAudioFile,
+    string? redirectToNumber,
+    bool clearCall,
+    TimeSpan newStartTime,     // ← ADD THIS
+    TimeSpan newEndTime,       // ← ADD THIS
+    string modifiedBy)
+{
+    using var conn = CreateConnection();
 
+    var sql = @"
+    UPDATE ScheduleExceptions
+    SET 
+        ExceptionName = @ExceptionName,
+        ExceptionType = @ExceptionType,
+        Status = @Status,
+        ClosedMessageAudioFile = @ClosedMessageAudioFile,
+        RedirectToNumber = @RedirectToNumber,
+        ClearCall = @ClearCall,
+        -- Update time of day, keep original date
+        StartDateTime = DATEADD(SECOND, @NewStartTimeSeconds, CAST(CAST(StartDateTime AS DATE) AS DATETIME)),
+        EndDateTime = DATEADD(SECOND, @NewEndTimeSeconds, CAST(CAST(EndDateTime AS DATE) AS DATETIME)),
+        ModifiedDate = GETDATE(),
+        ModifiedBy = @ModifiedBy
+    WHERE RecurrenceGroupID = @RecurrenceGroupId
+        AND IsActive = 1";
+
+            var rowsAffected = await conn.ExecuteAsync(sql, new
+            {
+                RecurrenceGroupId = recurrenceGroupId,
+                ExceptionName = exceptionName,
+                ExceptionType = exceptionType,
+                Status = status,
+                ClosedMessageAudioFile = closedMessageAudioFile,
+                RedirectToNumber = redirectToNumber,
+                ClearCall = clearCall,
+                NewStartTimeSeconds = (int)newStartTime.TotalSeconds,  // ← CHANGED
+                NewEndTimeSeconds = (int)newEndTime.TotalSeconds,      // ← CHANGED
+                ModifiedBy = modifiedBy
+            });
+
+            return rowsAffected;
+}
 
 
         //public async Task<bool> SaveOpeningHoursAsync(int scheduleId, List<OpeningHours> hours)
@@ -632,9 +682,10 @@ namespace SchedulerWeb.Data
             using var conn = CreateConnection();
 
             var sql = @"
-        SELECT g.*, COUNT(m.ScheduleID) AS ScheduleCount
+         SELECT g.*, COUNT(DISTINCT s.ScheduleID) AS ScheduleCount
         FROM ScheduleGroups g
         LEFT JOIN ScheduleGroupMembers m ON g.GroupID = m.GroupID
+        LEFT JOIN Schedules s ON m.ScheduleID = s.ScheduleID AND s.IsActive = 1
         WHERE g.IsActive = 1
         GROUP BY g.GroupID, g.GroupName, g.Description, g.IsActive, g.CreatedDate, g.CreatedBy
         ORDER BY g.GroupName";

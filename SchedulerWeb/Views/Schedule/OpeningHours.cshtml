@@ -84,6 +84,681 @@
                             <!-- Opening Periods (hidden when closed) -->
                             <div id="periods_@dayIndex" class="@(hour.IsClosed ? "d-none" : "")">
                                 <div class="row g-3">
+                                    <!-- Period 1 - ALWAYS ENABLED -->
+                                    <div class="col-md-6">
+                                        <div class="card border-success">
+                                            <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                                                <span><i class="bi bi-clock"></i> Period 1</span>
+                                                <span class="badge bg-light text-success">Alltid aktiv</span>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="row g-2">
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Starttid</label>
+                                                        <input type="time" class="form-control form-control-sm period-time"
+                                                               name="hours[@i].Period1_StartTime"
+                                                               value="@hour.Period1_StartTime?.ToString(@"hh\:mm")"
+                                                               id="p1start_@dayIndex"
+                                                               data-day="@dayIndex"
+                                                               data-period="1" />
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Sluttid</label>
+                                                        <input type="time" class="form-control form-control-sm period-time"
+                                                               name="hours[@i].Period1_EndTime"
+                                                               value="@hour.Period1_EndTime?.ToString(@"hh\:mm")"
+                                                               id="p1end_@dayIndex"
+                                                               data-day="@dayIndex"
+                                                               data-period="1" />
+                                                    </div>
+                                                </div>
+                                                <hr class="my-2">
+                                                <small class="text-muted"><i class="bi bi-arrow-down"></i> När stängt efter denna period:</small>
+
+                                                <div class="form-check mt-2">
+                                                    <input type="checkbox" class="form-check-input"
+                                                           name="hours[@i].Closed1_ClearCall"
+                                                           value="true"
+                                                           @(hour.Closed1_ClearCall.GetValueOrDefault(true) ? "checked" : "")
+                                                           id="closed1_clearcall_@dayIndex" />
+                                                    <label class="form-check-label small">
+                                                        Clear Call <span class="text-muted">(avsluta samtal)</span>
+                                                    </label>
+                                                </div>
+
+                                                <div class="row g-2 mt-1">
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Meddelande</label>
+                                                        <input type="text" class="form-control form-control-sm"
+                                                               name="hours[@i].Closed1_MessageAudioFile"
+                                                               value="@hour.Closed1_MessageAudioFile"
+                                                               placeholder="Ljudfil"
+                                                               id="closed1msg_@dayIndex" />
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Vidarebefordra</label>
+                                                        <input type="text" class="form-control form-control-sm"
+                                                               name="hours[@i].Closed1_RedirectToNumber"
+                                                               value="@hour.Closed1_RedirectToNumber"
+                                                               placeholder="+46..."
+                                                               id="closed1redirect_@dayIndex" />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Period 2 - REQUIRES PERIOD 1 -->
+                                    <div class="col-md-6">
+                                        <div class="card border-success" id="period2_card_@dayIndex">
+                                            <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                                                <span><i class="bi bi-clock"></i> Period 2</span>
+                                                <div class="form-check form-switch mb-0">
+                                                    <input type="checkbox" class="form-check-input period-enable" role="switch"
+                                                           id="enable_p2_@dayIndex"
+                                                           data-day="@dayIndex"
+                                                           data-period="2"
+                                                           @(hour.Period2_StartTime.HasValue ? "checked" : "") />
+                                                    <label class="form-check-label text-white small" for="enable_p2_@dayIndex">Aktivera</label>
+                                                </div>
+                                            </div>
+                                            <div class="card-body period-body" id="period2_body_@dayIndex">
+                                                <div class="row g-2">
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Starttid</label>
+                                                        <input type="time" class="form-control form-control-sm period-time"
+                                                               name="hours[@i].Period2_StartTime"
+                                                               value="@hour.Period2_StartTime?.ToString(@"hh\:mm")"
+                                                               id="p2start_@dayIndex"
+                                                               data-day="@dayIndex"
+                                                               data-period="2" />
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Sluttid</label>
+                                                        <input type="time" class="form-control form-control-sm period-time"
+                                                               name="hours[@i].Period2_EndTime"
+                                                               value="@hour.Period2_EndTime?.ToString(@"hh\:mm")"
+                                                               id="p2end_@dayIndex"
+                                                               data-day="@dayIndex"
+                                                               data-period="2" />
+                                                    </div>
+                                                </div>
+                                                <hr class="my-2">
+                                                <small class="text-muted"><i class="bi bi-arrow-down"></i> När stängt efter denna period:</small>
+
+                                                <div class="form-check mt-2">
+                                                    <input type="checkbox" class="form-check-input"
+                                                           name="hours[@i].Closed2_ClearCall"
+                                                           value="true"
+                                                           @(hour.Closed2_ClearCall.GetValueOrDefault(true) ? "checked" : "")
+                                                           id="closed2_clearcall_@dayIndex" />
+                                                    <label class="form-check-label small">
+                                                        Clear Call <span class="text-muted">(avsluta samtal)</span>
+                                                    </label>
+                                                </div>
+
+                                                <div class="row g-2 mt-1">
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Meddelande</label>
+                                                        <input type="text" class="form-control form-control-sm"
+                                                               name="hours[@i].Closed2_MessageAudioFile"
+                                                               value="@hour.Closed2_MessageAudioFile"
+                                                               placeholder="Ljudfil"
+                                                               id="closed2msg_@dayIndex" />
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Vidarebefordra</label>
+                                                        <input type="text" class="form-control form-control-sm"
+                                                               name="hours[@i].Closed2_RedirectToNumber"
+                                                               value="@hour.Closed2_RedirectToNumber"
+                                                               placeholder="+46..."
+                                                               id="closed2redirect_@dayIndex" />
+                                                    </div>
+                                                </div>
+                                                <small class="text-muted period-hint" id="hint_p2_@dayIndex" style="display:none;">
+                                                    <i class="bi bi-exclamation-triangle"></i> Period 1 måste fyllas i först
+                                                </small>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Period 3 - REQUIRES PERIODS 1 & 2 -->
+                                    <div class="col-md-6">
+                                        <div class="card border-success" id="period3_card_@dayIndex">
+                                            <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                                                <span><i class="bi bi-clock"></i> Period 3</span>
+                                                <div class="form-check form-switch mb-0">
+                                                    <input type="checkbox" class="form-check-input period-enable" role="switch"
+                                                           id="enable_p3_@dayIndex"
+                                                           data-day="@dayIndex"
+                                                           data-period="3"
+                                                           @(hour.Period3_StartTime.HasValue ? "checked" : "") />
+                                                    <label class="form-check-label text-white small" for="enable_p3_@dayIndex">Aktivera</label>
+                                                </div>
+                                            </div>
+                                            <div class="card-body period-body" id="period3_body_@dayIndex">
+                                                <div class="row g-2">
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Starttid</label>
+                                                        <input type="time" class="form-control form-control-sm period-time"
+                                                               name="hours[@i].Period3_StartTime"
+                                                               value="@hour.Period3_StartTime?.ToString(@"hh\:mm")"
+                                                               id="p3start_@dayIndex"
+                                                               data-day="@dayIndex"
+                                                               data-period="3" />
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Sluttid</label>
+                                                        <input type="time" class="form-control form-control-sm period-time"
+                                                               name="hours[@i].Period3_EndTime"
+                                                               value="@hour.Period3_EndTime?.ToString(@"hh\:mm")"
+                                                               id="p3end_@dayIndex"
+                                                               data-day="@dayIndex"
+                                                               data-period="3" />
+                                                    </div>
+                                                </div>
+                                                <hr class="my-2">
+                                                <small class="text-muted"><i class="bi bi-arrow-down"></i> När stängt efter denna period:</small>
+
+                                                <div class="form-check mt-2">
+                                                    <input type="checkbox" class="form-check-input"
+                                                           name="hours[@i].Closed3_ClearCall"
+                                                           value="true"
+                                                           @(hour.Closed3_ClearCall.GetValueOrDefault(true) ? "checked" : "")
+                                                           id="closed3_clearcall_@dayIndex" />
+                                                    <label class="form-check-label small">
+                                                        Clear Call <span class="text-muted">(avsluta samtal)</span>
+                                                    </label>
+                                                </div>
+
+                                                <div class="row g-2 mt-1">
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Meddelande</label>
+                                                        <input type="text" class="form-control form-control-sm"
+                                                               name="hours[@i].Closed3_MessageAudioFile"
+                                                               value="@hour.Closed3_MessageAudioFile"
+                                                               placeholder="Ljudfil"
+                                                               id="closed3msg_@dayIndex" />
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Vidarebefordra</label>
+                                                        <input type="text" class="form-control form-control-sm"
+                                                               name="hours[@i].Closed3_RedirectToNumber"
+                                                               value="@hour.Closed3_RedirectToNumber"
+                                                               placeholder="+46..."
+                                                               id="closed3redirect_@dayIndex" />
+                                                    </div>
+                                                </div>
+                                                <small class="text-muted period-hint" id="hint_p3_@dayIndex" style="display:none;">
+                                                    <i class="bi bi-exclamation-triangle"></i> Period 1 och 2 måste fyllas i först
+                                                </small>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Period 4 - REQUIRES PERIODS 1, 2 & 3 -->
+                                    <div class="col-md-6">
+                                        <div class="card border-success" id="period4_card_@dayIndex">
+                                            <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                                                <span><i class="bi bi-clock"></i> Period 4</span>
+                                                <div class="form-check form-switch mb-0">
+                                                    <input type="checkbox" class="form-check-input period-enable" role="switch"
+                                                           id="enable_p4_@dayIndex"
+                                                           data-day="@dayIndex"
+                                                           data-period="4"
+                                                           @(hour.Period4_StartTime.HasValue ? "checked" : "") />
+                                                    <label class="form-check-label text-white small" for="enable_p4_@dayIndex">Aktivera</label>
+                                                </div>
+                                            </div>
+                                            <div class="card-body period-body" id="period4_body_@dayIndex">
+                                                <div class="row g-2">
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Starttid</label>
+                                                        <input type="time" class="form-control form-control-sm period-time"
+                                                               name="hours[@i].Period4_StartTime"
+                                                               value="@hour.Period4_StartTime?.ToString(@"hh\:mm")"
+                                                               id="p4start_@dayIndex"
+                                                               data-day="@dayIndex"
+                                                               data-period="4" />
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Sluttid</label>
+                                                        <input type="time" class="form-control form-control-sm period-time"
+                                                               name="hours[@i].Period4_EndTime"
+                                                               value="@hour.Period4_EndTime?.ToString(@"hh\:mm")"
+                                                               id="p4end_@dayIndex"
+                                                               data-day="@dayIndex"
+                                                               data-period="4" />
+                                                    </div>
+                                                </div>
+                                                <hr class="my-2">
+                                                <small class="text-muted"><i class="bi bi-info-circle"></i> Inget mellanrum efter Period 4</small>
+                                                <small class="text-muted period-hint" id="hint_p4_@dayIndex" style="display:none;">
+                                                    <i class="bi bi-exclamation-triangle"></i> Period 1, 2 och 3 måste fyllas i först
+                                                </small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Default Closed Settings - ALWAYS VISIBLE -->
+                            <div class="mt-3">
+                                <div class="card border-primary">
+                                    <div class="card-header bg-primary text-white">
+                                        <i class="bi bi-moon"></i> Standardinställningar vid stängt
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="form-check mb-2">
+                                            <input type="checkbox" class="form-check-input"
+                                                   name="hours[@i].ClearCall"
+                                                   value="true"
+                                                   @(hour.ClearCall ? "checked" : "")
+                                                   id="default_clearcall_@dayIndex" />
+                                            <label class="form-check-label">
+                                                <strong>Clear Call</strong> <span class="text-muted">(avsluta samtal)</span>
+                                            </label>
+                                        </div>
+
+                                        <div class="row g-2">
+                                            <div class="col-md-6">
+                                                <label class="form-label small">Meddelande</label>
+                                                <input type="text" class="form-control"
+                                                       name="hours[@i].ClosedMessageAudioFile"
+                                                       value="@hour.ClosedMessageAudioFile"
+                                                       placeholder="Default closed message"
+                                                       id="defaultmsg_@dayIndex" />
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label small">Vidarebefordra</label>
+                                                <input type="text" class="form-control"
+                                                       name="hours[@i].RedirectToNumber"
+                                                       value="@hour.RedirectToNumber"
+                                                       placeholder="Standard vidareb."
+                                                       id="defaultredirect_@dayIndex" />
+                                            </div>
+                                        </div>
+                                        <small class="text-muted d-block mt-2" id="default_help_@dayIndex">
+                                            <i class="bi bi-info-circle"></i>
+                                            @if (hour.IsClosed)
+                                            {
+                                                <span>Används för <strong>hela dagen</strong> när stängt</span>
+                                            }
+                                            else
+                                            {
+                                                <span>Används <strong>före första period</strong> och <strong>efter sista period</strong></span>
+                                            }
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-body">
+                <div class="alert alert-info mb-3">
+                    <strong><i class="bi bi-lightbulb"></i> Tips:</strong>
+                    <ul class="mb-0">
+                        <li><strong>Period 1:</strong> Alltid aktiv och måste fyllas i först</li>
+                        <li><strong>Period 2-4:</strong> Aktiveras i följd - Period 3 kräver Period 1 & 2, etc.</li>
+                        <li><strong>Stängt hela dagen:</strong> Markera för att ange att hela dagen är stängd</li>
+                        <li><strong>Clear Call:</strong> När markerad avslutas samtalet (ingen vidarekoppling)</li>
+                        <li><strong>Vidarebefordra:</strong> Skriver du ett nummer avmarkeras Clear Call automatiskt</li>
+                        <li><strong>Tidsformat:</strong> Använd 24-timmarsformat (08:00, 17:00)</li>
+                        <li><strong>Mellanrumsmeddelanden:</strong> Ställ in olika meddelanden för luckor mellan perioder</li>
+                        <li><strong>Standardmeddelande:</strong> Används före första och efter sista period, eller hela dagen när stängt</li>
+                    </ul>
+                </div>
+
+                <div class="d-flex justify-content-between">
+                    <a asp-action="Details" asp-route-id="@schedule.ScheduleID" class="btn btn-secondary">
+                        <i class="bi bi-x-circle"></i> Avbryt
+                    </a>
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="bi bi-save"></i> Spara öppettider
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        .accordion-button:not(.collapsed) {
+            background-color: #e7f3ff;
+            color: #0d6efd;
+        }
+
+        /* Fixed width for day names to align badges */
+        .accordion-button strong {
+            display: inline-block;
+            min-width: 80px;
+        }
+
+        .period-body.disabled {
+            opacity: 0.5;
+            pointer-events: none;
+            background-color: #f8f9fa;
+        }
+
+        .period-hint {
+            display: block;
+            margin-top: 0.5rem;
+            font-style: italic;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        function toggleDayInputs(dayIndex) {
+            var isClosed = document.getElementById('closed_' + dayIndex).checked;
+            var periodsDiv = document.getElementById('periods_' + dayIndex);
+
+            if (isClosed) {
+                periodsDiv.classList.add('d-none');
+            } else {
+                periodsDiv.classList.remove('d-none');
+            }
+        }
+
+        // ✅ NEW: Check if a period has complete times (both start and end)
+        function isPeriodComplete(dayIndex, periodNum) {
+            var startInput = document.getElementById(`p${periodNum}start_${dayIndex}`);
+            var endInput = document.getElementById(`p${periodNum}end_${dayIndex}`);
+
+            return startInput && endInput &&
+                   startInput.value.trim() !== '' &&
+                   endInput.value.trim() !== '';
+        }
+
+        // ✅ NEW: Enable/disable period based on prerequisites
+        function updatePeriodAvailability(dayIndex, periodNum) {
+            var enableCheckbox = document.getElementById(`enable_p${periodNum}_${dayIndex}`);
+            var periodBody = document.getElementById(`period${periodNum}_body_${dayIndex}`);
+            var hintElement = document.getElementById(`hint_p${periodNum}_${dayIndex}`);
+
+            if (!enableCheckbox || !periodBody) return;
+
+            var canEnable = false;
+            var hintText = '';
+
+            // Check prerequisites based on period number
+            switch(periodNum) {
+                case 2:
+                    canEnable = isPeriodComplete(dayIndex, 1);
+                    hintText = 'Period 1 måste fyllas i först';
+                    break;
+                case 3:
+                    canEnable = isPeriodComplete(dayIndex, 1) && isPeriodComplete(dayIndex, 2);
+                    hintText = 'Period 1 och 2 måste fyllas i först';
+                    break;
+                case 4:
+                    canEnable = isPeriodComplete(dayIndex, 1) && isPeriodComplete(dayIndex, 2) && isPeriodComplete(dayIndex, 3);
+                    hintText = 'Period 1, 2 och 3 måste fyllas i först';
+                    break;
+            }
+
+            // Update checkbox availability
+            enableCheckbox.disabled = !canEnable;
+
+            // Show/hide hint
+            if (hintElement) {
+                if (!canEnable && !enableCheckbox.checked) {
+                    hintElement.style.display = 'block';
+                    hintElement.textContent = '⚠️ ' + hintText;
+                } else {
+                    hintElement.style.display = 'none';
+                }
+            }
+
+            // If can't enable and is currently checked, uncheck it
+            if (!canEnable && enableCheckbox.checked) {
+                enableCheckbox.checked = false;
+                togglePeriodInputs(dayIndex, periodNum, false);
+            }
+        }
+
+        // ✅ NEW: Show/hide period inputs based on checkbox
+        function togglePeriodInputs(dayIndex, periodNum, enabled) {
+            var periodBody = document.getElementById(`period${periodNum}_body_${dayIndex}`);
+            var startInput = document.getElementById(`p${periodNum}start_${dayIndex}`);
+            var endInput = document.getElementById(`p${periodNum}end_${dayIndex}`);
+
+            if (!periodBody) return;
+
+            if (enabled) {
+                periodBody.classList.remove('disabled');
+                if (startInput) startInput.disabled = false;
+                if (endInput) endInput.disabled = false;
+            } else {
+                periodBody.classList.add('disabled');
+                if (startInput) {
+                    startInput.disabled = true;
+                    startInput.value = ''; // Clear value when disabled
+                }
+                if (endInput) {
+                    endInput.disabled = true;
+                    endInput.value = ''; // Clear value when disabled
+                }
+
+                // Also disable any gap fields for this period
+                var gapFields = [
+                    `closed${periodNum}_clearcall_${dayIndex}`,
+                    `closed${periodNum}msg_${dayIndex}`,
+                    `closed${periodNum}redirect_${dayIndex}`
+                ];
+
+                gapFields.forEach(function(fieldId) {
+                    var field = document.getElementById(fieldId);
+                    if (field) {
+                        field.disabled = true;
+                        if (field.type !== 'checkbox') {
+                            field.value = '';
+                        }
+                    }
+                });
+            }
+        }
+
+        // ✅ NEW: Update all period availability for a day
+        function updateAllPeriodsForDay(dayIndex) {
+            // Check periods 2, 3, 4 in sequence
+            updatePeriodAvailability(dayIndex, 2);
+            updatePeriodAvailability(dayIndex, 3);
+            updatePeriodAvailability(dayIndex, 4);
+        }
+
+        // Initialize ClearCall toggle logic
+        function initClearCallToggle(clearCallId, redirectId) {
+            var clearCallCheckbox = document.getElementById(clearCallId);
+            var redirectInput = document.getElementById(redirectId);
+
+            if (!clearCallCheckbox || !redirectInput) return;
+
+            clearCallCheckbox.addEventListener('change', function() {
+                if (this.checked) {
+                    redirectInput.disabled = true;
+                    redirectInput.classList.add('bg-light', 'text-muted');
+                    redirectInput.placeholder = 'Inaktiverad när Clear Call är vald';
+                } else {
+                    redirectInput.disabled = false;
+                    redirectInput.classList.remove('bg-light', 'text-muted');
+                    redirectInput.placeholder = '+46...';
+                }
+            });
+
+            redirectInput.addEventListener('input', function() {
+                if (this.value.trim() !== '') {
+                    clearCallCheckbox.checked = false;
+                    redirectInput.disabled = false;
+                    redirectInput.classList.remove('bg-light', 'text-muted');
+                }
+            });
+
+            if (clearCallCheckbox.checked) {
+                redirectInput.disabled = true;
+                redirectInput.classList.add('bg-light', 'text-muted');
+                redirectInput.placeholder = 'Inaktiverad när Clear Call är vald';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize day closed/open toggles
+            @for (int i = 0; i < Model.Count; i++)
+            {
+                    <text>
+                    toggleDayInputs(@i);
+                    </text>
+            }
+
+            // ✅ NEW: Hook up period enable checkboxes
+            @for (int i = 0; i < Model.Count; i++)
+            {
+                    <text>
+                    // Period enable checkbox listeners
+                    ['enable_p2_@i', 'enable_p3_@i', 'enable_p4_@i'].forEach(function(id) {
+                        var checkbox = document.getElementById(id);
+                        if (checkbox) {
+                            checkbox.addEventListener('change', function() {
+                                var dayIndex = this.dataset.day;
+                                var periodNum = this.dataset.period;
+                                togglePeriodInputs(dayIndex, periodNum, this.checked);
+                                // Re-check subsequent periods
+                                updateAllPeriodsForDay(dayIndex);
+                            });
+                        }
+                    });
+
+                    // Period time input listeners - validate on change
+                    document.querySelectorAll(`[data-day="@i"].period-time`).forEach(function(input) {
+                        input.addEventListener('change', function() {
+                            updateAllPeriodsForDay(@i);
+                        });
+                    });
+
+                    // Initialize period states
+                    updateAllPeriodsForDay(@i);
+
+                    // Initialize which periods are shown/hidden
+                    [2, 3, 4].forEach(function(periodNum) {
+                        var enableCheckbox = document.getElementById(`enable_p${periodNum}_@i`);
+                        if (enableCheckbox) {
+                            togglePeriodInputs(@i, periodNum, enableCheckbox.checked);
+                        }
+                    });
+                    </text>
+            }
+
+            // Initialize ClearCall toggles
+            @for (int i = 0; i < Model.Count; i++)
+            {
+                    <text>
+                    initClearCallToggle('default_clearcall_@i', 'defaultredirect_@i');
+                    initClearCallToggle('closed1_clearcall_@i', 'closed1redirect_@i');
+                    initClearCallToggle('closed2_clearcall_@i', 'closed2redirect_@i');
+                    initClearCallToggle('closed3_clearcall_@i', 'closed3redirect_@i');
+                    </text>
+            }
+        });
+    </script>
+}
+
+
+
+@* @model List<SchedulerWeb.Models.OpeningHours>
+
+@{
+    ViewData["Title"] = "Öppettider - " + ViewBag.Schedule.ScheduleName;
+    var schedule = (SchedulerWeb.Models.Schedule)ViewBag.Schedule;
+    var dayNames = new[] { "Söndag", "Måndag", "Tisdag", "Onsdag", "Torsdag", "Fredag", "Lördag" };
+}
+
+<div class="container-fluid mt-4">
+    <div class="row mb-3">
+        <div class="col-md-8">
+            <h2>
+                <a asp-action="Details" asp-route-id="@schedule.ScheduleID" class="text-decoration-none">
+                    <i class="bi bi-arrow-left"></i>
+                </a>
+                Öppettider - @schedule.ScheduleName
+            </h2>
+        </div>
+    </div>
+
+    <form asp-action="SaveOpeningHours" method="post">
+        <input type="hidden" name="scheduleId" value="@schedule.ScheduleID" />
+
+        <div class="accordion" id="scheduleAccordion">
+            @for (int i = 0; i < Model.Count; i++)
+            {
+                var hour = Model[i];
+                var dayIndex = i;
+                var dayName = dayNames[hour.DayOfWeek];
+                var accordionId = $"day{dayIndex}";
+
+                // Build summary of periods for accordion header
+                var periodsSummary = new List<string>();
+                if (hour.Period1_StartTime.HasValue && hour.Period1_EndTime.HasValue)
+                    periodsSummary.Add($"{hour.Period1_StartTime.Value:hh\\:mm}-{hour.Period1_EndTime.Value:hh\\:mm}");
+                if (hour.Period2_StartTime.HasValue && hour.Period2_EndTime.HasValue)
+                    periodsSummary.Add($"{hour.Period2_StartTime.Value:hh\\:mm}-{hour.Period2_EndTime.Value:hh\\:mm}");
+                if (hour.Period3_StartTime.HasValue && hour.Period3_EndTime.HasValue)
+                    periodsSummary.Add($"{hour.Period3_StartTime.Value:hh\\:mm}-{hour.Period3_EndTime.Value:hh\\:mm}");
+                if (hour.Period4_StartTime.HasValue && hour.Period4_EndTime.HasValue)
+                    periodsSummary.Add($"{hour.Period4_StartTime.Value:hh\\:mm}-{hour.Period4_EndTime.Value:hh\\:mm}");
+
+                var summary = periodsSummary.Any() ? string.Join(", ", periodsSummary) : "Ej konfigurerad";
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#@accordionId">
+                            <strong>@dayName</strong>
+                            @if (hour.IsClosed)
+                            {
+                                <span class="ms-3 badge bg-danger">Stängt hela dagen</span>
+                            }
+                            else if (periodsSummary.Any())
+                            {
+                                <span class="ms-3 badge bg-success">@periodsSummary.Count Period@(periodsSummary.Count > 1 ? "er" : "")</span>
+                                <span class="ms-2 text-muted small">@summary</span>
+                            }
+                            else
+                            {
+                                <span class="ms-3 badge bg-secondary">Ej angiven</span>
+                            }
+                        </button>
+                    </h2>
+                    <div id="@accordionId" class="accordion-collapse collapse"
+                         data-bs-parent="#scheduleAccordion">
+                        <div class="accordion-body">
+                            <input type="hidden" name="hours[@i].DayOfWeek" value="@hour.DayOfWeek" />
+                            <input type="hidden" name="hours[@i].OpeningHoursID" value="@hour.OpeningHoursID" />
+
+                            <!-- Stängt hela dagen kryssruta -->
+                            <div class="form-check mb-3">
+                                <input type="checkbox" class="form-check-input"
+                                       name="hours[@i].IsClosed"
+                                       value="true"
+                                       @(hour.IsClosed ? "checked" : "")
+                                       id="closed_@dayIndex"
+                                       onchange="toggleDayInputs(@dayIndex)" />
+                                <label class="form-check-label" for="closed_@dayIndex">
+                                    <strong>Stängt hela dagen</strong>
+                                </label>
+                            </div>
+
+                            <!-- Opening Periods (hidden when closed) -->
+                            <div id="periods_@dayIndex" class="@(hour.IsClosed ? "d-none" : "")">
+                                <div class="row g-3">
                                     <!-- Period 1 -->
                                     <div class="col-md-6">
                                         <div class="card border-success">
@@ -466,374 +1141,4 @@
 }
 
 
-
-
-
-
-@* 
-@model List<SchedulerWeb.Models.OpeningHours>
-
-@{
-    ViewData["Title"] = "Öppettider - " + ViewBag.Schedule.ScheduleName;
-    var schedule = (SchedulerWeb.Models.Schedule)ViewBag.Schedule;
-    var dayNames = new[] { "Söndag", "Måndag", "Tisdag", "Onsdag", "Torsdag", "Fredag", "Lördag" };
-}
-
-<div class="container-fluid mt-4">
-    <div class="row mb-3">
-        <div class="col-md-8">
-            <h2>
-                <a asp-action="Details" asp-route-id="@schedule.ScheduleID" class="text-decoration-none">
-                    <i class="bi bi-arrow-left"></i>
-                </a>
-                Öppettider - @schedule.ScheduleName
-            </h2>
-        </div>
-    </div>
-
-    <form asp-action="SaveOpeningHours" method="post">
-        <input type="hidden" name="scheduleId" value="@schedule.ScheduleID" />
-
-        <div class="accordion" id="scheduleAccordion">
-            @for (int i = 0; i < Model.Count; i++)
-            {
-                var hour = Model[i];
-                var dayIndex = i;
-                var dayName = dayNames[hour.DayOfWeek];
-                var accordionId = $"day{dayIndex}";
-
-                // Build summary of periods for accordion header
-                var periodsSummary = new List<string>();
-                if (hour.Period1_StartTime.HasValue && hour.Period1_EndTime.HasValue)
-                    periodsSummary.Add($"{hour.Period1_StartTime.Value:hh\\:mm}-{hour.Period1_EndTime.Value:hh\\:mm}");
-                if (hour.Period2_StartTime.HasValue && hour.Period2_EndTime.HasValue)
-                    periodsSummary.Add($"{hour.Period2_StartTime.Value:hh\\:mm}-{hour.Period2_EndTime.Value:hh\\:mm}");
-                if (hour.Period3_StartTime.HasValue && hour.Period3_EndTime.HasValue)
-                    periodsSummary.Add($"{hour.Period3_StartTime.Value:hh\\:mm}-{hour.Period3_EndTime.Value:hh\\:mm}");
-                if (hour.Period4_StartTime.HasValue && hour.Period4_EndTime.HasValue)
-                    periodsSummary.Add($"{hour.Period4_StartTime.Value:hh\\:mm}-{hour.Period4_EndTime.Value:hh\\:mm}");
-
-                var summary = periodsSummary.Any() ? string.Join(", ", periodsSummary) : "Ej konfigurerad";
-
-                <div class="accordion-item">
-                    <h2 class="accordion-header">
-                        <button class="accordion-button collapsed" type="button"
-                                data-bs-toggle="collapse" data-bs-target="#@accordionId">
-                            <strong>@dayName</strong>
-                            @if (hour.IsClosed)
-                            {
-                                <span class="ms-3 badge bg-danger">Stängt hela dagen</span>
-                            }
-                            else if (periodsSummary.Any())
-                            {
-                                <span class="ms-3 badge bg-success">@periodsSummary.Count Period@(periodsSummary.Count > 1 ? "er" : "")</span>
-                                <span class="ms-2 text-muted small">@summary</span>
-                            }
-                            else
-                            {
-                                <span class="ms-3 badge bg-secondary">Ej angiven</span>
-                            }
-                        </button>
-                    </h2>
-                    <div id="@accordionId" class="accordion-collapse collapse"
-                         data-bs-parent="#scheduleAccordion">
-                        <div class="accordion-body">
-                            <input type="hidden" name="hours[@i].DayOfWeek" value="@hour.DayOfWeek" />
-                            <input type="hidden" name="hours[@i].OpeningHoursID" value="@hour.OpeningHoursID" />
-
-                            <!-- Stängt hela dagen kryssruta -->
-                            <div class="form-check mb-3">
-                                <input type="checkbox" class="form-check-input"
-                                       name="hours[@i].IsClosed"
-                                       value="true"
-                                       @(hour.IsClosed ? "checked" : "")
-                                       id="closed_@dayIndex"
-                                       onchange="toggleDayInputs(@dayIndex)" />
-                                <label class="form-check-label" for="closed_@dayIndex">
-                                    <strong>Stängt hela dagen</strong>
-                                </label>
-                            </div>
-
-                            <!-- Opening Periods (hidden when closed) -->
-                            <div id="periods_@dayIndex" class="@(hour.IsClosed ? "d-none" : "")">
-                                <div class="row g-3">
-                                    <!-- Period 1 -->
-                                    <div class="col-md-6">
-                                        <div class="card border-success">
-                                            <div class="card-header bg-success text-white">
-                                                <i class="bi bi-clock"></i> Period 1
-                                            </div>
-                                            <div class="card-body">
-                                                <div class="row g-2">
-                                                    <div class="col-6">
-                                                        <label class="form-label small">Starttid</label>
-                                                        <input type="time" class="form-control form-control-sm"
-                                                               name="hours[@i].Period1_StartTime"
-                                                               value="@hour.Period1_StartTime?.ToString(@"hh\:mm")"
-                                                               id="p1start_@dayIndex" />
-                                                    </div>
-                                                    <div class="col-6">
-                                                        <label class="form-label small">Sluttid</label>
-                                                        <input type="time" class="form-control form-control-sm"
-                                                               name="hours[@i].Period1_EndTime"
-                                                               value="@hour.Period1_EndTime?.ToString(@"hh\:mm")"
-                                                               id="p1end_@dayIndex" />
-                                                    </div>
-                                                </div>
-                                                <hr class="my-2">
-                                                <small class="text-muted"><i class="bi bi-arrow-down"></i> När stängt efter denna period:</small>
-                                                <div class="row g-2 mt-1">
-                                                    <div class="col-6">
-                                                        <label class="form-label small">Meddelande</label>
-                                                        <input type="text" class="form-control form-control-sm"
-                                                               name="hours[@i].Closed1_MessageAudioFile"
-                                                               value="@hour.Closed1_MessageAudioFile"
-                                                               placeholder="Ljudfil"
-                                                               id="closed1msg_@dayIndex" />
-                                                    </div>
-                                                    <div class="col-6">
-                                                        <label class="form-label small">Vidarebefordra</label>
-                                                        <input type="text" class="form-control form-control-sm"
-                                                               name="hours[@i].Closed1_RedirectToNumber"
-                                                               value="@hour.Closed1_RedirectToNumber"
-                                                               placeholder="+46..."
-                                                               id="closed1redirect_@dayIndex" />
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <!-- Period 2 -->
-                                    <div class="col-md-6">
-                                        <div class="card border-success">
-                                            <div class="card-header bg-success text-white">
-                                                <i class="bi bi-clock"></i> Period 2
-                                            </div>
-                                            <div class="card-body">
-                                                <div class="row g-2">
-                                                    <div class="col-6">
-                                                        <label class="form-label small">Starttid</label>
-                                                        <input type="time" class="form-control form-control-sm"
-                                                               name="hours[@i].Period2_StartTime"
-                                                               value="@hour.Period2_StartTime?.ToString(@"hh\:mm")"
-                                                               id="p2start_@dayIndex" />
-                                                    </div>
-                                                    <div class="col-6">
-                                                        <label class="form-label small">Sluttid</label>
-                                                        <input type="time" class="form-control form-control-sm"
-                                                               name="hours[@i].Period2_EndTime"
-                                                               value="@hour.Period2_EndTime?.ToString(@"hh\:mm")"
-                                                               id="p2end_@dayIndex" />
-                                                    </div>
-                                                </div>
-                                                <hr class="my-2">
-                                                <small class="text-muted"><i class="bi bi-arrow-down"></i> När stängt efter denna period:</small>
-                                                <div class="row g-2 mt-1">
-                                                    <div class="col-6">
-                                                        <label class="form-label small">Meddelande</label>
-                                                        <input type="text" class="form-control form-control-sm"
-                                                               name="hours[@i].Closed2_MessageAudioFile"
-                                                               value="@hour.Closed2_MessageAudioFile"
-                                                               placeholder="Ljudfil"
-                                                               id="closed2msg_@dayIndex" />
-                                                    </div>
-                                                    <div class="col-6">
-                                                        <label class="form-label small">Vidarebefordra</label>
-                                                        <input type="text" class="form-control form-control-sm"
-                                                               name="hours[@i].Closed2_RedirectToNumber"
-                                                               value="@hour.Closed2_RedirectToNumber"
-                                                               placeholder="+46..."
-                                                               id="closed2redirect_@dayIndex" />
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <!-- Period 3 -->
-                                    <div class="col-md-6">
-                                        <div class="card border-success">
-                                            <div class="card-header bg-success text-white">
-                                                <i class="bi bi-clock"></i> Period 3
-                                            </div>
-                                            <div class="card-body">
-                                                <div class="row g-2">
-                                                    <div class="col-6">
-                                                        <label class="form-label small">Starttid</label>
-                                                        <input type="time" class="form-control form-control-sm"
-                                                               name="hours[@i].Period3_StartTime"
-                                                               value="@hour.Period3_StartTime?.ToString(@"hh\:mm")"
-                                                               id="p3start_@dayIndex" />
-                                                    </div>
-                                                    <div class="col-6">
-                                                        <label class="form-label small">Sluttid</label>
-                                                        <input type="time" class="form-control form-control-sm"
-                                                               name="hours[@i].Period3_EndTime"
-                                                               value="@hour.Period3_EndTime?.ToString(@"hh\:mm")"
-                                                               id="p3end_@dayIndex" />
-                                                    </div>
-                                                </div>
-                                                <hr class="my-2">
-                                                <small class="text-muted"><i class="bi bi-arrow-down"></i> När stängt efter denna period:</small>
-                                                <div class="row g-2 mt-1">
-                                                    <div class="col-6">
-                                                        <label class="form-label small">Meddelande</label>
-                                                        <input type="text" class="form-control form-control-sm"
-                                                               name="hours[@i].Closed3_MessageAudioFile"
-                                                               value="@hour.Closed3_MessageAudioFile"
-                                                               placeholder="Ljudfil"
-                                                               id="closed3msg_@dayIndex" />
-                                                    </div>
-                                                    <div class="col-6">
-                                                        <label class="form-label small">Vidarebefordra</label>
-                                                        <input type="text" class="form-control form-control-sm"
-                                                               name="hours[@i].Closed3_RedirectToNumber"
-                                                               value="@hour.Closed3_RedirectToNumber"
-                                                               placeholder="+46..."
-                                                               id="closed3redirect_@dayIndex" />
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <!-- Period 4 -->
-                                    <div class="col-md-6">
-                                        <div class="card border-success">
-                                            <div class="card-header bg-success text-white">
-                                                <i class="bi bi-clock"></i> Period 4
-                                            </div>
-                                            <div class="card-body">
-                                                <div class="row g-2">
-                                                    <div class="col-6">
-                                                        <label class="form-label small">Starttid</label>
-                                                        <input type="time" class="form-control form-control-sm"
-                                                               name="hours[@i].Period4_StartTime"
-                                                               value="@hour.Period4_StartTime?.ToString(@"hh\:mm")"
-                                                               id="p4start_@dayIndex" />
-                                                    </div>
-                                                    <div class="col-6">
-                                                        <label class="form-label small">Sluttid</label>
-                                                        <input type="time" class="form-control form-control-sm"
-                                                               name="hours[@i].Period4_EndTime"
-                                                               value="@hour.Period4_EndTime?.ToString(@"hh\:mm")"
-                                                               id="p4end_@dayIndex" />
-                                                    </div>
-                                                </div>
-                                                <hr class="my-2">
-                                                <small class="text-muted"><i class="bi bi-info-circle"></i> Inget mellanrum efter Period 4</small>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- ===== FIX: Default Settings OUTSIDE periods div ===== -->
-                            <!-- This section is ALWAYS visible, even when day is closed -->
-                            <div class="mt-3">
-                                <div class="card border-primary">
-                                    <div class="card-header bg-primary text-white">
-                                        <i class="bi bi-moon"></i> Standardinställningar vid stängt
-                                    </div>
-                                    <div class="card-body">
-                                        <div class="row g-2">
-                                            <div class="col-md-6">
-                                                <label class="form-label small">Meddelande</label>
-                                                <input type="text" class="form-control"
-                                                       name="hours[@i].ClosedMessageAudioFile"
-                                                       value="@hour.ClosedMessageAudioFile"
-                                                       placeholder="Default closed message"
-                                                       id="defaultmsg_@dayIndex" />
-                                            </div>
-                                            <div class="col-md-6">
-                                                <label class="form-label small">Vidarebefordra</label>
-                                                <input type="text" class="form-control"
-                                                       name="hours[@i].RedirectToNumber"
-                                                       value="@hour.RedirectToNumber"
-                                                       placeholder="Standard vidareb."
-                                                       id="defaultredirect_@dayIndex" />
-                                            </div>
-                                        </div>
-                                        <small class="text-muted d-block mt-2">
-                                            <i class="bi bi-info-circle"></i>
-                                            @if (hour.IsClosed)
-                                            {
-                                                <span>Används för <strong>hela dagen</strong> när stängt</span>
-                                            }
-                                            else
-                                            {
-                                                <span>Används <strong>före första period</strong> och <strong>efter sista period</strong></span>
-                                            }
-                                        </small>
-                                    </div>
-                                </div>
-                            </div>
-                            <!-- ===== END FIX ===== -->
-
-                        </div>
-                    </div>
-                </div>
-            }
-        </div>
-
-        <div class="card mt-4">
-            <div class="card-body">
-                <div class="alert alert-info mb-3">
-                    <strong><i class="bi bi-lightbulb"></i> Tips:</strong>
-                    <ul class="mb-0">
-                        <li><strong>Stängt hela dagen:</strong> Markera för att ange att hela dagen är stängd</li>
-                        <li><strong>Frivilliga perioder:</strong> Lämna periodtider tomma om de inte behövs</li>
-                        <li><strong>Tidsformat:</strong> Använd 24-timmarsformat (08:00, 17:00)</li>
-                        <li><strong>Mellanrumsmeddelanden:</strong> Ställ in olika meddelanden för luckor mellan perioder</li>
-                        <li><strong>Standardmeddelande:</strong> Används före första och efter sista period, eller hela dagen när stängt</li>
-                    </ul>
-                </div>
-
-                <div class="d-flex justify-content-between">
-                    <a asp-action="Details" asp-route-id="@schedule.ScheduleID" class="btn btn-secondary">
-                        <i class="bi bi-x-circle"></i> Avbryt
-                    </a>
-                    <button type="submit" class="btn btn-primary btn-lg">
-                        <i class="bi bi-save"></i> Spara öppettider
-                    </button>
-                </div>
-            </div>
-        </div>
-    </form>
-</div>
-
-@section Styles {
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-    <style>
-        .accordion-button:not(.collapsed) {
-            background-color: #e7f3ff;
-            color: #0d6efd;
-        }
-    </style>
-}
-
-@section Scripts {
-    <script>
-        function toggleDayInputs(dayIndex) {
-            var isClosed = document.getElementById('closed_' + dayIndex).checked;
-            var periodsDiv = document.getElementById('periods_' + dayIndex);
-
-            if (isClosed) {
-                periodsDiv.classList.add('d-none');
-            } else {
-                periodsDiv.classList.remove('d-none');
-            }
-        }
-
-        document.addEventListener('DOMContentLoaded', function() {
-            @for (int i = 0; i < Model.Count; i++)
-            {
-                        <text>toggleDayInputs(@i);</text>
-            }
-        });
-    </script>
-}
  *@
-
-
