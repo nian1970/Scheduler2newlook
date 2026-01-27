@@ -208,7 +208,9 @@ namespace SchedulerWeb.Data
 
         // Save opening hours
         // Save opening hours
-        public async Task<bool> SaveOpeningHoursAsync(int scheduleId, List<OpeningHours> hours)
+
+        //public async Task<bool> SaveOpeningHoursAsync(int scheduleId, List<OpeningHours> hours)
+        public async Task<bool> SaveOpeningHoursAsync(int scheduleId, List<OpeningHours> hours, string modifiedBy = null)
         {
             using var conn = CreateConnection();
 
@@ -231,12 +233,16 @@ namespace SchedulerWeb.Data
             ClosedMessagePrompt,
             ClosedMessageAudioFile,
             RedirectToNumber,
+            ClearCall,
             Closed1_MessageAudioFile,
             Closed1_RedirectToNumber,
+            Closed1_ClearCall,
             Closed2_MessageAudioFile,
             Closed2_RedirectToNumber,
+            Closed2_ClearCall,
             Closed3_MessageAudioFile,
-            Closed3_RedirectToNumber
+            Closed3_RedirectToNumber,
+            Closed3_ClearCall
         )
         VALUES (
             @ScheduleID, 
@@ -253,17 +259,88 @@ namespace SchedulerWeb.Data
             @ClosedMessagePrompt,
             @ClosedMessageAudioFile,
             @RedirectToNumber,
+            @ClearCall,
             @Closed1_MessageAudioFile,
             @Closed1_RedirectToNumber,
+            @Closed1_ClearCall,
             @Closed2_MessageAudioFile,
             @Closed2_RedirectToNumber,
+            @Closed2_ClearCall,
             @Closed3_MessageAudioFile,
-            @Closed3_RedirectToNumber
+            @Closed3_RedirectToNumber,
+            @Closed3_ClearCall
         )";
 
             await conn.ExecuteAsync(sql, hours);
+
+            // Update the Schedule's ModifiedDate and ModifiedBy
+            await conn.ExecuteAsync(@"
+              UPDATE Schedules 
+              SET ModifiedDate = GETDATE(), 
+                  ModifiedBy = @ModifiedBy 
+              WHERE ScheduleID = @ScheduleID",
+                new { ScheduleID = scheduleId, ModifiedBy = modifiedBy }
+            );
+
             return true;
         }
+
+        //public async Task<bool> SaveOpeningHoursAsync(int scheduleId, List<OpeningHours> hours)
+        //{
+        //    using var conn = CreateConnection();
+
+        //    // Delete existing and insert new
+        //    await conn.ExecuteAsync("DELETE FROM OpeningHours WHERE ScheduleID = @ScheduleID", new { ScheduleID = scheduleId });
+
+        //    var sql = @"
+        //         INSERT INTO OpeningHours (
+        //             ScheduleID, 
+        //             DayOfWeek, 
+        //             Period1_StartTime, 
+        //             Period1_EndTime, 
+        //             Period2_StartTime, 
+        //             Period2_EndTime, 
+        //             Period3_StartTime, 
+        //             Period3_EndTime, 
+        //             Period4_StartTime, 
+        //             Period4_EndTime, 
+        //             IsClosed,
+        //             ClosedMessagePrompt,
+        //             ClosedMessageAudioFile,
+        //             RedirectToNumber,
+        //             Closed1_MessageAudioFile,
+        //             Closed1_RedirectToNumber,
+        //             Closed2_MessageAudioFile,
+        //             Closed2_RedirectToNumber,
+        //             Closed3_MessageAudioFile,
+        //             Closed3_RedirectToNumber
+        //         )
+        //         VALUES (
+        //             @ScheduleID, 
+        //             @DayOfWeek, 
+        //             @Period1_StartTime, 
+        //             @Period1_EndTime, 
+        //             @Period2_StartTime, 
+        //             @Period2_EndTime, 
+        //             @Period3_StartTime, 
+        //             @Period3_EndTime, 
+        //             @Period4_StartTime, 
+        //             @Period4_EndTime, 
+        //             @IsClosed,
+        //             @ClosedMessagePrompt,
+        //             @ClosedMessageAudioFile,
+        //             @RedirectToNumber,
+        //             @Closed1_MessageAudioFile,
+        //             @Closed1_RedirectToNumber,
+        //             @Closed2_MessageAudioFile,
+        //             @Closed2_RedirectToNumber,
+        //             @Closed3_MessageAudioFile,
+        //             @Closed3_RedirectToNumber
+        //         )";
+
+        //    await conn.ExecuteAsync(sql, hours);
+        //    return true;
+        //}
 
 
         public async Task<Tenant?> GetTenantByIdAsync(int tenantId)
@@ -282,56 +359,6 @@ namespace SchedulerWeb.Data
             await connection.ExecuteAsync(sql, new { RecurrenceGroupID = recurrenceGroupId });
         }
 
-        // Add these methods to the existing ScheduleRepository class
-
-        /// <summary>
-        /// Get schedules that user has access to based on group membership
-        /// Admins see all schedules
-        /// </summary>
-        //public async Task<List<Schedule>> GetUserAccessibleSchedulesAsync(string username, int? tenantId = null)
-        //{
-        //    using var conn = CreateConnection();
-
-        //    // This query returns:
-        //    // 1. Schedules from groups the user has access to
-        //    // 2. Schedules not in any group IF user has "Ungrouped" access
-        //    var sql = @"
-        //SELECT DISTINCT s.*, t.*
-        //FROM Schedules s
-        //INNER JOIN Tenants t ON s.TenantID = t.TenantID
-        //LEFT JOIN ScheduleGroupMembers sgm ON s.ScheduleID = sgm.ScheduleID
-        //LEFT JOIN UserGroupAccess uga ON sgm.GroupID = uga.GroupID AND uga.Username = @Username
-        //WHERE s.IsActive = 1
-        //    AND (@TenantID IS NULL OR s.TenantID = @TenantID)
-        //    AND (
-        //        -- User has access to a group containing this schedule
-        //        uga.Username IS NOT NULL
-        //        OR
-        //        -- Schedule is ungrouped AND user has ungrouped access
-        //        (sgm.GroupID IS NULL AND EXISTS (
-        //            SELECT 1 FROM UserGroupAccess 
-        //            WHERE Username = @Username AND GroupID = -1
-        //        ))
-        //    )
-        //ORDER BY s.ScheduleName";
-
-        //    var schedules = await conn.QueryAsync<Schedule, Tenant, Schedule>(
-        //        sql,
-        //        (schedule, tenant) =>
-        //        {
-        //            schedule.Tenant = tenant;
-        //            return schedule;
-        //        },
-        //        new { Username = username, TenantID = tenantId },
-        //        splitOn: "TenantID"
-        //    );
-
-        //    return schedules.ToList();
-        //}
-
-        /// <summary>
-        /// Get schedules that are not in any group
-        /// </summary>
         public async Task<List<Schedule>> GetUngroupedSchedulesAsync(int? tenantId = null)
         {
             using var conn = CreateConnection();

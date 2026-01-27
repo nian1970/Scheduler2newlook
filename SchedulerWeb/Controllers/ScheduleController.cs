@@ -867,7 +867,8 @@ namespace SchedulerWeb.Controllers
                 foreach (var hour in hours)
                     hour.ScheduleID = scheduleId;
 
-                await _repository.SaveOpeningHoursAsync(scheduleId, hours);
+                //await _repository.SaveOpeningHoursAsync(scheduleId, hours);
+                await _repository.SaveOpeningHoursAsync(scheduleId, hours, currentUser.Username);
                 TempData["Success"] = "Öppettiderna har uppdaterats!";
                 return RedirectToAction(nameof(Details), new { id = scheduleId });
             }
