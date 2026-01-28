@@ -840,6 +840,12 @@ namespace SchedulerWeb.Controllers
         }
 
         // POST: Schedule/SaveOpeningHours
+
+        // ============================================================================
+        // FIXED SaveOpeningHours - Handles unchecked checkboxes properly
+        // Add this to ScheduleController.cs
+        // ============================================================================
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> SaveOpeningHours(int scheduleId, List<OpeningHours> hours)
@@ -851,30 +857,181 @@ namespace SchedulerWeb.Controllers
             var schedule = await _repository.GetScheduleByIdAsync(scheduleId);
             if (schedule == null) return NotFound();
 
-            if (!await CanUserEditScheduleAsync(currentUser, scheduleId))
+            if (!await EnsureTenantEditAsync(currentUser, schedule.TenantID))
             {
-                TempData["Error"] = "Du saknar behörighet att ändra detta schema.";
+                TempData["Error"] = "You do not have permission to edit this schedule.";
                 return RedirectToAction(nameof(Details), new { id = scheduleId });
             }
-            //if (!await EnsureTenantEditAsync(currentUser, schedule.TenantID))
-            //{
-            //    TempData["Error"] = "You do not have permission to edit this schedule.";
-            //    return RedirectToAction(nameof(Details), new { id = scheduleId });
-            //}
 
             if (ModelState.IsValid)
             {
-                foreach (var hour in hours)
-                    hour.ScheduleID = scheduleId;
+                // ✅ FIX: Handle unchecked checkboxes
+                // When checkboxes are unchecked, they don't post any value
+                // We need to check the Request.Form to see if they were present
 
-                //await _repository.SaveOpeningHoursAsync(scheduleId, hours);
-                await _repository.SaveOpeningHoursAsync(scheduleId, hours, currentUser.Username);
-                TempData["Success"] = "Öppettiderna har uppdaterats!";
+                for (int i = 0; i < hours.Count; i++)
+                {
+                    hours[i].ScheduleID = scheduleId;
+
+                    // ✅ FIX: Handle ClearCall checkbox
+                    // If the key exists in form, use its value; otherwise it's unchecked (false)
+                    var clearCallKey = $"hours[{i}].ClearCall";
+                    hours[i].ClearCall = Request.Form.ContainsKey(clearCallKey) &&
+                                         Request.Form[clearCallKey].ToString().Contains("true");
+
+                    // ✅ FIX: Handle Closed1_ClearCall checkbox
+                    var closed1Key = $"hours[{i}].Closed1_ClearCall";
+                    if (Request.Form.ContainsKey(closed1Key))
+                    {
+                        hours[i].Closed1_ClearCall = Request.Form[closed1Key].ToString().Contains("true");
+                    }
+                    else
+                    {
+                        hours[i].Closed1_ClearCall = false; // ✅ FIXED: Save false instead of null
+                    }
+
+                    // ✅ FIX: Handle Closed2_ClearCall checkbox
+                    var closed2Key = $"hours[{i}].Closed2_ClearCall";
+                    if (Request.Form.ContainsKey(closed2Key))
+                    {
+                        hours[i].Closed2_ClearCall = Request.Form[closed2Key].ToString().Contains("true");
+                    }
+                    else
+                    {
+                        hours[i].Closed2_ClearCall = false; // ✅ FIXED: Save false instead of null
+                    }
+
+                    // ✅ FIX: Handle Closed3_ClearCall checkbox
+                    var closed3Key = $"hours[{i}].Closed3_ClearCall";
+                    if (Request.Form.ContainsKey(closed3Key))
+                    {
+                        hours[i].Closed3_ClearCall = Request.Form[closed3Key].ToString().Contains("true");
+                    }
+                    else
+                    {
+                        hours[i].Closed3_ClearCall = false; // ✅ FIXED: Save false instead of null
+                    }
+                }
+
+                await _repository.SaveOpeningHoursAsync(scheduleId, hours);
+                TempData["Success"] = "Opening hours updated successfully!";
                 return RedirectToAction(nameof(Details), new { id = scheduleId });
             }
 
             return RedirectToAction(nameof(OpeningHours), new { id = scheduleId });
         }
+
+        //[HttpPost]
+        //[ValidateAntiForgeryToken]
+        //public async Task<IActionResult> SaveOpeningHours(int scheduleId, List<OpeningHours> hours)
+        //{
+        //    var currentUser = await RequireCurrentUserAsync();
+        //    if (currentUser == null)
+        //        return RedirectToAction("Login", "Account");
+
+        //    var schedule = await _repository.GetScheduleByIdAsync(scheduleId);
+        //    if (schedule == null) return NotFound();
+
+        //    if (!await EnsureTenantEditAsync(currentUser, schedule.TenantID))
+        //    {
+        //        TempData["Error"] = "You do not have permission to edit this schedule.";
+        //        return RedirectToAction(nameof(Details), new { id = scheduleId });
+        //    }
+
+        //    if (ModelState.IsValid)
+        //    {
+        //        // ✅ FIX: Handle unchecked checkboxes
+        //        // When checkboxes are unchecked, they don't post any value
+        //        // We need to check the Request.Form to see if they were present
+
+        //        for (int i = 0; i < hours.Count; i++)
+        //        {
+        //            hours[i].ScheduleID = scheduleId;
+
+        //            // ✅ FIX: Handle ClearCall checkbox
+        //            // If the key exists in form, use its value; otherwise it's unchecked (false)
+        //            var clearCallKey = $"hours[{i}].ClearCall";
+        //            hours[i].ClearCall = Request.Form.ContainsKey(clearCallKey) &&
+        //                                 Request.Form[clearCallKey].ToString().Contains("true");
+
+        //            // ✅ FIX: Handle Closed1_ClearCall checkbox
+        //            var closed1Key = $"hours[{i}].Closed1_ClearCall";
+        //            if (Request.Form.ContainsKey(closed1Key))
+        //            {
+        //                hours[i].Closed1_ClearCall = Request.Form[closed1Key].ToString().Contains("true");
+        //            }
+        //            else
+        //            {
+        //                hours[i].Closed1_ClearCall = false; // or false if you prefer
+        //            }
+
+        //            // ✅ FIX: Handle Closed2_ClearCall checkbox
+        //            var closed2Key = $"hours[{i}].Closed2_ClearCall";
+        //            if (Request.Form.ContainsKey(closed2Key))
+        //            {
+        //                hours[i].Closed2_ClearCall = Request.Form[closed2Key].ToString().Contains("true");
+        //            }
+        //            else
+        //            {
+        //                hours[i].Closed2_ClearCall = false;
+        //            }
+
+        //            // ✅ FIX: Handle Closed3_ClearCall checkbox
+        //            var closed3Key = $"hours[{i}].Closed3_ClearCall";
+        //            if (Request.Form.ContainsKey(closed3Key))
+        //            {
+        //                hours[i].Closed3_ClearCall = Request.Form[closed3Key].ToString().Contains("true");
+        //            }
+        //            else
+        //            {
+        //                hours[i].Closed3_ClearCall = false;
+        //            }
+        //        }
+
+        //        await _repository.SaveOpeningHoursAsync(scheduleId, hours);
+        //        TempData["Success"] = "Opening hours updated successfully!";
+        //        return RedirectToAction(nameof(Details), new { id = scheduleId });
+        //    }
+
+        //    return RedirectToAction(nameof(OpeningHours), new { id = scheduleId });
+        //}
+
+
+        //[HttpPost]
+        //[ValidateAntiForgeryToken]
+        //public async Task<IActionResult> SaveOpeningHours(int scheduleId, List<OpeningHours> hours)
+        //{
+        //    var currentUser = await RequireCurrentUserAsync();
+        //    if (currentUser == null)
+        //        return RedirectToAction("Login", "Account");
+
+        //    var schedule = await _repository.GetScheduleByIdAsync(scheduleId);
+        //    if (schedule == null) return NotFound();
+
+        //    if (!await CanUserEditScheduleAsync(currentUser, scheduleId))
+        //    {
+        //        TempData["Error"] = "Du saknar behörighet att ändra detta schema.";
+        //        return RedirectToAction(nameof(Details), new { id = scheduleId });
+        //    }
+        //    //if (!await EnsureTenantEditAsync(currentUser, schedule.TenantID))
+        //    //{
+        //    //    TempData["Error"] = "You do not have permission to edit this schedule.";
+        //    //    return RedirectToAction(nameof(Details), new { id = scheduleId });
+        //    //}
+
+        //    if (ModelState.IsValid)
+        //    {
+        //        foreach (var hour in hours)
+        //            hour.ScheduleID = scheduleId;
+
+        //        //await _repository.SaveOpeningHoursAsync(scheduleId, hours);
+        //        await _repository.SaveOpeningHoursAsync(scheduleId, hours, currentUser.Username);
+        //        TempData["Success"] = "Öppettiderna har uppdaterats!";
+        //        return RedirectToAction(nameof(Details), new { id = scheduleId });
+        //    }
+
+        //    return RedirectToAction(nameof(OpeningHours), new { id = scheduleId });
+        //}
 
         // GET: Schedule/Status/5
         public async Task<IActionResult> Status(int id, DateTime? checkDateTime)
