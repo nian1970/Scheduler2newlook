@@ -277,7 +277,7 @@ namespace SchedulerWeb.Data
             await conn.ExecuteAsync(@"
               UPDATE Schedules 
               SET ModifiedDate = GETDATE(), 
-                  ModifiedBy = @ModifiedBy 
+              ModifiedBy = @ModifiedBy 
               WHERE ScheduleID = @ScheduleID",
                 new { ScheduleID = scheduleId, ModifiedBy = modifiedBy }
             );

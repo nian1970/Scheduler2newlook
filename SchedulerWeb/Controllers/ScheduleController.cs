@@ -913,7 +913,8 @@ namespace SchedulerWeb.Controllers
                     }
                 }
 
-                await _repository.SaveOpeningHoursAsync(scheduleId, hours);
+                //await _repository.SaveOpeningHoursAsync(scheduleId, hours);
+                await _repository.SaveOpeningHoursAsync(scheduleId, hours, currentUser.Username);
                 TempData["Success"] = "Opening hours updated successfully!";
                 return RedirectToAction(nameof(Details), new { id = scheduleId });
             }
