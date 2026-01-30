@@ -33,7 +33,7 @@
                                     <i class="bi bi-building"></i> Tenant <span class="text-danger">*</span>
                                 </label>
                                 <select asp-for="TenantID" class="form-select" required>
-                                    <option value="">-- Välj klient --</option>
+                                    <option value="">-- Välj Tenant --</option>
                                     @foreach (var tenant in tenants)
                                     {
                                         <option value="@tenant.TenantID" selected="@(selectedTenantId == tenant.TenantID)">
@@ -63,7 +63,7 @@
                             <div class="mb-3">
                                 <label asp-for="TenantID" class="form-label">Klient *</label>
                                 <select asp-for="TenantID" class="form-select" required>
-                                    <option value="">-- Välj klient --</option>
+                                    <option value="">-- Välj Tenant --</option>
                                     @foreach (var tenant in tenants)
                                     {
                                         <option value="@tenant.TenantID">@tenant.TenantName</option>

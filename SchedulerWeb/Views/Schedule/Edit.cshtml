@@ -28,7 +28,7 @@
                         <div class="mb-3">
                             <label asp-for="TenantID" class="form-label">Klient *</label>
                             <select asp-for="TenantID" class="form-select" required>
-                                <option value="">-- Välj klient --</option>
+                                <option value="">-- Välj Tenant --</option>
                                 @foreach (var tenant in (List<SchedulerWeb.Models.Tenant>)ViewBag.Tenants)
                                 {
                                     <option value="@tenant.TenantID" selected="@(Model.TenantID == tenant.TenantID)">

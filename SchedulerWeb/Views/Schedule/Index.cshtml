@@ -36,7 +36,7 @@
                     <select name="tenantId" class="form-select w-auto" onchange="this.form.submit()">
                         @if (!selectedTenantId.HasValue)
                         {
-                            <option value="">-- Välj klient --</option>
+                            <option value="">-- Välj Tenant --</option>
                         }
                         @foreach (var tenant in tenants)
                         {
