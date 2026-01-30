@@ -66,7 +66,7 @@
                     </div>
 
                     <div class="row">
-                        <div class="col-md-6 mb-3">
+                        @*<div class="col-md-6 mb-3">
                             <label for="exceptionType" class="form-label">Typ</label>
                             <select class="form-select" id="exceptionType">
                                 <option value="Meeting">Möte</option>
@@ -74,7 +74,16 @@
                                 <option value="Closure">Stängning</option>
                                 <option value="Custom">Anpassad</option>
                             </select>
+                        </div> *@
+
+                        <div class="col-md-6 mb-3">
+                            <label for="exceptionTypeId" class="form-label">Typ *</label>
+                            <select class="form-select" id="exceptionTypeId" required>
+                                <option value="">-- Välj typ --</option>
+                                <!-- Options loaded dynamically from database -->
+                            </select>
                         </div>
+
                         <div class="col-md-6 mb-3">
                             <label for="status" class="form-label">Status</label>
                             <select class="form-select" id="status">
@@ -186,10 +195,36 @@
             white-space: normal !important;
         }
 
+        /* Closed/non-opening hours - Original*/
+        .fc-bg-event {
+            background-color: #616161 !important; /*  uncomment to get Medium-dark grey */
+        }
+
+     
+        .fc-bg-event {
+            opacity: 0.5 !important;
+        }
+  
+    </style>
+
+ @*    <style>
+        #calendar {
+            max-width: 100%;
+            margin: 0 auto;
+        }
+
+        .fc-event {
+            cursor: pointer;
+        }
+
+        .fc-daygrid-event {
+            white-space: normal !important;
+        }
+
         .fc-bg-event {
             opacity: 0.5;
         }
-    </style>
+    </style> *@
 }
 
 @section Scripts {
@@ -198,6 +233,63 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
+
+
+                    var exceptionTypes = [];
+
+        // Load exception types from database
+        function loadExceptionTypes(currentExceptionTypeId = null) {
+            var url = '@Url.Action("GetExceptionTypes", "Exception")' +
+                      '?scheduleId=' + scheduleId;
+
+            if (currentExceptionTypeId) {
+                url += '&currentExceptionTypeId=' + currentExceptionTypeId;
+            }
+
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        exceptionTypes = data.types;
+                        populateExceptionTypeDropdown(currentExceptionTypeId);
+                    } else {
+                        console.error('Error loading exception types:', data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching exception types:', error);
+                });
+        }
+
+        // Populate the dropdown
+        function populateExceptionTypeDropdown(selectedId = null) {
+            var dropdown = document.getElementById('exceptionTypeId');
+            dropdown.innerHTML = '<option value="">-- Välj typ --</option>';
+
+            exceptionTypes.forEach(function(type) {
+                var option = document.createElement('option');
+                option.value = type.id;
+                option.textContent = type.name;
+
+                if (!type.isActive) {
+                    option.style.color = '#999';
+                    option.style.fontStyle = 'italic';
+                }
+
+                if (selectedId && type.id == selectedId) {
+                    option.selected = true;
+                }
+
+                dropdown.appendChild(option);
+            });
+        }
+
+
+
+
+
+
+
             var calendarEl = document.getElementById('calendar');
             var modal = new bootstrap.Modal(document.getElementById('exceptionModal'));
             var scheduleId = parseInt('@schedule.ScheduleID');
@@ -301,6 +393,8 @@
             document.getElementById('status').addEventListener('change', updateClearCallState);
 
             function initializeCalendar() {
+                loadExceptionTypes();
+
                 calendar = new FullCalendar.Calendar(calendarEl, {
                     locale: 'sv',
                     buttonText: {
@@ -372,7 +466,14 @@
                         document.getElementById('exceptionName').value = event.title;
                         document.getElementById('startDateTime').value = formatDateTimeLocal(event.start);
                         document.getElementById('endDateTime').value = formatDateTimeLocal(event.end);
-                        document.getElementById('exceptionType').value = event.extendedProps.type || 'Custom';
+                        //document.getElementById('exceptionType').value = event.extendedProps.type || 'Custom';
+                        var currentTypeId = event.extendedProps.exceptionTypeId || null;
+                        loadExceptionTypes(currentTypeId);
+                        setTimeout(function() {
+                            if (currentTypeId) {
+                                document.getElementById('exceptionTypeId').value = currentTypeId;
+                            }
+                         }, 100);
                         document.getElementById('status').value = event.extendedProps.status || 'Closed';
                         document.getElementById('closedMessageAudio').value = event.extendedProps.audioFile || '';
                         document.getElementById('redirectNumber').value = event.extendedProps.redirectNumber || '';
@@ -558,7 +659,8 @@
                 var data = {
                     recurrenceGroupId: recurrenceGroupId,
                     exceptionName: document.getElementById('exceptionName').value,
-                    exceptionType: document.getElementById('exceptionType').value,
+                    //exceptionType: document.getElementById('exceptionType').value,
+                    exceptionTypeId: parseInt(document.getElementById('exceptionTypeId').value),
                     status: document.getElementById('status').value,
                     closedMessageAudioFile: document.getElementById('closedMessageAudio').value,
                     redirectToNumber: document.getElementById('redirectNumber').value,
@@ -651,7 +753,8 @@
                     exceptionName: document.getElementById('exceptionName').value,
                     startDateTime: document.getElementById('startDateTime').value,
                     endDateTime: document.getElementById('endDateTime').value,
-                    exceptionType: document.getElementById('exceptionType').value,
+                    //exceptionType: document.getElementById('exceptionType').value,
+                    exceptionTypeId: parseInt(document.getElementById('exceptionTypeId').value),
                     status: document.getElementById('status').value,
                     closedMessageAudioFile: document.getElementById('closedMessageAudio').value,
                     redirectToNumber: document.getElementById('redirectNumber').value,
@@ -682,7 +785,8 @@
                     exceptionName: data.exceptionName,
                     startDateTime: data.startDateTime + ':00',
                     endDateTime: data.endDateTime + ':00',
-                    exceptionType: data.exceptionType,
+                    //exceptionType: data.exceptionType,
+                    exceptionTypeId: data.exceptionTypeId,
                     status: data.status,
                     closedMessageAudioFile: data.closedMessageAudioFile,
                     redirectToNumber: data.redirectToNumber,
@@ -786,6 +890,7 @@
                     recurrenceGroupId: event.extendedProps.recurrenceGroupId,
                     exceptionName: event.title,
                     exceptionType: event.extendedProps.type || 'Custom',
+                    exceptionTypeId: event.extendedProps.exceptionTypeId || null,
                     status: event.extendedProps.status || 'Closed',
                     closedMessageAudioFile: event.extendedProps.audioFile || '',
                     redirectToNumber: event.extendedProps.redirectNumber || '',
@@ -821,7 +926,9 @@
             function resetForm() {
                 document.getElementById('exceptionId').value = '0';
                 document.getElementById('exceptionName').value = '';
-                document.getElementById('exceptionType').value = 'Custom';
+                //document.getElementById('exceptionType').value = 'Custom';
+                document.getElementById('exceptionTypeId').value = '';
+                loadExceptionTypes();
                 document.getElementById('status').value = 'Closed';
                 document.getElementById('closedMessageAudio').value = '';
                 document.getElementById('redirectNumber').value = '';

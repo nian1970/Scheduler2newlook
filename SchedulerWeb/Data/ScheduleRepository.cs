@@ -1,5 +1,6 @@
 ﻿using Dapper;
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using SchedulerWeb.Models;
 using SchedulerWeb.Models.ViewModels;
 using System.Data;
@@ -488,56 +489,240 @@ namespace SchedulerWeb.Data
         }
 
         /// <summary>
-/// Update all exceptions in a recurring series
-/// </summary>
-public async Task<int> UpdateRecurringSeriesAsync(
-    Guid recurrenceGroupId,
-    string exceptionName,
-    string exceptionType,
-    string status,
-    string? closedMessageAudioFile,
-    string? redirectToNumber,
-    bool clearCall,
-    TimeSpan newStartTime,     // ← ADD THIS
-    TimeSpan newEndTime,       // ← ADD THIS
-    string modifiedBy)
-{
+        /// Update all exceptions in a recurring series
+        /// </summary>
+        public async Task<int> UpdateRecurringSeriesAsync(
+            Guid recurrenceGroupId,
+            string exceptionName,
+            string exceptionType,
+            int? exceptionTypeId,        // ← ADD THIS PARAMETER
+            string status,
+            string? closedMessageAudioFile,
+            string? redirectToNumber,
+            bool clearCall,
+            TimeSpan newStartTime,
+            TimeSpan newEndTime,
+            string modifiedBy)
+        {
     using var conn = CreateConnection();
 
-    var sql = @"
-    UPDATE ScheduleExceptions
-    SET 
-        ExceptionName = @ExceptionName,
-        ExceptionType = @ExceptionType,
-        Status = @Status,
-        ClosedMessageAudioFile = @ClosedMessageAudioFile,
-        RedirectToNumber = @RedirectToNumber,
-        ClearCall = @ClearCall,
-        -- Update time of day, keep original date
-        StartDateTime = DATEADD(SECOND, @NewStartTimeSeconds, CAST(CAST(StartDateTime AS DATE) AS DATETIME)),
-        EndDateTime = DATEADD(SECOND, @NewEndTimeSeconds, CAST(CAST(EndDateTime AS DATE) AS DATETIME)),
-        ModifiedDate = GETDATE(),
-        ModifiedBy = @ModifiedBy
-    WHERE RecurrenceGroupID = @RecurrenceGroupId
-        AND IsActive = 1";
+            var sql = @"
+             UPDATE ScheduleExceptions
+             SET 
+                 ExceptionName = @ExceptionName,
+                 ExceptionType = @ExceptionType,
+                 ExceptionTypeID = @ExceptionTypeID,    -- ← ADD THIS LINE
+                 Status = @Status,
+                 ClosedMessageAudioFile = @ClosedMessageAudioFile,
+                 RedirectToNumber = @RedirectToNumber,
+                 ClearCall = @ClearCall,
+                 StartDateTime = DATEADD(SECOND, @NewStartTimeSeconds, CAST(CAST(StartDateTime AS DATE) AS DATETIME)),
+                 EndDateTime = DATEADD(SECOND, @NewEndTimeSeconds, CAST(CAST(EndDateTime AS DATE) AS DATETIME)),
+                 ModifiedDate = GETDATE(),
+                 ModifiedBy = @ModifiedBy
+             WHERE RecurrenceGroupID = @RecurrenceGroupId
+                 AND IsActive = 1";
 
             var rowsAffected = await conn.ExecuteAsync(sql, new
             {
                 RecurrenceGroupId = recurrenceGroupId,
                 ExceptionName = exceptionName,
                 ExceptionType = exceptionType,
+                ExceptionTypeID = exceptionTypeId,    // ← ADD THIS LINE
                 Status = status,
                 ClosedMessageAudioFile = closedMessageAudioFile,
                 RedirectToNumber = redirectToNumber,
                 ClearCall = clearCall,
-                NewStartTimeSeconds = (int)newStartTime.TotalSeconds,  // ← CHANGED
-                NewEndTimeSeconds = (int)newEndTime.TotalSeconds,      // ← CHANGED
+                NewStartTimeSeconds = (int)newStartTime.TotalSeconds,
+                NewEndTimeSeconds = (int)newEndTime.TotalSeconds,
                 ModifiedBy = modifiedBy
             });
 
             return rowsAffected;
 }
 
+
+
+        // Add these methods to your ScheduleRepository.cs implementation class
+
+        // Replace the #region ExceptionType Management section in your ScheduleRepository.cs
+        // with this Dapper-based implementation:
+
+        #region ExceptionType Management
+
+        public async Task<List<ExceptionType>> GetAllExceptionTypesAsync(int tenantId)
+        {
+            using var conn = CreateConnection();
+
+            var sql = @"
+        SELECT et.*, 
+               COUNT(se.ExceptionID) as ExceptionCount
+        FROM ExceptionTypes et
+        LEFT JOIN ScheduleExceptions se ON et.ExceptionTypeID = se.ExceptionTypeID
+        WHERE et.TenantID = @TenantID
+        GROUP BY et.ExceptionTypeID, et.TenantID, et.TypeName, et.Description, 
+                 et.IsActive, et.SortOrder, et.CreatedDate, et.CreatedBy, 
+                 et.ModifiedDate, et.ModifiedBy
+        ORDER BY et.SortOrder, et.TypeName";
+
+            var types = await conn.QueryAsync<ExceptionType>(sql, new { TenantID = tenantId });
+
+            // Note: ScheduleExceptions collection won't be populated, but we have the count
+            // If you need the full list, you'd need a second query
+            return types.ToList();
+        }
+
+        public async Task<List<ExceptionType>> GetActiveExceptionTypesAsync(int tenantId)
+        {
+            using var conn = CreateConnection();
+
+            var sql = @"
+        SELECT *
+        FROM ExceptionTypes
+        WHERE TenantID = @TenantID 
+          AND IsActive = 1
+        ORDER BY SortOrder, TypeName";
+
+            var types = await conn.QueryAsync<ExceptionType>(sql, new { TenantID = tenantId });
+            return types.ToList();
+        }
+
+        public async Task<ExceptionType?> GetExceptionTypeByIdAsync(int exceptionTypeId)
+        {
+            using var conn = CreateConnection();
+
+            var sql = @"
+        SELECT et.*, t.*
+        FROM ExceptionTypes et
+        INNER JOIN Tenants t ON et.TenantID = t.TenantID
+        WHERE et.ExceptionTypeID = @ExceptionTypeID";
+
+            var result = await conn.QueryAsync<ExceptionType, Tenant, ExceptionType>(
+                sql,
+                (exceptionType, tenant) =>
+                {
+                    exceptionType.Tenant = tenant;
+                    return exceptionType;
+                },
+                new { ExceptionTypeID = exceptionTypeId },
+                splitOn: "TenantID"
+            );
+
+            var exceptionType = result.FirstOrDefault();
+
+            // Get associated schedule exceptions if needed
+            if (exceptionType != null)
+            {
+                var exceptionsSql = @"
+            SELECT *
+            FROM ScheduleExceptions
+            WHERE ExceptionTypeID = @ExceptionTypeID";
+
+                var exceptions = await conn.QueryAsync<ScheduleException>(
+                    exceptionsSql,
+                    new { ExceptionTypeID = exceptionTypeId }
+                );
+
+                exceptionType.ScheduleExceptions = exceptions.ToList();
+            }
+
+            return exceptionType;
+        }
+
+        public async Task<int> CreateExceptionTypeAsync(ExceptionType exceptionType)
+        {
+            using var conn = CreateConnection();
+
+            var sql = @"
+        INSERT INTO ExceptionTypes (
+            TenantID, TypeName, Description, IsActive, SortOrder, 
+            CreatedDate, CreatedBy, ModifiedDate, ModifiedBy
+        )
+        VALUES (
+            @TenantID, @TypeName, @Description, @IsActive, @SortOrder,
+            GETDATE(), @CreatedBy, GETDATE(), @ModifiedBy
+        );
+        SELECT CAST(SCOPE_IDENTITY() as int);";
+
+            return await conn.ExecuteScalarAsync<int>(sql, exceptionType);
+        }
+
+        public async Task UpdateExceptionTypeAsync(ExceptionType exceptionType)
+        {
+            using var conn = CreateConnection();
+
+            var sql = @"
+        UPDATE ExceptionTypes
+        SET TypeName = @TypeName,
+            Description = @Description,
+            IsActive = @IsActive,
+            SortOrder = @SortOrder,
+            ModifiedDate = GETDATE(),
+            ModifiedBy = @ModifiedBy
+        WHERE ExceptionTypeID = @ExceptionTypeID";
+
+            await conn.ExecuteAsync(sql, exceptionType);
+        }
+
+        public async Task DeleteExceptionTypeAsync(int exceptionTypeId)
+        {
+            using var conn = CreateConnection();
+
+            var sql = @"
+        UPDATE ExceptionTypes
+        SET IsActive = 0,
+            ModifiedDate = GETDATE()
+        WHERE ExceptionTypeID = @ExceptionTypeID";
+
+            await conn.ExecuteAsync(sql, new { ExceptionTypeID = exceptionTypeId });
+        }
+
+        public async Task RestoreExceptionTypeAsync(int exceptionTypeId)
+        {
+            using var conn = CreateConnection();
+
+            var sql = @"
+        UPDATE ExceptionTypes
+        SET IsActive = 1,
+            ModifiedDate = GETDATE()
+        WHERE ExceptionTypeID = @ExceptionTypeID";
+
+            await conn.ExecuteAsync(sql, new { ExceptionTypeID = exceptionTypeId });
+        }
+
+        public async Task<int> GetExceptionCountByTypeAsync(int exceptionTypeId)
+        {
+            using var conn = CreateConnection();
+
+            var sql = @"
+        SELECT COUNT(*)
+        FROM ScheduleExceptions
+        WHERE ExceptionTypeID = @ExceptionTypeID";
+
+            return await conn.ExecuteScalarAsync<int>(sql, new { ExceptionTypeID = exceptionTypeId });
+        }
+
+        public async Task<List<ExceptionType>> GetExceptionTypesForDropdownAsync(int tenantId, int? currentExceptionTypeId = null)
+        {
+            using var conn = CreateConnection();
+
+            var sql = @"
+        SELECT *
+        FROM ExceptionTypes
+        WHERE TenantID = @TenantID 
+          AND (IsActive = 1 OR (@CurrentExceptionTypeID IS NOT NULL AND ExceptionTypeID = @CurrentExceptionTypeID))
+        ORDER BY SortOrder, TypeName";
+
+            var types = await conn.QueryAsync<ExceptionType>(sql, new
+            {
+                TenantID = tenantId,
+                CurrentExceptionTypeID = currentExceptionTypeId
+            });
+
+            return types.ToList();
+        }
+
+        #endregion
 
         //public async Task<bool> SaveOpeningHoursAsync(int scheduleId, List<OpeningHours> hours)
         //{
@@ -594,20 +779,36 @@ public async Task<int> UpdateRecurringSeriesAsync(
         public async Task<int> CreateExceptionAsync(ScheduleException exception)
         {
             using var conn = CreateConnection();
+
             var sql = @"
-                INSERT INTO ScheduleExceptions (
-                    ScheduleID, ExceptionName, StartDateTime, EndDateTime, ExceptionType, Status,
-                    ClosedMessagePrompt, ClosedMessageAudioFile, RedirectToNumber, ClearCall, 
-                    IsRecurring, RecurrencePattern, RecurrenceGroupID,
-                    IsActive, CreatedDate, ModifiedDate, CreatedBy
-                )
-                VALUES (
-                    @ScheduleID, @ExceptionName, @StartDateTime, @EndDateTime, @ExceptionType, @Status,
-                    @ClosedMessagePrompt, @ClosedMessageAudioFile, @RedirectToNumber, @ClearCall,
-                    @IsRecurring, @RecurrencePattern, @RecurrenceGroupID,
-                    @IsActive, GETDATE(), GETDATE(), @CreatedBy
-                );
-                SELECT CAST(SCOPE_IDENTITY() as int);";
+               INSERT INTO ScheduleExceptions (
+                   ScheduleID, ExceptionName, StartDateTime, EndDateTime, ExceptionType, ExceptionTypeID, Status,
+                   ClosedMessagePrompt, ClosedMessageAudioFile, RedirectToNumber, ClearCall, 
+                   IsRecurring, RecurrencePattern, RecurrenceGroupID,
+                   IsActive, CreatedDate, ModifiedDate, CreatedBy
+               )
+               VALUES (
+                   @ScheduleID, @ExceptionName, @StartDateTime, @EndDateTime, @ExceptionType, @ExceptionTypeID, @Status,
+                   @ClosedMessagePrompt, @ClosedMessageAudioFile, @RedirectToNumber, @ClearCall,
+                   @IsRecurring, @RecurrencePattern, @RecurrenceGroupID,
+                   @IsActive, GETDATE(), GETDATE(), @CreatedBy
+               );
+               SELECT CAST(SCOPE_IDENTITY() as int);";
+
+            //var sql = @"
+            //    INSERT INTO ScheduleExceptions (
+            //        ScheduleID, ExceptionName, StartDateTime, EndDateTime, ExceptionType, Status,
+            //        ClosedMessagePrompt, ClosedMessageAudioFile, RedirectToNumber, ClearCall, 
+            //        IsRecurring, RecurrencePattern, RecurrenceGroupID,
+            //        IsActive, CreatedDate, ModifiedDate, CreatedBy
+            //    )
+            //    VALUES (
+            //        @ScheduleID, @ExceptionName, @StartDateTime, @EndDateTime, @ExceptionType, @Status,
+            //        @ClosedMessagePrompt, @ClosedMessageAudioFile, @RedirectToNumber, @ClearCall,
+            //        @IsRecurring, @RecurrencePattern, @RecurrenceGroupID,
+            //        @IsActive, GETDATE(), GETDATE(), @CreatedBy
+            //    );
+            //    SELECT CAST(SCOPE_IDENTITY() as int);";
             //    var sql = @"
             //INSERT INTO ScheduleExceptions (
             //    ScheduleID, ExceptionName, StartDateTime, EndDateTime, ExceptionType, Status,
@@ -630,21 +831,38 @@ public async Task<int> UpdateRecurringSeriesAsync(
             using var conn = CreateConnection();
 
             var sql = @"
-        UPDATE ScheduleExceptions
-        SET ExceptionName = @ExceptionName,
-            StartDateTime = @StartDateTime,
-            EndDateTime = @EndDateTime,
-            ExceptionType = @ExceptionType,
-            Status = @Status,
-            ClosedMessagePrompt = @ClosedMessagePrompt,
-            ClosedMessageAudioFile = @ClosedMessageAudioFile,
-            RedirectToNumber = @RedirectToNumber,
-            ClearCall = @ClearCall,
-            IsRecurring = @IsRecurring,
-            RecurrencePattern = @RecurrencePattern,
-            ModifiedDate = GETDATE(),
-            ModifiedBy = @ModifiedBy
-        WHERE ExceptionID = @ExceptionID";
+            UPDATE ScheduleExceptions
+            SET ExceptionName = @ExceptionName,
+                StartDateTime = @StartDateTime,
+                EndDateTime = @EndDateTime,
+                ExceptionType = @ExceptionType,
+                ExceptionTypeID = @ExceptionTypeID,
+                Status = @Status,
+                ClosedMessagePrompt = @ClosedMessagePrompt,
+                ClosedMessageAudioFile = @ClosedMessageAudioFile,
+                RedirectToNumber = @RedirectToNumber,
+                ClearCall = @ClearCall,
+                IsRecurring = @IsRecurring,
+                RecurrencePattern = @RecurrencePattern,
+                ModifiedDate = GETDATE(),
+                ModifiedBy = @ModifiedBy
+            WHERE ExceptionID = @ExceptionID";
+            //    var sql = @"
+            //UPDATE ScheduleExceptions
+            //SET ExceptionName = @ExceptionName,
+            //    StartDateTime = @StartDateTime,
+            //    EndDateTime = @EndDateTime,
+            //    ExceptionType = @ExceptionType,
+            //    Status = @Status,
+            //    ClosedMessagePrompt = @ClosedMessagePrompt,
+            //    ClosedMessageAudioFile = @ClosedMessageAudioFile,
+            //    RedirectToNumber = @RedirectToNumber,
+            //    ClearCall = @ClearCall,
+            //    IsRecurring = @IsRecurring,
+            //    RecurrencePattern = @RecurrencePattern,
+            //    ModifiedDate = GETDATE(),
+            //    ModifiedBy = @ModifiedBy
+            //WHERE ExceptionID = @ExceptionID";
 
             var rows = await conn.ExecuteAsync(sql, exception);
             return rows > 0;

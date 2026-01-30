@@ -1,0 +1,149 @@
+﻿@model SchedulerWeb.Models.ExceptionType
+
+@{
+    ViewData["Title"] = "Redigera Undantagstyp";
+    var tenants = (List<SchedulerWeb.Models.Tenant>)ViewBag.Tenants;
+}
+
+<div class="container-fluid mt-4">
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <h2>
+                <a asp-action="Index" asp-route-tenantId="@Model.TenantID" class="text-decoration-none">
+                    <i class="bi bi-arrow-left"></i>
+                </a>
+                Redigera Undantagstyp
+            </h2>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8 col-lg-6">
+            <div class="card">
+                <div class="card-header bg-warning">
+                    <h5 class="mb-0">Typinformation</h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Edit" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="ExceptionTypeID" />
+                        <input type="hidden" asp-for="CreatedDate" />
+                        <input type="hidden" asp-for="CreatedBy" />
+
+                        <div class="mb-3">
+                            <label asp-for="TenantID" class="form-label">Tenant *</label>
+                            <select asp-for="TenantID" class="form-select" asp-items="@(new SelectList(tenants, "TenantID", "TenantName"))" disabled>
+                            </select>
+                            <input type="hidden" asp-for="TenantID" />
+                            <div class="form-text">
+                                <i class="bi bi-lock"></i> Tenant kan inte ändras efter att typen har skapats
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="TypeName" class="form-label">Typnamn *</label>
+                            <input asp-for="TypeName" class="form-control" maxlength="100" />
+                            <span asp-validation-for="TypeName" class="text-danger"></span>
+                            <div class="form-text">
+                                <i class="bi bi-info-circle"></i> Namnet visas i dropdown när användare skapar undantag
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label">Beskrivning</label>
+                            <textarea asp-for="Description" class="form-control" rows="3" maxlength="500"></textarea>
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="SortOrder" class="form-label">Sorteringsordning</label>
+                            <input asp-for="SortOrder" type="number" class="form-control" min="0" max="999" />
+                            <span asp-validation-for="SortOrder" class="text-danger"></span>
+                            <div class="form-text">
+                                <i class="bi bi-info-circle"></i> Lägre nummer visas först i dropdown (0 = högst upp)
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                <input asp-for="IsActive" class="form-check-input" type="checkbox" />
+                                <label asp-for="IsActive" class="form-check-label">
+                                    <strong>Aktiv</strong>
+                                </label>
+                            </div>
+                            <div class="form-text">
+                                @if (Model.ScheduleExceptions?.Count > 0)
+                                {
+                                    <i class="bi bi-exclamation-triangle text-warning"></i>
+                                    <span>Denna typ används av @Model.ScheduleExceptions.Count undantag. Om du inaktiverar den kommer den att visas som "-Deleted-" i befintliga undantag.</span>
+                                }
+                                else
+                                {
+                                    <span>Inaktiva typer visas inte i dropdown för nya undantag</span>
+                                }
+                            </div>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <div class="alert alert-info">
+                            <small>
+                                <strong>Skapad:</strong> @Model.CreatedDate.ToString("yyyy-MM-dd HH:mm") av @Model.CreatedBy
+                                @if (Model.ModifiedDate != Model.CreatedDate && !string.IsNullOrEmpty(Model.ModifiedBy))
+                                {
+                                    <br />
+                                    <strong>Senast ändrad:</strong>
+ 
+                                    @Model.ModifiedDate.ToString("yyyy-MM-dd HH:mm")
+                                    <text>av</text> @Model.ModifiedBy
+                                                                }
+                            </small>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a asp-action="Index" asp-route-tenantId="@Model.TenantID" class="btn btn-secondary">
+                                <i class="bi bi-x-circle"></i> Avbryt
+                            </a>
+                            <button type="submit" class="btn btn-warning">
+                                <i class="bi bi-check-circle"></i> Spara Ändringar
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Usage Information Card -->
+            @if (Model.ScheduleExceptions?.Count > 0)
+            {
+                <div class="card mt-3 border-warning">
+                    <div class="card-header bg-warning">
+                        <h6 class="mb-0">
+                            <i class="bi bi-info-circle"></i> Användning
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-2">Denna undantagstyp används av <strong>@Model.ScheduleExceptions.Count</strong> undantag:</p>
+                        <ul class="mb-0 small">
+                            @foreach (var exception in Model.ScheduleExceptions.Take(5))
+                            {
+                                <li>@exception.ExceptionName (@exception.StartDateTime.ToString("yyyy-MM-dd"))</li>
+                            }
+                            @if (Model.ScheduleExceptions.Count > 5)
+                            {
+                                <li class="text-muted">...och @(Model.ScheduleExceptions.Count - 5) fler</li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

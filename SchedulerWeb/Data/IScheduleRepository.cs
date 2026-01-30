@@ -18,6 +18,7 @@ namespace SchedulerWeb.Data
              Guid recurrenceGroupId,
              string exceptionName,
              string exceptionType,
+              int? exceptionTypeId,
              string status,
              string? closedMessageAudioFile,
              string? redirectToNumber,
@@ -93,7 +94,20 @@ namespace SchedulerWeb.Data
         Task<bool> CanUserAccessScheduleAsync(string username, int scheduleId);
         Task<bool> CanUserEditScheduleAsync(string username, int scheduleId);
 
- 
+        // Add these methods to your IScheduleRepository.cs interface
+
+        // ExceptionType Management Methods
+        Task<List<ExceptionType>> GetAllExceptionTypesAsync(int tenantId);
+        Task<List<ExceptionType>> GetActiveExceptionTypesAsync(int tenantId);
+        Task<ExceptionType?> GetExceptionTypeByIdAsync(int exceptionTypeId);
+        Task<int> CreateExceptionTypeAsync(ExceptionType exceptionType);
+        Task UpdateExceptionTypeAsync(ExceptionType exceptionType);
+        Task DeleteExceptionTypeAsync(int exceptionTypeId); // Soft delete
+        Task RestoreExceptionTypeAsync(int exceptionTypeId);
+        Task<int> GetExceptionCountByTypeAsync(int exceptionTypeId);
+        Task<List<ExceptionType>> GetExceptionTypesForDropdownAsync(int tenantId, int? currentExceptionTypeId = null);
+
+
     }
 
     public class ScheduleStatusResult

@@ -115,19 +115,24 @@
                                 @foreach (var hour in Model.WeeklyHours.OrderBy(h => h.DayOfWeek == 0 ? 7 : h.DayOfWeek))
                                 {
                                     <tr>
-                                        @* <td rowspan="2"><strong>@hour.DayName</strong></td> *@
+                                        @* ✅ FIXED: Dynamic rowspan based on IsClosed *@
+                                        @* <td rowspan="@(hour.IsClosed ? "1" : "2")"> *@
                                         <td rowspan="2">
                                             <strong>
                                                 @{
                                                     var sv = System.Globalization.CultureInfo.GetCultureInfo("sv-SE");
-                                                    var dn = sv.DateTimeFormat.GetDayName((System.DayOfWeek)hour.DayOfWeek); // 0=Sunday ... 6=Saturday
-                                                    var dayNameSv = char.ToUpper(dn[0], sv) + dn.Substring(1); // Måndag instead of måndag
+                                                    var dn = sv.DateTimeFormat.GetDayName((System.DayOfWeek)hour.DayOfWeek);
+                                                    var dayNameSv = char.ToUpper(dn[0], sv) + dn.Substring(1);
                                                 }
                                                 @dayNameSv
                                             </strong>
                                         </td>
                                         <td>
-                                            @if (hour.Period1_StartTime.HasValue && hour.Period1_EndTime.HasValue)
+                                            @if (hour.IsClosed)
+                                            {
+                                                <span class="text-muted">Stängt</span>
+                                            }
+                                            else if (hour.Period1_StartTime.HasValue && hour.Period1_EndTime.HasValue)
                                             {
                                                 @($"{hour.Period1_StartTime.Value:hh\\:mm} - {hour.Period1_EndTime.Value:hh\\:mm}")
                                             }
@@ -137,7 +142,11 @@
                                             }
                                         </td>
                                         <td>
-                                            @if (hour.Period2_StartTime.HasValue && hour.Period2_EndTime.HasValue)
+                                            @if (hour.IsClosed)
+                                            {
+                                                <span class="text-muted">-</span>
+                                            }
+                                            else if (hour.Period2_StartTime.HasValue && hour.Period2_EndTime.HasValue)
                                             {
                                                 @($"{hour.Period2_StartTime.Value:hh\\:mm} - {hour.Period2_EndTime.Value:hh\\:mm}")
                                             }
@@ -147,7 +156,11 @@
                                             }
                                         </td>
                                         <td>
-                                            @if (hour.Period3_StartTime.HasValue && hour.Period3_EndTime.HasValue)
+                                            @if (hour.IsClosed)
+                                            {
+                                                <span class="text-muted">-</span>
+                                            }
+                                            else if (hour.Period3_StartTime.HasValue && hour.Period3_EndTime.HasValue)
                                             {
                                                 @($"{hour.Period3_StartTime.Value:hh\\:mm} - {hour.Period3_EndTime.Value:hh\\:mm}")
                                             }
@@ -157,7 +170,11 @@
                                             }
                                         </td>
                                         <td>
-                                            @if (hour.Period4_StartTime.HasValue && hour.Period4_EndTime.HasValue)
+                                            @if (hour.IsClosed)
+                                            {
+                                                <span class="text-muted">-</span>
+                                            }
+                                            else if (hour.Period4_StartTime.HasValue && hour.Period4_EndTime.HasValue)
                                             {
                                                 @($"{hour.Period4_StartTime.Value:hh\\:mm} - {hour.Period4_EndTime.Value:hh\\:mm}")
                                             }
@@ -166,86 +183,103 @@
                                                 <span class="text-muted">-</span>
                                             }
                                         </td>
+                                        @* ✅ FIXED: Dynamic rowspan based on IsClosed *@
+                                        @* <td rowspan="@(hour.IsClosed ? "1" : "2")"> *@
                                         <td rowspan="2">
                                             @if (hour.IsClosed)
                                             {
-                                                <span class="badge bg-danger">Stängt</span>
+                                                <span class="badge bg-danger">Helt Stängt</span>
                                             }
                                             else
                                             {
-                                                <span class="badge bg-success">Öppettider</span>
+                                                <span class="badge bg-success">Har Öppettider</span>
                                             }
                                         </td>
                                     </tr>
+
+                                    @* ✅ ALWAYS SHOW: Second row with settings (gap settings only when NOT closed) *@
                                     <tr>
                                         <td colspan="4" class="bg-light">
                                             <small>
-                                                <strong>Inställningar för stängt:</strong>
-                                                @{
-                                                    // Check if ANY gap-specific settings exist
-                                                    var hasGap1 = !string.IsNullOrEmpty(hour.Closed1_MessageAudioFile)
-                                                    || !string.IsNullOrEmpty(hour.Closed1_RedirectToNumber)
-                                                    || hour.Closed1_ClearCall.HasValue;
-                                                    var hasGap2 = !string.IsNullOrEmpty(hour.Closed2_MessageAudioFile)
-                                                    || !string.IsNullOrEmpty(hour.Closed2_RedirectToNumber)
-                                                    || hour.Closed2_ClearCall.HasValue;
-                                                    var hasGap3 = !string.IsNullOrEmpty(hour.Closed3_MessageAudioFile)
-                                                    || !string.IsNullOrEmpty(hour.Closed3_RedirectToNumber)
-                                                    || hour.Closed3_ClearCall.HasValue;
-                                                    var hasAnyGapSettings = hasGap1 || hasGap2 || hasGap3;
-                                                }
+                                                <div class="ms-2">
+                                                    <strong>Inställningar för stängt:</strong>
 
-                                                @* Show gap-specific settings if they exist *@
-                                                @if (hasAnyGapSettings)
-                                                {
                                                     <div class="mt-1">
                                                         <strong class="text-primary">Mellan öppet perioder (om aktuellt):</strong>
-                                                        @if (hasGap1 && hour.Period2_StartTime.HasValue)
+
+                                                        @if (!hour.IsClosed)
                                                         {
-                                                            <div class="ms-2 mt-1">
-                                                                <span class="badge bg-info">Efter P1</span>
-                                                                <span class="text-muted">Meddelande:</span> <code>@(hour.Closed1_MessageAudioFile ?? "-")</code>
-                                                                → <span class="text-muted">Vidareb:</span> <code>@(hour.Closed1_RedirectToNumber ?? "-")</code>
-                                                                @if (hour.Closed1_ClearCall.HasValue)
+                                                            @* Show gap-specific settings only when day has opening hours *@
+                                                            var hasGap1 = !string.IsNullOrEmpty(hour.Closed1_MessageAudioFile)
+                                                            || !string.IsNullOrEmpty(hour.Closed1_RedirectToNumber)
+                                                            || hour.Closed1_ClearCall.HasValue;
+                                                            var hasGap2 = !string.IsNullOrEmpty(hour.Closed2_MessageAudioFile)
+                                                            || !string.IsNullOrEmpty(hour.Closed2_RedirectToNumber)
+                                                            || hour.Closed2_ClearCall.HasValue;
+                                                            var hasGap3 = !string.IsNullOrEmpty(hour.Closed3_MessageAudioFile)
+                                                            || !string.IsNullOrEmpty(hour.Closed3_RedirectToNumber)
+                                                            || hour.Closed3_ClearCall.HasValue;
+                                                            var hasAnyGapSettings = hasGap1 || hasGap2 || hasGap3;
+
+                                                            @if (hasAnyGapSettings)
+                                                            {
+                                                                @if (hasGap1 && hour.Period2_StartTime.HasValue)
                                                                 {
-                                                                    <span>, ClearCall: <strong class="@(hour.Closed1_ClearCall.Value ? "text-danger" : "text-success")">@(hour.Closed1_ClearCall.Value ? "Ja" : "Nej")</strong></span>
+                                                                    <div class="ms-2 mt-1">
+                                                                        <span class="badge bg-info">Efter P1</span>
+                                                                        <span class="text-muted">Meddelande:</span> <code>@(hour.Closed1_MessageAudioFile ?? "-")</code>
+                                                                        → <span class="text-muted">Vidareb:</span> <code>@(hour.Closed1_RedirectToNumber ?? "-")</code>
+                                                                        @if (hour.Closed1_ClearCall.HasValue)
+                                                                        {
+                                                                            <span>, Avsluta Samtal: <strong class="@(hour.Closed1_ClearCall.Value ? "text-danger" : "text-success")">@(hour.Closed1_ClearCall.Value ? "Ja" : "Nej")</strong></span>
+                                                                        }
+                                                                    </div>
                                                                 }
-                                                            </div>
+                                                                @if (hasGap2 && hour.Period3_StartTime.HasValue)
+                                                                {
+                                                                    <div class="ms-2 mt-1">
+                                                                        <span class="badge bg-info">Efter P2</span>
+                                                                        <span class="text-muted">Meddelande:</span> <code>@(hour.Closed2_MessageAudioFile ?? "-")</code>
+                                                                        → <span class="text-muted">Vidareb:</span> <code>@(hour.Closed2_RedirectToNumber ?? "-")</code>
+                                                                        @if (hour.Closed2_ClearCall.HasValue)
+                                                                        {
+                                                                            <span>, Avsluta Samtal: <strong class="@(hour.Closed2_ClearCall.Value ? "text-danger" : "text-success")">@(hour.Closed2_ClearCall.Value ? "Ja" : "Nej")</strong></span>
+                                                                        }
+                                                                    </div>
+                                                                }
+                                                                @if (hasGap3 && hour.Period4_StartTime.HasValue)
+                                                                {
+                                                                    <div class="ms-2 mt-1">
+                                                                        <span class="badge bg-info">Efter P3</span>
+                                                                        <span class="text-muted">Meddelande:</span> <code>@(hour.Closed3_MessageAudioFile ?? "-")</code>
+                                                                        → <span class="text-muted">Vidareb:</span> <code>@(hour.Closed3_RedirectToNumber ?? "-")</code>
+                                                                        @if (hour.Closed3_ClearCall.HasValue)
+                                                                        {
+                                                                            <span>, Avsluta Samtal: <strong class="@(hour.Closed3_ClearCall.Value ? "text-danger" : "text-success")">@(hour.Closed3_ClearCall.Value ? "Ja" : "Nej")</strong></span>
+                                                                        }
+                                                                    </div>
+                                                                }
+                                                            }
+                                                            else
+                                                            {
+                                                                <div class="text-muted ms-2">Inga specialinställningar</div>
+                                                            }
                                                         }
-                                                        @if (hasGap2 && hour.Period3_StartTime.HasValue)
+                                                        else
                                                         {
-                                                            <div class="ms-2 mt-1">
-                                                                <span class="badge bg-info">Efter P2</span>
-                                                                <span class="text-muted">Meddelande:</span> <code>@(hour.Closed2_MessageAudioFile ?? "-")</code>
-                                                                → <span class="text-muted">Vidareb:</span> <code>@(hour.Closed2_RedirectToNumber ?? "-")</code>
-                                                                @if (hour.Closed2_ClearCall.HasValue)
-                                                                {
-                                                                    <span>, ClearCall: <strong class="@(hour.Closed2_ClearCall.Value ? "text-danger" : "text-success")">@(hour.Closed2_ClearCall.Value ? "Ja" : "Nej")</strong></span>
-                                                                }
-                                                            </div>
-                                                        }
-                                                        @if (hasGap3 && hour.Period4_StartTime.HasValue)
-                                                        {
-                                                            <div class="ms-2 mt-1">
-                                                                <span class="badge bg-info">Efter P3</span>
-                                                                <span class="text-muted">Meddelande:</span> <code>@(hour.Closed3_MessageAudioFile ?? "-")</code>
-                                                                → <span class="text-muted">Vidareb:</span> <code>@(hour.Closed3_RedirectToNumber ?? "-")</code>
-                                                                @if (hour.Closed3_ClearCall.HasValue)
-                                                                {
-                                                                    <span>, ClearCall: <strong class="@(hour.Closed3_ClearCall.Value ? "text-danger" : "text-success")">@(hour.Closed3_ClearCall.Value ? "Ja" : "Nej")</strong></span>
-                                                                }
-                                                            </div>
+                                                            <span class="text-muted ms-2">Ej tillämpligt (hela dagen stängt)</span>
                                                         }
                                                     </div>
-                                                }
 
-                                                @* Always show default/standard settings *@
-                                                <div class="mt-2">
-                                                    <strong class="text-secondary">Standard</strong> <span class="text-muted">(Före första/efter sista period, eller hela dagen stängt):</span>
-                                                    <div class="ms-2">
-                                                        <span class="text-muted">Meddelande:</span> <code>@(hour.ClosedMessageAudioFile ?? "1139")</code>
-                                                        → <span class="text-muted">Vidareb:</span> <code>@(hour.RedirectToNumber ?? "-")</code>
-                                                        , ClearCall: <strong class="@(hour.ClearCall ? "text-danger" : "text-success")">@(hour.ClearCall ? "Ja" : "Nej")</strong>
+                                                    @* ✅ ALWAYS SHOW: Standard settings (for both open and closed days) *@
+                                                    <div class="mt-2">
+                                                        <strong class="text-secondary">Standard</strong>
+                                                        <span class="text-muted">@(hour.IsClosed ? "(Hela dagen stängt)" : "(Före första/efter sista period)")</span>
+                                                        <div class="ms-2">
+                                                            <span class="text-muted">Meddelande:</span> <code>@(hour.ClosedMessageAudioFile ?? "1139")</code>
+                                                            → <span class="text-muted">Vidareb:</span> <code>@(hour.RedirectToNumber ?? "-")</code>
+                                                            , Avsluta Samtal: <strong class="@(hour.ClearCall ? "text-danger" : "text-success")">@(hour.ClearCall ? "Ja" : "Nej")</strong>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </small>

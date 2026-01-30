@@ -19,6 +19,8 @@ namespace SchedulerWeb.Data
         public DbSet<AppUser> AppUsers { get; set; }
         public DbSet<UserTenantAccess> UserTenantAccess { get; set; }
 
+        public DbSet<ExceptionType> ExceptionTypes { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -89,6 +91,38 @@ namespace SchedulerWeb.Data
                 .HasOne<AppUser>()
                 .WithMany(u => u.TenantAccess)
                 .HasForeignKey(a => a.UserID);
+
+            // ExceptionType configuration
+            modelBuilder.Entity<ExceptionType>(entity =>
+            {
+                entity.HasKey(e => e.ExceptionTypeID);
+
+                entity.Property(e => e.TypeName)
+                    .IsRequired()
+                    .HasMaxLength(100);
+
+                entity.Property(e => e.Description)
+                    .HasMaxLength(500);
+
+                entity.Property(e => e.CreatedBy)
+                    .HasMaxLength(100);
+
+                entity.Property(e => e.ModifiedBy)
+                    .HasMaxLength(100);
+
+                entity.HasOne(e => e.Tenant)
+                    .WithMany()
+                    .HasForeignKey(e => e.TenantID)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasIndex(e => new { e.TenantID, e.TypeName })
+                    .IsUnique()
+                    .HasDatabaseName("UQ_ExceptionTypes_TenantType");
+
+                entity.HasIndex(e => e.TenantID)
+                    .HasDatabaseName("IX_ExceptionTypes_TenantID");
+            });
         }
+
     }
 }

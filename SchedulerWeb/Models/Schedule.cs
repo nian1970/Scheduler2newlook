@@ -19,6 +19,14 @@
         public List<ScheduleException> Exceptions { get; set; } = new();
         // Computed property for display
         public string TenantName => Tenant?.TenantName ?? "Unknown";
+
+        // Add this property to your ScheduleException class:
+
+        public int? ExceptionTypeID { get; set; }  // Nullable for backward compatibility
+
+        // Add navigation property:
+        public ExceptionType? ExceptionType { get; set; }
+        
     }
 
     public class Tenant
@@ -82,6 +90,7 @@
         public DateTime StartDateTime { get; set; }
         public DateTime EndDateTime { get; set; }
         public string ExceptionType { get; set; } = "Custom";
+        public int? ExceptionTypeID { get; set; }
         public string Status { get; set; } = "Closed";
         public string? ClosedMessagePrompt { get; set; }
         public string? ClosedMessageAudioFile { get; set; }

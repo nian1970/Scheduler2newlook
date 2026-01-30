@@ -1,0 +1,105 @@
+﻿@model SchedulerWeb.Models.ExceptionType
+
+@{
+    ViewData["Title"] = "Skapa Undantagstyp";
+    var tenants = (List<SchedulerWeb.Models.Tenant>)ViewBag.Tenants;
+    var selectedTenantId = (int?)ViewBag.SelectedTenantId;
+}
+
+<div class="container-fluid mt-4">
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <h2>
+                <a asp-action="Index" asp-route-tenantId="@Model.TenantID" class="text-decoration-none">
+                    <i class="bi bi-arrow-left"></i>
+                </a>
+                Skapa Ny Undantagstyp
+            </h2>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8 col-lg-6">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">Typinformation</h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Create" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label asp-for="TenantID" class="form-label">Tenant *</label>
+                            <select asp-for="TenantID" class="form-select" asp-items="@(new SelectList(tenants, "TenantID", "TenantName", selectedTenantId))">
+                                <option value="">-- Välj tenant --</option>
+                            </select>
+                            <span asp-validation-for="TenantID" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="TypeName" class="form-label">Typnamn *</label>
+                            <input asp-for="TypeName" class="form-control" placeholder="t.ex. Helgdag, Stängning, Möte" maxlength="100" />
+                            <span asp-validation-for="TypeName" class="text-danger"></span>
+                            <div class="form-text">
+                                <i class="bi bi-info-circle"></i> Namnet visas i dropdown när användare skapar undantag
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label">Beskrivning</label>
+                            <textarea asp-for="Description" class="form-control" rows="3" maxlength="500"
+                                      placeholder="Valfri beskrivning av undantagstypen..."></textarea>
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                            <div class="form-text">
+                                Beskrivningen är endast för administratörer och visas inte för slutanvändare
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="SortOrder" class="form-label">Sorteringsordning</label>
+                            <input asp-for="SortOrder" type="number" class="form-control" value="0" min="0" max="999" />
+                            <span asp-validation-for="SortOrder" class="text-danger"></span>
+                            <div class="form-text">
+                                <i class="bi bi-info-circle"></i> Lägre nummer visas först i dropdown (0 = högst upp)
+                            </div>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <div class="d-flex justify-content-between">
+                            <a asp-action="Index" asp-route-tenantId="@Model.TenantID" class="btn btn-secondary">
+                                <i class="bi bi-x-circle"></i> Avbryt
+                            </a>
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-check-circle"></i> Skapa Typ
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Help Card -->
+            <div class="card mt-3">
+                <div class="card-body">
+                    <h6 class="card-title">
+                        <i class="bi bi-lightbulb text-warning"></i> Tips
+                    </h6>
+                    <ul class="mb-0 small">
+                        <li>Skapa typer som passar er verksamhet, t.ex. "Sommarstängt", "Personalutbildning", "Systemunderhåll"</li>
+                        <li>Typnamnet bör vara kort och beskrivande</li>
+                        <li>Varje tenant har sina egna typer - andra tenants ser inte dessa</li>
+                        <li>Du kan alltid ändra eller ta bort typer senare</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
