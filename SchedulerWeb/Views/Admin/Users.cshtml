@@ -6,7 +6,7 @@
 <div class="container mt-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h3 class="mb-0">Users</h3>
-        <a class="btn btn-primary" asp-action="CreateUser">Create user</a>
+        <a class="btn btn-primary" asp-action="CreateUser">Skapa användare</a>
     </div>
 
     @if (TempData["Success"] != null)
@@ -22,12 +22,12 @@
         <table class="table table-sm table-hover align-middle">
             <thead>
                 <tr>
-                    <th>User</th>
-                    <th>Display</th>
+                    <th>Login ID</th>
+                    <th>Namn</th>
                     <th>Status</th>
                     <th>Tenants</th>
                     <th>Default tenant</th>
-                    <th>Last login</th>
+                    <th>Senaste login</th>
                     <th></th>
                 </tr>
             </thead>
@@ -46,12 +46,12 @@
                         <td>
                             @if (u.IsActive)
                             {
-                                <span class="badge bg-success">Active</span>
+                                <span class="badge bg-success">Aktivt</span>
                             }
                             else
                             {
 
-                                <span class="badge bg-secondary">Inactive</span>
+                                <span class="badge bg-secondary">Inaktivt</span>
                             }
                         </td>
                         <td>@u.TenantCount</td>
@@ -60,7 +60,7 @@
                         <td class="text-end">
                             <a class="btn btn-sm btn-outline-primary"
                                asp-action="EditUser" asp-route-id="@u.UserID">
-                                Edit
+                                Ändra
                             </a>
                         </td>
                     </tr>

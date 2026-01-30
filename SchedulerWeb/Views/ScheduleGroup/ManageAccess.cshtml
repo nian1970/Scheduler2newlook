@@ -1,7 +1,7 @@
 ﻿@model SchedulerWeb.Models.ViewModels.ScheduleGroupAccessViewModel
 
 @{
-    ViewData["Title"] = "Manage Access - " + Model.Group.GroupName;
+    ViewData["Title"] = "Hantera behörighet - " + Model.Group.GroupName;
 }
 
 <div class="container-fluid mt-4">
@@ -26,9 +26,10 @@
         <i class="bi bi-info-circle"></i>
         <strong>Access Levels:</strong>
         <ul class="mb-0">
-            <li><strong>Read:</strong> User can view schedules in this group</li>
-            <li><strong>Edit:</strong> User can view and modify schedules in this group</li>
-            <li><strong>Admin:</strong> Full control including managing group membership</li>
+            <li><strong>Läsa:</strong> Användaren kan se scheman i den här gruppen</li>
+            <li><strong>Redigera:</strong> Användaren kan se och ändra scheman i den här gruppen</li>
+            <li><strong>Admin:</strong> Full behörighet inklusive att hantera gruppmedlemskap</li>
+
         </ul>
     </div>
 
@@ -45,7 +46,7 @@
                 <div class="card-body">
                     @if (Model.UserAccess.Count == 0)
                     {
-                        <p class="text-muted">No users have been granted access to this group yet.</p>
+                        <p class="text-muted">Inga användare har ännu fått åtkomst till den här gruppen.</p>
                     }
                     else
                     {
@@ -53,11 +54,11 @@
                             <table class="table table-hover align-middle">
                                 <thead>
                                     <tr>
-                                        <th>User</th>
-                                        <th>Access Level</th>
-                                        <th>Granted Date</th>
-                                        <th>Granted By</th>
-                                        <th class="text-end">Actions</th>
+                                        <th>Användare</th>
+                                        <th>Åtkomstnivå</th>
+                                       @*  <th>Tilldelad datum</th>
+                                        <th>Tilldelad av</th>
+                                        <th class="text-end">Actions</th> *@
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -82,40 +83,14 @@
                                                     <select name="accessLevel" class="form-select form-select-sm"
                                                             style="width: auto; display: inline-block;"
                                                             onchange="this.form.submit()">
-                                                        <option value="Read" selected="@(access.AccessLevel == "Read")">Read</option>
-                                                        <option value="Edit" selected="@(access.AccessLevel == "Edit")">Edit</option>
+                                                        <option value="Read" selected="@(access.AccessLevel == "Read")">Läsa</option>
+                                                        <option value="Edit" selected="@(access.AccessLevel == "Edit")">Redigera</option>
                                                         <option value="Admin" selected="@(access.AccessLevel == "Admin")">Admin</option>
-                                                    </select>
-                                                </form>
 
-                                                @if (access.AccessLevel == "Read")
-                                                {
-                                                    <span class="badge bg-info ms-2">
-                                                        <i class="bi bi-eye"></i> Read Only
-                                                    </span>
-                                                }
-                                                else if (access.AccessLevel == "Edit")
-                                                {
-                                                    <span class="badge bg-success ms-2">
-                                                        <i class="bi bi-pencil"></i> Can Edit
-                                                    </span>
-                                                }
-                                                else if (access.AccessLevel == "Admin")
-                                                {
-                                                    <span class="badge bg-warning text-dark ms-2">
-                                                        <i class="bi bi-shield-lock"></i> Admin
-                                                    </span>
-                                                }
-                                            </td>
-                                            <td>@access.GrantedDate.ToString("yyyy-MM-dd HH:mm")</td>
-                                            <td>@(access.GrantedBy ?? "-")</td>
-                                            <td class="text-end">
-                                                <form asp-action="RevokeAccess" method="post" class="d-inline">
-                                                    @Html.AntiForgeryToken()
                                                     <input type="hidden" name="groupId" value="@Model.Group.GroupID" />
                                                     <input type="hidden" name="username" value="@access.Username" />
                                                     <button type="submit" class="btn btn-sm btn-danger"
-                                                            onclick="return confirm('Revoke access for @access.Username?');">
+                                                                onclick="return confirm('Ta bort åtkomst för @access.Username?');">
                                                         <i class="bi bi-x-circle"></i> Revoke
                                                     </button>
                                                 </form>
@@ -129,8 +104,89 @@
                 </div>
             </div>
         </div>
-
         <!-- Grant New Access -->
+        <div class="col-md-4 mb-3">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-person-plus"></i> Ge åtkomst
+                    </h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.AvailableUsers.Count == 0)
+                    {
+                        <p class="text-muted">Alla användare har redan fått åtkomst till den här gruppen.</p>
+                    }
+                    else
+                    {
+                        <form asp-action="GrantAccess" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="groupId" value="@Model.Group.GroupID" />
+
+                            <div class="mb-3">
+                                <label class="form-label">Välj användare <span class="text-danger">*</span></label>
+                                <select name="username" class="form-select" required>
+                                    <option value="">-- Välj användare --</option>
+                                    @foreach (var user in Model.AvailableUsers.OrderBy(u => u.DisplayName ?? u.Username))
+                                    {
+                                        <option value="@user.Username">
+                                            @(user.DisplayName ?? user.Username)
+                                            @if (!string.IsNullOrEmpty(user.DisplayName))
+                                            {
+                                                @:(@user.Username)
+                                            }
+                                        </option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Åtkomstnivå <span class="text-danger">*</span></label>
+                                <select name="accessLevel" class="form-select" required>
+                                    <option value="Read">Läsa</option>
+                                    <option value="Edit" selected>Redigera</option>
+                                    <option value="Admin">Admin</option>
+                                </select>
+                                <small class="form-text text-muted">
+                                    De flesta användare bör ha åtkomstnivån "Redigera"
+                                </small>
+                            </div>
+
+                            <button type="submit" class="btn btn-success w-100">
+                                <i class="bi bi-plus-circle"></i> Ge åtkomst
+                            </button>
+                        </form>
+                    }
+                </div>
+            </div>
+
+            <!-- Group Info -->
+            <div class="card mt-3 bg-light">
+                <div class="card-body">
+                    <h6 class="card-title">Snabbstatistik</h6>
+                    <p class="mb-2">
+                        <i class="bi bi-people"></i>
+                        <strong>@Model.UserAccess.Count</strong> användare med åtkomst
+                    </p>
+                    <p class="mb-2">
+                        <i class="bi bi-calendar-check"></i>
+                        <strong>@Model.Group.ScheduleCount</strong> schema(n) i gruppen
+                    </p>
+                    <hr />
+                    <div class="d-grid gap-2">
+                        <a asp-action="Details" asp-route-id="@Model.Group.GroupID"
+                           class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-folder"></i> Visa grupp
+                        </a>
+                        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">
+                            <i class="bi bi-list"></i> Alla grupper
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @* <!-- Grant New Access -->
         <div class="col-md-4 mb-3">
             <div class="card">
                 <div class="card-header bg-success text-white">
@@ -210,7 +266,7 @@
                     </div>
                 </div>
             </div>
-        </div>
+        </div> *@
     </div>
 </div>
 

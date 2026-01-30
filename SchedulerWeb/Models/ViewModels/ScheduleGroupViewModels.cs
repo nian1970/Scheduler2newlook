@@ -16,7 +16,7 @@ namespace SchedulerWeb.Models.ViewModels
         public string? DisplayName { get; set; }
         public int GroupID { get; set; }
         public string GroupName { get; set; } = string.Empty;
-        public string AccessLevel { get; set; } = "Read";
+        public string AccessLevel { get; set; } = "Läsa";
         public DateTime GrantedDate { get; set; }
         public string? GrantedBy { get; set; }
     }
@@ -25,7 +25,7 @@ namespace SchedulerWeb.Models.ViewModels
     {
         public int GroupID { get; set; }
         public string Username { get; set; } = string.Empty;
-        public string AccessLevel { get; set; } = "Edit";
+        public string AccessLevel { get; set; } = "Ändra";
         public List<SelectListItem> AvailableUsers { get; set; } = new();
     }
 }

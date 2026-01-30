@@ -46,7 +46,7 @@ namespace SchedulerWeb.Controllers
             tenantItems.Insert(0, new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem
             {
                 Value = "0",
-                Text = "-- Select Tenant --"
+                Text = "-- Välj Tenant --"
             });
 
             var vm = new LoginViewModel
@@ -80,7 +80,7 @@ namespace SchedulerWeb.Controllers
             tenantItems.Insert(0, new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem
             {
                 Value = "0",
-                Text = "-- Select Tenant --"
+                Text = "-- Välj Tenant --"
             });
 
             vm.Tenants = tenantItems;
