@@ -1,0 +1,211 @@
+﻿/* =========================================================
+   Simple theme: Blue header + Blue/Grey/Red buttons
+   ========================================================= */
+
+/* 1) HEADER / NAVBAR COLOR */
+.navbar,
+.navbar.bg-primary,
+.navbar.navbar-dark,
+header .navbar {
+    background-color: #1FA9F5 !important; /* header blue */
+}
+
+    /* Make header text/links readable */
+    .navbar .navbar-brand,
+    .navbar .nav-link,
+    .navbar .navbar-text {
+        color: #ffffff !important;
+    }
+
+        /* Optional: hover state */
+        .navbar .nav-link:hover {
+            color: #eaf6ff !important;
+        }
+
+    /* Optional: dropdown menu inside navbar */
+    .navbar .dropdown-menu {
+        border-color: #cfe8f7;
+    }
+
+/* 2) BUTTONS: map to only Blue / Grey / Red */
+
+/* Blue = primary actions */
+.btn-primary,
+.btn-success,
+.btn-info {
+    background-color: #0977C8 !important;
+    border-color: #0977C8 !important;
+    color: #ffffff !important;
+}
+
+    .btn-primary:hover,
+    .btn-success:hover,
+    .btn-info:hover {
+        background-color: #0764a7 !important;
+        border-color: #0764a7 !important;
+    }
+
+/* Grey = secondary actions */
+.btn-secondary,
+.btn-warning,
+.btn-light {
+    background-color: #6c757d !important;
+    border-color: #6c757d !important;
+    color: #ffffff !important;
+}
+
+    .btn-secondary:hover,
+    .btn-warning:hover,
+    .btn-light:hover {
+        background-color: #5c636a !important;
+        border-color: #5c636a !important;
+    }
+
+/* Red = destructive actions */
+.btn-danger {
+    background-color: #DD4A59 !important;
+    border-color: #DD4A59 !important;
+    color: #ffffff !important;
+}
+
+    .btn-danger:hover {
+        background-color: #c93d4b !important;
+        border-color: #c93d4b !important;
+    }
+
+/* IMPORTANT: don't globally recolor links that are buttons */
+a.btn {
+    color: #ffffff !important;
+}
+/* ===========================
+   Fix outline buttons (readable by default)
+   =========================== */
+
+/* Blue outline buttons */
+.btn-outline-primary,
+.btn-outline-success,
+.btn-outline-info {
+    color: #0977C8 !important;
+    border-color: #0977C8 !important;
+    background-color: transparent !important;
+}
+
+    .btn-outline-primary:hover,
+    .btn-outline-success:hover,
+    .btn-outline-info:hover {
+        color: #ffffff !important;
+        background-color: #0977C8 !important;
+        border-color: #0977C8 !important;
+    }
+
+/* Grey outline buttons */
+.btn-outline-secondary,
+.btn-outline-warning,
+.btn-outline-light {
+    color: #6c757d !important;
+    border-color: #6c757d !important;
+    background-color: transparent !important;
+}
+
+    .btn-outline-secondary:hover,
+    .btn-outline-warning:hover,
+    .btn-outline-light:hover {
+        color: #ffffff !important;
+        background-color: #6c757d !important;
+        border-color: #6c757d !important;
+    }
+
+/* Red outline buttons */
+.btn-outline-danger {
+    color: #DD4A59 !important;
+    border-color: #DD4A59 !important;
+    background-color: transparent !important;
+}
+
+    .btn-outline-danger:hover {
+        color: #ffffff !important;
+        background-color: #DD4A59 !important;
+        border-color: #DD4A59 !important;
+    }
+
+/* FORCE: treat outline-warning as "secondary/grey" */
+a.btn.btn-outline-warning,
+button.btn.btn-outline-warning,
+input.btn.btn-outline-warning {
+    color: #ffffff !important;
+    background-color: #6c757d !important;
+    border-color: #6c757d !important;
+}
+
+    a.btn.btn-outline-warning:hover,
+    button.btn.btn-outline-warning:hover,
+    input.btn.btn-outline-warning:hover {
+        color: #ffffff !important;
+        background-color: #5c636a !important;
+        border-color: #5c636a !important;
+    }
+/* =========================================================
+   FORCE outline buttons to match theme (readable by default)
+   ========================================================= */
+
+/* Outline PRIMARY -> solid blue */
+a.btn.btn-outline-primary,
+button.btn.btn-outline-primary,
+input.btn.btn-outline-primary {
+    color: #ffffff !important;
+    background-color: #0977C8 !important;
+    border-color: #0977C8 !important;
+}
+
+    a.btn.btn-outline-primary:hover,
+    button.btn.btn-outline-primary:hover,
+    input.btn.btn-outline-primary:hover {
+        color: #ffffff !important;
+        background-color: #0764a7 !important;
+        border-color: #0764a7 !important;
+    }
+
+/* Outline SECONDARY -> solid grey */
+a.btn.btn-outline-secondary,
+button.btn.btn-outline-secondary,
+input.btn.btn-outline-secondary {
+    color: #ffffff !important;
+    background-color: #6c757d !important;
+    border-color: #6c757d !important;
+}
+
+    a.btn.btn-outline-secondary:hover,
+    button.btn.btn-outline-secondary:hover,
+    input.btn.btn-outline-secondary:hover {
+        color: #ffffff !important;
+        background-color: #5c636a !important;
+        border-color: #5c636a !important;
+    }
+
+/* Outline WARNING -> treat as solid grey (per your request) */
+a.btn.btn-outline-warning,
+button.btn.btn-outline-warning,
+input.btn.btn-outline-warning {
+    color: #ffffff !important;
+    background-color: #6c757d !important;
+    border-color: #6c757d !important;
+}
+
+    a.btn.btn-outline-warning:hover,
+    button.btn.btn-outline-warning:hover,
+    input.btn.btn-outline-warning:hover {
+        color: #ffffff !important;
+        background-color: #5c636a !important;
+        border-color: #5c636a !important;
+    }
+/* Site-wide scale down */
+html {
+    font-size: 12px !important;
+}
+
+@media (min-width: 768px) {
+    html {
+        font-size: 13px !important;
+    }
+}
+

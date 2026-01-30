@@ -1,0 +1,91 @@
+﻿/* Portal theme – scoped to this page only */
+.schedule-details {
+    --p-primary: #1FA9F5;
+    --p-primary-dark: #0977C8;
+    --p-bg: #EFF5F9;
+    --p-border: #BDCBD5;
+    --p-danger: #DD4A59;
+    --p-text: #0F172A;
+    --p-muted: #64748B;
+}
+
+.schedule-details {
+    background: var(--p-bg);
+    color: var(--p-text);
+}
+
+    .schedule-details .card {
+        border-color: var(--p-border);
+    }
+
+    /* Don’t override button-link text by mistake */
+    .schedule-details a:not(.btn) {
+        color: var(--p-primary-dark);
+    }
+
+        .schedule-details a:not(.btn):hover {
+            color: #075ea0;
+        }
+
+    /* Softer headers (tinted instead of solid blocks) */
+    .schedule-details .card-header.bg-primary {
+        background: #E6F5FF !important;
+        color: var(--p-primary-dark) !important;
+        border-bottom: 1px solid var(--p-border);
+    }
+
+    .schedule-details .card-header.bg-info {
+        background: #EAF7FF !important;
+        color: var(--p-primary-dark) !important;
+        border-bottom: 1px solid var(--p-border);
+    }
+
+    .schedule-details .card-header.bg-secondary {
+        background: #F1F5F9 !important;
+        color: var(--p-text) !important;
+        border-bottom: 1px solid var(--p-border);
+    }
+
+    .schedule-details .card-header.bg-warning {
+        background: #F1F5F9 !important;
+        color: var(--p-text) !important;
+        border-bottom: 1px solid var(--p-border);
+    }
+
+    /* Buttons: use blue as “primary”, keep delete red, make edit calmer */
+    .schedule-details .btn-success,
+    .schedule-details .btn-info {
+        background: var(--p-primary-dark) !important;
+        border-color: var(--p-primary-dark) !important;
+        color: #fff !important;
+    }
+
+    .schedule-details .btn-warning {
+        background: transparent !important;
+        border: 1px solid var(--p-border) !important;
+        color: var(--p-text) !important;
+    }
+
+    .schedule-details .btn-danger {
+        background: var(--p-danger) !important;
+        border-color: var(--p-danger) !important;
+        color: #fff !important;
+    }
+
+    /* Badges: less “traffic light”, more portal-like */
+    .schedule-details .badge.bg-success {
+        background: #1B7F5C !important;
+    }
+
+    .schedule-details .badge.bg-danger {
+        background: var(--p-danger) !important;
+    }
+
+    .schedule-details .badge.bg-info {
+        background: #39B5F6 !important;
+    }
+
+    /* Table header a bit cleaner */
+    .schedule-details .table thead th {
+        background: #F1F5F9;
+    }
