@@ -1,13 +1,13 @@
 ﻿@model SchedulerWeb.Models.ScheduleGroup
 
 @{
-    ViewData["Title"] = "Edit Group";
+    ViewData["Title"] = "Redigera grupp";
 }
 
 <div class="container mt-4" style="max-width: 720px;">
     <div class="card shadow-sm">
         <div class="card-header bg-warning">
-            <h4 class="mb-0">Edit Schedule Group</h4>
+            <h4 class="mb-0">Redigera schemagrupp</h4>
         </div>
         <div class="card-body">
             <form asp-action="Edit" method="post">
@@ -17,28 +17,28 @@
                 <input type="hidden" asp-for="CreatedBy" />
 
                 <div class="mb-3">
-                    <label asp-for="GroupName" class="form-label">Group Name <span class="text-danger">*</span></label>
+                    <label asp-for="GroupName" class="form-label">Gruppnamn <span class="text-danger">*</span></label>
                     <input asp-for="GroupName" class="form-control" required />
                     <span asp-validation-for="GroupName" class="text-danger"></span>
                 </div>
 
                 <div class="mb-3">
-                    <label asp-for="Description" class="form-label">Description</label>
+                    <label asp-for="Description" class="form-label">Beskrivning</label>
                     <textarea asp-for="Description" class="form-control" rows="3"></textarea>
                     <span asp-validation-for="Description" class="text-danger"></span>
                 </div>
 
-@*                 <div class="mb-3 form-check">
+                @*                 <div class="mb-3 form-check">
                     <input asp-for="IsActive" class="form-check-input" />
                     <label asp-for="IsActive" class="form-check-label">Aktiv - Varning "kryssa ur" tar bort gruppen</label>
                 </div> *@
 
                 <div class="d-flex justify-content-between mt-4">
                     <a asp-action="Details" asp-route-id="@Model.GroupID" class="btn btn-secondary">
-                        <i class="bi bi-x-circle"></i> Cancel
+                        <i class="bi bi-x-circle"></i> Avbryt
                     </a>
                     <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-save"></i> Save Changes
+                        <i class="bi bi-save"></i> Spara ändringar
                     </button>
                 </div>
             </form>

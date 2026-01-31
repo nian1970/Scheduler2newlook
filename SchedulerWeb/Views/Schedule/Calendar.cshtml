@@ -137,7 +137,36 @@
                     <div id="recurringPanel" style="display:none;">
                         <div class="card bg-light mb-3">
                             <div class="card-body">
-                                <h6 class="card-title">Recurrence Settings</h6>
+                                <h6 class="card-title">Inställningar för återkommande händelser</h6>
+
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="recurrencePattern" class="form-label">Upprepningsmönster *</label>
+                                        <select class="form-select" id="recurrencePattern">
+                                            <option value="">-- Välj mönster --</option>
+                                            <option value="Daily">Dagligen</option>
+                                            <option value="Weekly">Veckovis</option>
+                                            <option value="Monthly">Månadsvis (samma dag i månaden)</option>
+                                            <option value="MonthlyDayOfWeek">Månadsvis (t.ex. 1:a måndagen)</option>
+                                            <option value="Annually">Årligen (samma datum varje år)</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="recurrenceEndDate" class="form-label">Upprepa till</label>
+                                        <input type="date" class="form-control" id="recurrenceEndDate">
+                                        <small class="form-text text-muted">
+                                            Lämna tomt för inget slutdatum
+                                        </small>
+                                    </div>
+                                </div>
+
+                                <div class="alert alert-info small mb-0">
+                                    <strong>Obs!</strong> Upprepningen skapar flera undantag baserat på valt startdatum/-tid och valt mönster.
+                                </div>
+                            </div>
+
+                           @*  <div class="card-body">
+                                <h6 class="card-title">Inställningar för återkommande händelser</h6>
 
                                 <div class="row">
                                     <div class="col-md-6 mb-3">
@@ -163,15 +192,15 @@
                                 <div class="alert alert-info small mb-0">
                                     <strong>Note:</strong> The recurrence will generate multiple exceptions based on the start date/time and pattern selected.
                                 </div>
-                            </div>
+                            </div> *@
                         </div>
                     </div>
                 </form>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-danger" id="deleteBtn" style="display:none;">Delete</button>
+                <button type="button" class="btn btn-danger" id="deleteBtn" style="display:none;">Ta bort</button>
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Avbryt</button>
-                <button type="button" class="btn btn-primary" id="saveBtn">Save</button>
+                <button type="button" class="btn btn-primary" id="saveBtn">Spara</button>
             </div>
         </div>
     </div>
@@ -357,15 +386,16 @@
                 var mustDisable = false;
                 var reason = null;
 
-                if (redirectNumber) {
-                    mustDisable = true;
-                    reason = "Disabled because Redirect To Number is set.";
-                }
+          if (redirectNumber) {
+            mustDisable = true;
+            reason = "Inaktiverad: vidarekoppling till nummer är angiven.";
+        }
 
-                if (status === "Open") {
-                    mustDisable = true;
-                    reason = "Disabled because Status is Open.";
-                }
+        if (status === "Open") {
+            mustDisable = true;
+            reason = "Inaktiverad: status är Öppen.";
+        }
+
 
                 if (mustDisable) {
                     if (clearCall.dataset.prevChecked === undefined) {
@@ -495,7 +525,7 @@
 
                         updateClearCallState();
 
-                        document.getElementById('exceptionModalLabel').textContent = 'Edit Exception';
+                        document.getElementById('exceptionModalLabel').textContent = 'Redigera undantag';
                         document.getElementById('deleteBtn').style.display = 'block';
                         modal.show();
                     },

@@ -991,10 +991,27 @@ namespace SchedulerWeb.Data
         {
             using var conn = CreateConnection();
 
-            var sql = "UPDATE ScheduleGroups SET IsActive = 0 WHERE GroupID = @GroupID";
-            var rows = await conn.ExecuteAsync(sql, new { GroupID = groupId });
+            // Step 1: Remove all schedule memberships from this group
+            // This FREES the schedules - they remain in Schedules table
+            var deleteMembersSql = "DELETE FROM ScheduleGroupMembers WHERE GroupID = @GroupID";
+            await conn.ExecuteAsync(deleteMembersSql, new { GroupID = groupId });
+
+            // Step 2: Remove user access entries for this group
+            var deleteAccessSql = "DELETE FROM UserGroupAccess WHERE GroupID = @GroupID";
+            await conn.ExecuteAsync(deleteAccessSql, new { GroupID = groupId });
+
+            // Step 3: Delete the group itself (hard delete)
+            var deleteGroupSql = "DELETE FROM ScheduleGroups WHERE GroupID = @GroupID";
+            var rows = await conn.ExecuteAsync(deleteGroupSql, new { GroupID = groupId });
+
             return rows > 0;
+            //var sql = "UPDATE ScheduleGroups SET IsActive = 0 WHERE GroupID = @GroupID";
+            //var rows = await conn.ExecuteAsync(sql, new { GroupID = groupId });
+            //return rows > 0;
+
         }
+
+
 
         // Get schedules in group
         public async Task<List<Schedule>> GetSchedulesInGroupAsync(int groupId)

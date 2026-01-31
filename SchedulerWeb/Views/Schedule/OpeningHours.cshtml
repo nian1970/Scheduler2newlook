@@ -125,8 +125,8 @@
                                                                value="true"
                                                                @(hour.Closed1_ClearCall.GetValueOrDefault(true) ? "checked" : "")
                                                                id="closed1_clearcall_@dayIndex" />
-                                                        <label class="form-check-label small">
-                                                            Clear Call <span class="text-muted">(avsluta samtal)</span>
+                                                        <label class="form-check-label small" data-bs-toggle="tooltip" title="Avslutar samtalet">
+                                                            Avsluta samtal
                                                         </label>
                                                     </div>
 
@@ -201,8 +201,8 @@
                                                                value="true"
                                                                @(hour.Closed2_ClearCall.GetValueOrDefault(true) ? "checked" : "")
                                                                id="closed2_clearcall_@dayIndex" />
-                                                        <label class="form-check-label small">
-                                                            Clear Call <span class="text-muted">(avsluta samtal)</span>
+                                                        <label class="form-check-label small" data-bs-toggle="tooltip" title="Avslutar samtalet">
+                                                            Avsluta samtal
                                                         </label>
                                                     </div>
 
@@ -281,8 +281,8 @@
                                                                value="true"
                                                                @(hour.Closed3_ClearCall.GetValueOrDefault(true) ? "checked" : "")
                                                                id="closed3_clearcall_@dayIndex" />
-                                                        <label class="form-check-label small">
-                                                            Clear Call <span class="text-muted">(avsluta samtal)</span>
+                                                        <label class="form-check-label small" data-bs-toggle="tooltip" title="Avslutar samtalet">
+                                                            Avsluta samtal
                                                         </label>
                                                     </div>
 
@@ -373,8 +373,8 @@
                                                    value="true"
                                                    @(hour.ClearCall ? "checked" : "")
                                                    id="default_clearcall_@dayIndex" />
-                                            <label class="form-check-label">
-                                                <strong>Clear Call</strong> <span class="text-muted">(avsluta samtal)</span>
+                                            <label class="form-check-label small" data-bs-toggle="tooltip" title="Avslutar samtalet">
+                                                Avsluta samtal
                                             </label>
                                         </div>
 
@@ -425,7 +425,7 @@
                         <li><strong>Period 1:</strong> Alltid aktiv och måste fyllas i först</li>
                         <li><strong>Period 2-4:</strong> Aktiveras i följd - Period 3 kräver Period 1 & 2, etc.</li>
                         <li><strong>Stängt hela dagen:</strong> Markera för att ange att hela dagen är stängd</li>
-                        <li><strong>Clear Call:</strong> När markerad avslutas samtalet (ingen vidarekoppling)</li>
+                        <li><strong>Avsluta samtal:</strong> När markerad avslutas samtalet (ingen vidarekoppling)</li>
                         <li><strong>Vidarebefordra:</strong> Ange nummer för vidarekoppling</li>
                         <li><strong>Tidsformat:</strong> Använd 24-timmarsformat (08:00, 17:00)</li>
                         <li><strong>Mellanrumsmeddelanden:</strong> Visas endast när nästa period finns</li>
@@ -684,7 +684,7 @@
                 if (this.checked) {
                     redirectInput.disabled = true;
                     redirectInput.classList.add('bg-light', 'text-muted');
-                    redirectInput.placeholder = 'Inaktiverad när Clear Call är vald';
+                    redirectInput.placeholder = 'Inaktiverad när -Avsluta samtal- är vald';
                 } else {
                     redirectInput.disabled = false;
                     redirectInput.classList.remove('bg-light', 'text-muted');
@@ -703,7 +703,7 @@
             if (clearCallCheckbox.checked) {
                 redirectInput.disabled = true;
                 redirectInput.classList.add('bg-light', 'text-muted');
-                redirectInput.placeholder = 'Inaktiverad när Clear Call är vald';
+                redirectInput.placeholder = 'Inaktiverad när -Avsluta samtal- är vald';
             }
         }
 
