@@ -2,12 +2,12 @@
 {
     /// <summary>
     /// Application user with permission settings.
-    /// ADD THIS CLASS to your existing Schedule.cs file (after the existing classes)
-    /// OR create a new file: Models/AppUser.cs
+    /// PHASE 2 UPDATE: Added TenantID property and Tenant navigation
     /// </summary>
     public class AppUser
     {
         public int UserID { get; set; }
+        public int TenantID { get; set; }  // ← NEW: User now belongs to a specific tenant
         public string Username { get; set; } = string.Empty;
         public string? DisplayName { get; set; }
         public string? Email { get; set; }
@@ -15,18 +15,16 @@
         public bool IsActive { get; set; } = true;
 
         public DateTime CreatedDate { get; set; } = DateTime.Now;
-     
+
         public int FailedLoginAttempts { get; set; } = 0;
         public DateTime? LockoutEnd { get; set; }
         public string? PinHash { get; set; }
 
-        //public bool ShowInactiveSchedules { get; set; } = true;  // Add this line
-
-
         public DateTime? LastLoginDate { get; set; }
 
-        // Tenants this user can access
-        public List<UserTenantAccess> TenantAccess { get; set; } = new();
+        // Navigation properties
+        public Tenant? Tenant { get; set; }  // ← NEW: Direct tenant relationship
+        public List<UserTenantAccess> TenantAccess { get; set; } = new();  // ← KEEP: Multi-tenant access
 
         // Computed properties for UI logic
         public bool CanSelectTenant => IsAdmin || TenantAccess.Count > 1;

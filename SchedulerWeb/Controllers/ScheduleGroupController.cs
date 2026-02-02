@@ -98,12 +98,19 @@ namespace SchedulerWeb.Controllers
         }
 
         // POST: ScheduleGroup/Create
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(ScheduleGroup group)
         {
             if (ModelState.IsValid)
             {
+                // Get current user to determine tenant
+                var currentUser = await _userService.GetCurrentUserAsync();
+                if (currentUser == null)
+                    return RedirectToAction("Login", "Account");
+
+                group.TenantID = currentUser.TenantID;  // ← ADD THIS LINE
                 group.CreatedBy = User.Identity?.Name ?? "Admin";
                 group.CreatedDate = DateTime.Now;
                 group.IsActive = true;
@@ -123,6 +130,32 @@ namespace SchedulerWeb.Controllers
 
             return View(group);
         }
+        //[HttpPost]
+        //[ValidateAntiForgeryToken]
+        //public async Task<IActionResult> Create(ScheduleGroup group)
+        //{
+        //    if (ModelState.IsValid)
+        //    {
+        //        group.TenantID = currentUser.TenantID;
+        //        group.CreatedBy = User.Identity?.Name ?? "Admin";
+        //        group.CreatedDate = DateTime.Now;
+        //        group.IsActive = true;
+
+        //        var groupId = await _repository.CreateGroupAsync(group);
+
+        //        _logger.LogInformation(
+        //            "User {Username} created schedule group {GroupId} ({GroupName})",
+        //            User.Identity?.Name,
+        //            groupId,
+        //            group.GroupName
+        //        );
+
+        //        TempData["Success"] = $"Schedule group '{group.GroupName}' created successfully.";
+        //        return RedirectToAction(nameof(Details), new { id = groupId });
+        //    }
+
+        //    return View(group);
+        //}
 
         // GET: ScheduleGroup/Edit/5
         public async Task<IActionResult> Edit(int id)
@@ -369,28 +402,71 @@ namespace SchedulerWeb.Controllers
         }
 
         // POST: ScheduleGroup/UpdateAccess
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> UpdateAccess(int groupId, string username, string accessLevel)
         {
-            await _repository.GrantUserAccessAsync(
-                username,
-                groupId,
-                accessLevel,
-                User.Identity?.Name ?? "Admin"
-            );
+            // FIX: Check if accessLevel is empty/null - this means REMOVE access
+            if (string.IsNullOrWhiteSpace(accessLevel))
+            {
+                // Remove access
+                await _repository.RevokeUserAccessAsync(username, groupId);
 
-            _logger.LogInformation(
-                "User {AdminUsername} updated access level to {AccessLevel} for user {Username} in group {GroupId}",
-                User.Identity?.Name,
-                accessLevel,
-                username,
-                groupId
-            );
+                _logger.LogInformation(
+                    "User {AdminUsername} revoked access from user {Username} for group {GroupId}",
+                    User.Identity?.Name,
+                    username,
+                    groupId
+                );
 
-            TempData["Success"] = $"Access level updated to {accessLevel}.";
+                TempData["Success"] = $"Access revoked from '{username}'.";
+            }
+            else
+            {
+                // Update access level
+                await _repository.GrantUserAccessAsync(
+                    username,
+                    groupId,
+                    accessLevel,
+                    User.Identity?.Name ?? "Admin"
+                );
+
+                _logger.LogInformation(
+                    "User {AdminUsername} updated access level to {AccessLevel} for user {Username} in group {GroupId}",
+                    User.Identity?.Name,
+                    accessLevel,
+                    username,
+                    groupId
+                );
+
+                TempData["Success"] = $"Access level updated to {accessLevel}.";
+            }
+
             return RedirectToAction(nameof(ManageAccess), new { id = groupId });
         }
+        //[HttpPost]
+        //[ValidateAntiForgeryToken]
+        //public async Task<IActionResult> UpdateAccess(int groupId, string username, string accessLevel)
+        //{
+        //    await _repository.GrantUserAccessAsync(
+        //        username,
+        //        groupId,
+        //        accessLevel,
+        //        User.Identity?.Name ?? "Admin"
+        //    );
+
+        //    _logger.LogInformation(
+        //        "User {AdminUsername} updated access level to {AccessLevel} for user {Username} in group {GroupId}",
+        //        User.Identity?.Name,
+        //        accessLevel,
+        //        username,
+        //        groupId
+        //    );
+
+        //    TempData["Success"] = $"Access level updated to {accessLevel}.";
+        //    return RedirectToAction(nameof(ManageAccess), new { id = groupId });
+        //}
 
         // POST: ScheduleGroup/RevokeAccess
         [HttpPost]

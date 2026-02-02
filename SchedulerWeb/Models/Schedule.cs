@@ -17,16 +17,12 @@
         public Tenant? Tenant { get; set; }
         public List<OpeningHours> OpeningHours { get; set; } = new();
         public List<ScheduleException> Exceptions { get; set; } = new();
+
         // Computed property for display
         public string TenantName => Tenant?.TenantName ?? "Unknown";
 
-        // Add this property to your ScheduleException class:
-
-        public int? ExceptionTypeID { get; set; }  // Nullable for backward compatibility
-
-        // Add navigation property:
+        public int? ExceptionTypeID { get; set; }
         public ExceptionType? ExceptionType { get; set; }
-        
     }
 
     public class Tenant
@@ -44,7 +40,7 @@
     {
         public int OpeningHoursID { get; set; }
         public int ScheduleID { get; set; }
-        public int DayOfWeek { get; set; } // 0=Sunday, 1=Monday, etc.
+        public int DayOfWeek { get; set; }
 
         // 4 Opening Periods
         public TimeSpan? Period1_StartTime { get; set; }
@@ -58,24 +54,22 @@
 
         public bool IsClosed { get; set; }
 
-        // Default closed settings (before first / after last period, or all-day closed)
         public string? ClosedMessagePrompt { get; set; }
         public string? ClosedMessageAudioFile { get; set; }
         public string? RedirectToNumber { get; set; }
-        public bool ClearCall { get; set; } = true;  // NEW: Clear call by default
+        public bool ClearCall { get; set; } = true;
 
-        // Gap-specific settings (between periods)
-        public string? Closed1_MessageAudioFile { get; set; }  // After Period 1
+        public string? Closed1_MessageAudioFile { get; set; }
         public string? Closed1_RedirectToNumber { get; set; }
-        public bool? Closed1_ClearCall { get; set; }  // NEW
+        public bool? Closed1_ClearCall { get; set; }
 
-        public string? Closed2_MessageAudioFile { get; set; }  // After Period 2
+        public string? Closed2_MessageAudioFile { get; set; }
         public string? Closed2_RedirectToNumber { get; set; }
-        public bool? Closed2_ClearCall { get; set; }  // NEW
+        public bool? Closed2_ClearCall { get; set; }
 
-        public string? Closed3_MessageAudioFile { get; set; }  // After Period 3
+        public string? Closed3_MessageAudioFile { get; set; }
         public string? Closed3_RedirectToNumber { get; set; }
-        public bool? Closed3_ClearCall { get; set; }  // NEW
+        public bool? Closed3_ClearCall { get; set; }
 
         public Schedule? Schedule { get; set; }
 
@@ -101,7 +95,7 @@
         public DateTime? RecurrenceEndDate { get; set; }
         public Guid? RecurrenceGroupID { get; set; }
         public bool IsActive { get; set; } = true;
-        public bool ClearCall { get; set; } = true;  // Already exists ✓
+        public bool ClearCall { get; set; } = true;
         public DateTime CreatedDate { get; set; }
         public DateTime ModifiedDate { get; set; }
         public string? CreatedBy { get; set; }
@@ -118,6 +112,7 @@
     public class ScheduleGroup
     {
         public int GroupID { get; set; }
+         public int TenantID { get; set; }  // ← ADD THIS LINE
         public string GroupName { get; set; } = string.Empty;
         public string? Description { get; set; }
         public bool IsActive { get; set; } = true;
@@ -128,15 +123,22 @@
         public int ScheduleCount { get; set; }
     }
 
+    /// <summary>
+    /// PHASE 2 UPDATE: Added UserID property for proper referential integrity
+    /// Username is kept temporarily for backward compatibility
+    /// </summary>
     public class UserGroupAccess
     {
         public int AccessID { get; set; }
-        public string Username { get; set; } = string.Empty;
+        public int UserID { get; set; }  // ← NEW: Foreign key to Users table
+        public string Username { get; set; } = string.Empty;  // ← KEEP for now (remove in Phase 4)
         public int GroupID { get; set; }
-        public string AccessLevel { get; set; } = "Read"; // Read, Edit, Admin
+        public string AccessLevel { get; set; } = "Edit";  // ← CHANGED default from "Read" to "Edit"
         public DateTime GrantedDate { get; set; }
         public string? GrantedBy { get; set; }
 
+        // Navigation properties
+        public AppUser? User { get; set; }  // ← NEW
         public ScheduleGroup? Group { get; set; }
     }
 

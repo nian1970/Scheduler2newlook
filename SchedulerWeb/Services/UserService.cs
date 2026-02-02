@@ -28,23 +28,65 @@ namespace SchedulerWeb.Services
             return await GetUserByUsernameAsync(username);
         }
 
-        public async Task<AppUser?> GetUserByUsernameAsync(string username)
+        //public async Task<AppUser?> GetUserByUsernameAsync(string username)
+        //{
+        //    using var conn = new SqlConnection(_connectionString);
+
+        //    var sql = @"
+        //        SELECT * FROM Users WHERE Username = @Username AND IsActive = 1";
+
+        //    var user = await conn.QueryFirstOrDefaultAsync<AppUser>(sql, new { Username = username });
+
+        //    if (user != null)
+        //    {
+        //        // Load tenant access
+        //        var tenantAccessSql = @"
+        //            SELECT ta.*, t.*
+        //            FROM UserTenantAccess ta
+        //            INNER JOIN Tenants t ON ta.TenantID = t.TenantID
+        //            WHERE ta.UserID = @UserID AND t.IsActive = 1";
+
+        //        var tenantAccess = await conn.QueryAsync<UserTenantAccess, Tenant, UserTenantAccess>(
+        //            tenantAccessSql,
+        //            (access, tenant) =>
+        //            {
+        //                access.Tenant = tenant;
+        //                return access;
+        //            },
+        //            new { UserID = user.UserID },
+        //            splitOn: "TenantID"
+        //        );
+
+        //        user.TenantAccess = tenantAccess.ToList();
+        //    }
+
+        //    return user;
+        //}
+
+        public async Task<AppUser?> GetUserByUsernameAsync(string username, int? tenantId = null)
         {
             using var conn = new SqlConnection(_connectionString);
 
             var sql = @"
-                SELECT * FROM Users WHERE Username = @Username AND IsActive = 1";
+        SELECT * FROM Users 
+        WHERE Username = @Username 
+          AND IsActive = 1
+          AND (@TenantID IS NULL OR TenantID = @TenantID)";
 
-            var user = await conn.QueryFirstOrDefaultAsync<AppUser>(sql, new { Username = username });
+            var user = await conn.QueryFirstOrDefaultAsync<AppUser>(sql, new
+            {
+                Username = username,
+                TenantID = tenantId
+            });
 
             if (user != null)
             {
                 // Load tenant access
                 var tenantAccessSql = @"
-                    SELECT ta.*, t.*
-                    FROM UserTenantAccess ta
-                    INNER JOIN Tenants t ON ta.TenantID = t.TenantID
-                    WHERE ta.UserID = @UserID AND t.IsActive = 1";
+            SELECT ta.*, t.*
+            FROM UserTenantAccess ta
+            INNER JOIN Tenants t ON ta.TenantID = t.TenantID
+            WHERE ta.UserID = @UserID AND t.IsActive = 1";
 
                 var tenantAccess = await conn.QueryAsync<UserTenantAccess, Tenant, UserTenantAccess>(
                     tenantAccessSql,
@@ -58,49 +100,162 @@ namespace SchedulerWeb.Services
                 );
 
                 user.TenantAccess = tenantAccess.ToList();
+
+                // NEW: Load the user's primary tenant
+                var tenantSql = "SELECT * FROM Tenants WHERE TenantID = @TenantID";
+                user.Tenant = await conn.QueryFirstOrDefaultAsync<Tenant>(tenantSql, new { TenantID = user.TenantID });
             }
 
             return user;
         }
 
-        public async Task<AppUser?> AuthenticateAsync(string username, string pin)
+
+        //public async Task<AppUser?> AuthenticateAsync(string username, string pin)
+        //{
+        //    using var conn = new SqlConnection(_connectionString);
+
+        //    // Check if account is locked
+        //    var lockCheckSql = @"
+        //        SELECT LockoutEnd 
+        //        FROM Users 
+        //        WHERE Username = @Username AND IsActive = 1";
+
+        //    var lockoutEnd = await conn.QueryFirstOrDefaultAsync<DateTime?>(lockCheckSql, new { Username = username });
+
+        //    if (lockoutEnd.HasValue && lockoutEnd.Value > DateTime.Now)
+        //    {
+        //        return null;
+        //    }
+
+        //    // Get user first (need to verify hashed PIN)
+        //    var sql = @"
+        //        SELECT * 
+        //        FROM Users 
+        //        WHERE Username = @Username 
+        //            AND IsActive = 1";
+
+        //    var user = await conn.QueryFirstOrDefaultAsync<AppUser>(sql, new { Username = username });
+
+        //    if (user == null)
+        //    {
+        //        await conn.ExecuteAsync(@"
+        //            UPDATE Users 
+        //            SET FailedLoginAttempts = ISNULL(FailedLoginAttempts, 0) + 1,
+        //                LockoutEnd = CASE 
+        //                    WHEN ISNULL(FailedLoginAttempts, 0) + 1 >= 5 
+        //                    THEN DATEADD(MINUTE, 15, GETDATE())
+        //                    ELSE NULL
+        //                END
+        //            WHERE Username = @Username",
+        //            new { Username = username });
+
+        //        return null;
+        //    }
+
+        //    // Verify hashed PIN
+        //    var hasher = new PasswordHasher<AppUser>();
+        //    var result = hasher.VerifyHashedPassword(user, user.PinHash ?? "", pin);
+
+
+        //    if (result == PasswordVerificationResult.Success)
+        //        //if (result == Microsoft.AspNetCore.Identity.PasswordVerificationResult.Success)
+        //    {
+        //        // Reset failed login attempts on successful login
+        //        await conn.ExecuteAsync(
+        //            "UPDATE Users SET FailedLoginAttempts = 0, LockoutEnd = NULL, LastLoginDate = GETDATE() WHERE Username = @Username",
+        //            new { Username = username });
+
+        //        // Load tenant access
+        //        var tenantAccessSql = @"
+        //            SELECT ta.*, t.*
+        //            FROM UserTenantAccess ta
+        //            INNER JOIN Tenants t ON ta.TenantID = t.TenantID
+        //            WHERE ta.UserID = @UserID AND t.IsActive = 1";
+
+        //        var tenantAccess = await conn.QueryAsync<UserTenantAccess, Tenant, UserTenantAccess>(
+        //            tenantAccessSql,
+        //            (access, tenant) =>
+        //            {
+        //                access.Tenant = tenant;
+        //                return access;
+        //            },
+        //            new { UserID = user.UserID },
+        //            splitOn: "TenantID"
+        //        );
+
+        //        user.TenantAccess = tenantAccess.ToList();
+        //        return user;
+        //    }
+        //    else
+        //    {
+        //        // Increment failed login attempts
+        //        await conn.ExecuteAsync(@"
+        //            UPDATE Users 
+        //            SET FailedLoginAttempts = ISNULL(FailedLoginAttempts, 0) + 1,
+        //                LockoutEnd = CASE 
+        //                    WHEN ISNULL(FailedLoginAttempts, 0) + 1 >= 5 
+        //                    THEN DATEADD(MINUTE, 15, GETDATE())
+        //                    ELSE NULL
+        //                END
+        //            WHERE Username = @Username",
+        //            new { Username = username });
+
+        //        return null;
+        //    }
+        //}
+
+
+        public async Task<AppUser?> AuthenticateAsync(string username, string pin, int? tenantId = null)
         {
             using var conn = new SqlConnection(_connectionString);
 
             // Check if account is locked
             var lockCheckSql = @"
-                SELECT LockoutEnd 
-                FROM Users 
-                WHERE Username = @Username AND IsActive = 1";
+        SELECT LockoutEnd 
+        FROM Users 
+        WHERE Username = @Username 
+          AND IsActive = 1
+          AND (@TenantID IS NULL OR TenantID = @TenantID)";
 
-            var lockoutEnd = await conn.QueryFirstOrDefaultAsync<DateTime?>(lockCheckSql, new { Username = username });
+            var lockoutEnd = await conn.QueryFirstOrDefaultAsync<DateTime?>(lockCheckSql, new
+            {
+                Username = username,
+                TenantID = tenantId
+            });
 
             if (lockoutEnd.HasValue && lockoutEnd.Value > DateTime.Now)
             {
                 return null;
             }
 
-            // Get user first (need to verify hashed PIN)
+            // Get user (with tenant filter if specified)
             var sql = @"
-                SELECT * 
-                FROM Users 
-                WHERE Username = @Username 
-                    AND IsActive = 1";
+        SELECT * 
+        FROM Users 
+        WHERE Username = @Username 
+            AND IsActive = 1
+            AND (@TenantID IS NULL OR TenantID = @TenantID)";
 
-            var user = await conn.QueryFirstOrDefaultAsync<AppUser>(sql, new { Username = username });
+            var user = await conn.QueryFirstOrDefaultAsync<AppUser>(sql, new
+            {
+                Username = username,
+                TenantID = tenantId
+            });
 
             if (user == null)
             {
+                // Handle failed login attempt
                 await conn.ExecuteAsync(@"
-                    UPDATE Users 
-                    SET FailedLoginAttempts = ISNULL(FailedLoginAttempts, 0) + 1,
-                        LockoutEnd = CASE 
-                            WHEN ISNULL(FailedLoginAttempts, 0) + 1 >= 5 
-                            THEN DATEADD(MINUTE, 15, GETDATE())
-                            ELSE NULL
-                        END
-                    WHERE Username = @Username",
-                    new { Username = username });
+            UPDATE Users 
+            SET FailedLoginAttempts = ISNULL(FailedLoginAttempts, 0) + 1,
+                LockoutEnd = CASE 
+                    WHEN ISNULL(FailedLoginAttempts, 0) + 1 >= 5 
+                    THEN DATEADD(MINUTE, 15, GETDATE())
+                    ELSE NULL
+                END
+            WHERE Username = @Username
+              AND (@TenantID IS NULL OR TenantID = @TenantID)",
+                    new { Username = username, TenantID = tenantId });
 
                 return null;
             }
@@ -109,21 +264,19 @@ namespace SchedulerWeb.Services
             var hasher = new PasswordHasher<AppUser>();
             var result = hasher.VerifyHashedPassword(user, user.PinHash ?? "", pin);
 
-            
             if (result == PasswordVerificationResult.Success)
-                //if (result == Microsoft.AspNetCore.Identity.PasswordVerificationResult.Success)
             {
                 // Reset failed login attempts on successful login
                 await conn.ExecuteAsync(
-                    "UPDATE Users SET FailedLoginAttempts = 0, LockoutEnd = NULL, LastLoginDate = GETDATE() WHERE Username = @Username",
-                    new { Username = username });
+                    "UPDATE Users SET FailedLoginAttempts = 0, LockoutEnd = NULL, LastLoginDate = GETDATE() WHERE UserID = @UserID",
+                    new { UserID = user.UserID });
 
                 // Load tenant access
                 var tenantAccessSql = @"
-                    SELECT ta.*, t.*
-                    FROM UserTenantAccess ta
-                    INNER JOIN Tenants t ON ta.TenantID = t.TenantID
-                    WHERE ta.UserID = @UserID AND t.IsActive = 1";
+            SELECT ta.*, t.*
+            FROM UserTenantAccess ta
+            INNER JOIN Tenants t ON ta.TenantID = t.TenantID
+            WHERE ta.UserID = @UserID AND t.IsActive = 1";
 
                 var tenantAccess = await conn.QueryAsync<UserTenantAccess, Tenant, UserTenantAccess>(
                     tenantAccessSql,
@@ -137,21 +290,26 @@ namespace SchedulerWeb.Services
                 );
 
                 user.TenantAccess = tenantAccess.ToList();
+
+                // NEW: Load the user's primary tenant
+                var tenantSql = "SELECT * FROM Tenants WHERE TenantID = @TenantID";
+                user.Tenant = await conn.QueryFirstOrDefaultAsync<Tenant>(tenantSql, new { TenantID = user.TenantID });
+
                 return user;
             }
             else
             {
                 // Increment failed login attempts
                 await conn.ExecuteAsync(@"
-                    UPDATE Users 
-                    SET FailedLoginAttempts = ISNULL(FailedLoginAttempts, 0) + 1,
-                        LockoutEnd = CASE 
-                            WHEN ISNULL(FailedLoginAttempts, 0) + 1 >= 5 
-                            THEN DATEADD(MINUTE, 15, GETDATE())
-                            ELSE NULL
-                        END
-                    WHERE Username = @Username",
-                    new { Username = username });
+            UPDATE Users 
+            SET FailedLoginAttempts = ISNULL(FailedLoginAttempts, 0) + 1,
+                LockoutEnd = CASE 
+                    WHEN ISNULL(FailedLoginAttempts, 0) + 1 >= 5 
+                    THEN DATEADD(MINUTE, 15, GETDATE())
+                    ELSE NULL
+                END
+            WHERE UserID = @UserID",
+                    new { UserID = user.UserID });
 
                 return null;
             }
@@ -234,6 +392,39 @@ namespace SchedulerWeb.Services
             return users.ToList();
         }
 
+        //public async Task<AppUser?> GetUserByIdAsync(int userId)
+        //{
+        //    using var conn = new SqlConnection(_connectionString);
+
+        //    var sql = "SELECT * FROM Users WHERE UserID = @UserID";
+        //    var user = await conn.QueryFirstOrDefaultAsync<AppUser>(sql, new { UserID = userId });
+
+        //    if (user != null)
+        //    {
+        //        // Load tenant access
+        //        var tenantAccessSql = @"
+        //            SELECT ta.*, t.*
+        //            FROM UserTenantAccess ta
+        //            INNER JOIN Tenants t ON ta.TenantID = t.TenantID
+        //            WHERE ta.UserID = @UserID";
+
+        //        var tenantAccess = await conn.QueryAsync<UserTenantAccess, Tenant, UserTenantAccess>(
+        //            tenantAccessSql,
+        //            (access, tenant) =>
+        //            {
+        //                access.Tenant = tenant;
+        //                return access;
+        //            },
+        //            new { UserID = userId },
+        //            splitOn: "TenantID"
+        //        );
+
+        //        user.TenantAccess = tenantAccess.ToList();
+        //    }
+
+        //    return user;
+        //}
+
         public async Task<AppUser?> GetUserByIdAsync(int userId)
         {
             using var conn = new SqlConnection(_connectionString);
@@ -245,10 +436,10 @@ namespace SchedulerWeb.Services
             {
                 // Load tenant access
                 var tenantAccessSql = @"
-                    SELECT ta.*, t.*
-                    FROM UserTenantAccess ta
-                    INNER JOIN Tenants t ON ta.TenantID = t.TenantID
-                    WHERE ta.UserID = @UserID";
+            SELECT ta.*, t.*
+            FROM UserTenantAccess ta
+            INNER JOIN Tenants t ON ta.TenantID = t.TenantID
+            WHERE ta.UserID = @UserID";
 
                 var tenantAccess = await conn.QueryAsync<UserTenantAccess, Tenant, UserTenantAccess>(
                     tenantAccessSql,
@@ -262,19 +453,47 @@ namespace SchedulerWeb.Services
                 );
 
                 user.TenantAccess = tenantAccess.ToList();
+
+                // NEW: Load the user's primary tenant
+                var tenantSql = "SELECT * FROM Tenants WHERE TenantID = @TenantID";
+                user.Tenant = await conn.QueryFirstOrDefaultAsync<Tenant>(tenantSql, new { TenantID = user.TenantID });
             }
 
             return user;
         }
+
+        public int? GetCurrentUserId()
+        {
+            var userIdClaim = _httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier);
+            if (userIdClaim != null && int.TryParse(userIdClaim.Value, out int userId))
+            {
+                return userId;
+            }
+            return null;
+        }
+
+
+        //public async Task<int> CreateUserAsync(AppUser user)
+        //{
+        //    using var conn = new SqlConnection(_connectionString);
+
+        //    var sql = @"
+        //        INSERT INTO Users (Username, DisplayName, PinHash, IsAdmin, IsActive, CreatedDate)
+        //        VALUES (@Username, @DisplayName, @PinHash, @IsAdmin, @IsActive, GETDATE());
+        //        SELECT CAST(SCOPE_IDENTITY() as int);";
+
+        //    return await conn.ExecuteScalarAsync<int>(sql, user);
+        //}
+
 
         public async Task<int> CreateUserAsync(AppUser user)
         {
             using var conn = new SqlConnection(_connectionString);
 
             var sql = @"
-                INSERT INTO Users (Username, DisplayName, PinHash, IsAdmin, IsActive, CreatedDate)
-                VALUES (@Username, @DisplayName, @PinHash, @IsAdmin, @IsActive, GETDATE());
-                SELECT CAST(SCOPE_IDENTITY() as int);";
+        INSERT INTO Users (Username, TenantID, DisplayName, PinHash, IsAdmin, IsActive, CreatedDate)
+        VALUES (@Username, @TenantID, @DisplayName, @PinHash, @IsAdmin, @IsActive, GETDATE());
+        SELECT CAST(SCOPE_IDENTITY() as int);";
 
             return await conn.ExecuteScalarAsync<int>(sql, user);
         }

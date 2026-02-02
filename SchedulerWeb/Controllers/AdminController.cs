@@ -111,6 +111,7 @@ namespace SchedulerWeb.Controllers
             var user = new AppUser
             {
                 Username = username,
+                TenantID = vm.TenantId,
                 DisplayName = string.IsNullOrWhiteSpace(vm.DisplayName) ? username : vm.DisplayName.Trim(),
                 Email = string.IsNullOrWhiteSpace(vm.Email) ? null : vm.Email.Trim(),
                 IsAdmin = vm.IsAdmin,

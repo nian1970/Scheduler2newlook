@@ -1,6 +1,5 @@
-﻿using Dapper;
+using Dapper;
 using Microsoft.Data.SqlClient;
-using Microsoft.EntityFrameworkCore;
 using SchedulerWeb.Models;
 using SchedulerWeb.Models.ViewModels;
 using System.Data;
@@ -19,16 +18,17 @@ namespace SchedulerWeb.Data
 
         private IDbConnection CreateConnection() => new SqlConnection(_connectionString);
 
-        // Get all schedules
+        #region Schedules - Basic CRUD
+
         public async Task<IEnumerable<Schedule>> GetAllSchedulesAsync(int? tenantId = null)
         {
             var sql = @"
-        SELECT s.*, t.TenantName, t.TenantCode, t.IsActive as TenantIsActive
-        FROM Schedules s
-        INNER JOIN Tenants t ON s.TenantID = t.TenantID
-        WHERE (@TenantID IS NULL OR s.TenantID = @TenantID)
-            AND s.IsActive = 1
-        ORDER BY t.TenantName, s.ScheduleName";
+                SELECT s.*, t.TenantName, t.TenantCode, t.IsActive as TenantIsActive
+                FROM Schedules s
+                INNER JOIN Tenants t ON s.TenantID = t.TenantID
+                WHERE (@TenantID IS NULL OR s.TenantID = @TenantID)
+                    AND s.IsActive = 1
+                ORDER BY t.TenantName, s.ScheduleName";
 
             using var connection = new SqlConnection(_connectionString);
             var schedules = await connection.QueryAsync<Schedule, Tenant, Schedule>(
@@ -44,88 +44,7 @@ namespace SchedulerWeb.Data
 
             return schedules;
         }
-        //public async Task<List<Schedule>> GetAllSchedulesAsync(int? tenantId = null)
-        //{
-        //    using var conn = CreateConnection();
 
-        //    var sql = @"
-        //        SELECT s.*, t.*
-        //        FROM Schedules s
-        //        INNER JOIN Tenants t ON s.TenantID = t.TenantID
-        //        WHERE s.IsActive = 1
-        //            AND (@TenantID IS NULL OR s.TenantID = @TenantID)
-        //        ORDER BY s.ScheduleName";
-
-        //    var schedules = await conn.QueryAsync<Schedule, Tenant, Schedule>(
-        //        sql,
-        //        (schedule, tenant) =>
-        //        {
-        //            schedule.Tenant = tenant;
-        //            return schedule;
-        //        },
-        //        new { TenantID = tenantId },
-        //        splitOn: "TenantID"
-        //    );
-
-        //    return schedules.ToList();
-        //}
-
-
-        // Add these methods to the existing ScheduleRepository class
-
-        // Get all user access for a specific group (with user details)
-        public async Task<List<UserGroupAccessItem>> GetGroupUserAccessAsync(int groupId)
-        {
-            using var conn = CreateConnection();
-
-            var sql = @"
-        SELECT 
-            uga.AccessID,
-            uga.Username,
-            uga.GroupID,
-            uga.AccessLevel,
-            uga.GrantedDate,
-            uga.GrantedBy,
-            sg.GroupName,
-            u.DisplayName
-        FROM UserGroupAccess uga
-        INNER JOIN ScheduleGroups sg ON uga.GroupID = sg.GroupID
-        LEFT JOIN Users u ON uga.Username = u.Username
-        WHERE uga.GroupID = @GroupID
-        ORDER BY uga.Username";
-
-            var result = await conn.QueryAsync<UserGroupAccessItem>(sql, new { GroupID = groupId });
-            return result.ToList();
-        }
-
-        // Check if user has any access to a group
-        public async Task<bool> HasUserGroupAccessAsync(string username, int groupId)
-        {
-            using var conn = CreateConnection();
-
-            var sql = @"
-        SELECT COUNT(*) 
-        FROM UserGroupAccess 
-        WHERE Username = @Username AND GroupID = @GroupID";
-
-            var count = await conn.ExecuteScalarAsync<int>(sql, new { Username = username, GroupID = groupId });
-            return count > 0;
-        }
-
-        // Get user's access level for a group
-        public async Task<string?> GetUserGroupAccessLevelAsync(string username, int groupId)
-        {
-            using var conn = CreateConnection();
-
-            var sql = @"
-        SELECT AccessLevel 
-        FROM UserGroupAccess 
-        WHERE Username = @Username AND GroupID = @GroupID";
-
-            return await conn.QueryFirstOrDefaultAsync<string>(sql, new { Username = username, GroupID = groupId });
-        }
-
-        // Get schedule by ID
         public async Task<Schedule?> GetScheduleByIdAsync(int scheduleId)
         {
             using var conn = CreateConnection();
@@ -150,7 +69,6 @@ namespace SchedulerWeb.Data
             return schedules.FirstOrDefault();
         }
 
-        // Create schedule
         public async Task<int> CreateScheduleAsync(Schedule schedule)
         {
             using var conn = CreateConnection();
@@ -163,7 +81,6 @@ namespace SchedulerWeb.Data
             return await conn.ExecuteScalarAsync<int>(sql, schedule);
         }
 
-        // Update schedule
         public async Task<bool> UpdateScheduleAsync(Schedule schedule)
         {
             using var conn = CreateConnection();
@@ -182,7 +99,6 @@ namespace SchedulerWeb.Data
             return rows > 0;
         }
 
-        // Delete schedule
         public async Task<bool> DeleteScheduleAsync(int scheduleId)
         {
             using var conn = CreateConnection();
@@ -192,7 +108,10 @@ namespace SchedulerWeb.Data
             return rows > 0;
         }
 
-        // Get opening hours
+        #endregion
+
+        #region Opening Hours
+
         public async Task<List<OpeningHours>> GetOpeningHoursAsync(int scheduleId)
         {
             using var conn = CreateConnection();
@@ -207,268 +126,86 @@ namespace SchedulerWeb.Data
             return hours.ToList();
         }
 
-        // Save opening hours
-        // Save opening hours
-
-        //public async Task<bool> SaveOpeningHoursAsync(int scheduleId, List<OpeningHours> hours)
         public async Task<bool> SaveOpeningHoursAsync(int scheduleId, List<OpeningHours> hours, string modifiedBy = null)
         {
             using var conn = CreateConnection();
 
-            // Delete existing and insert new
             await conn.ExecuteAsync("DELETE FROM OpeningHours WHERE ScheduleID = @ScheduleID", new { ScheduleID = scheduleId });
 
             var sql = @"
-        INSERT INTO OpeningHours (
-            ScheduleID, 
-            DayOfWeek, 
-            Period1_StartTime, 
-            Period1_EndTime, 
-            Period2_StartTime, 
-            Period2_EndTime, 
-            Period3_StartTime, 
-            Period3_EndTime, 
-            Period4_StartTime, 
-            Period4_EndTime, 
-            IsClosed,
-            ClosedMessagePrompt,
-            ClosedMessageAudioFile,
-            RedirectToNumber,
-            ClearCall,
-            Closed1_MessageAudioFile,
-            Closed1_RedirectToNumber,
-            Closed1_ClearCall,
-            Closed2_MessageAudioFile,
-            Closed2_RedirectToNumber,
-            Closed2_ClearCall,
-            Closed3_MessageAudioFile,
-            Closed3_RedirectToNumber,
-            Closed3_ClearCall
-        )
-        VALUES (
-            @ScheduleID, 
-            @DayOfWeek, 
-            @Period1_StartTime, 
-            @Period1_EndTime, 
-            @Period2_StartTime, 
-            @Period2_EndTime, 
-            @Period3_StartTime, 
-            @Period3_EndTime, 
-            @Period4_StartTime, 
-            @Period4_EndTime, 
-            @IsClosed,
-            @ClosedMessagePrompt,
-            @ClosedMessageAudioFile,
-            @RedirectToNumber,
-            @ClearCall,
-            @Closed1_MessageAudioFile,
-            @Closed1_RedirectToNumber,
-            @Closed1_ClearCall,
-            @Closed2_MessageAudioFile,
-            @Closed2_RedirectToNumber,
-            @Closed2_ClearCall,
-            @Closed3_MessageAudioFile,
-            @Closed3_RedirectToNumber,
-            @Closed3_ClearCall
-        )";
+                INSERT INTO OpeningHours (
+                    ScheduleID, DayOfWeek, 
+                    Period1_StartTime, Period1_EndTime, 
+                    Period2_StartTime, Period2_EndTime, 
+                    Period3_StartTime, Period3_EndTime, 
+                    Period4_StartTime, Period4_EndTime, 
+                    IsClosed,
+                    ClosedMessagePrompt, ClosedMessageAudioFile, RedirectToNumber, ClearCall,
+                    Closed1_MessageAudioFile, Closed1_RedirectToNumber, Closed1_ClearCall,
+                    Closed2_MessageAudioFile, Closed2_RedirectToNumber, Closed2_ClearCall,
+                    Closed3_MessageAudioFile, Closed3_RedirectToNumber, Closed3_ClearCall
+                )
+                VALUES (
+                    @ScheduleID, @DayOfWeek, 
+                    @Period1_StartTime, @Period1_EndTime, 
+                    @Period2_StartTime, @Period2_EndTime, 
+                    @Period3_StartTime, @Period3_EndTime, 
+                    @Period4_StartTime, @Period4_EndTime, 
+                    @IsClosed,
+                    @ClosedMessagePrompt, @ClosedMessageAudioFile, @RedirectToNumber, @ClearCall,
+                    @Closed1_MessageAudioFile, @Closed1_RedirectToNumber, @Closed1_ClearCall,
+                    @Closed2_MessageAudioFile, @Closed2_RedirectToNumber, @Closed2_ClearCall,
+                    @Closed3_MessageAudioFile, @Closed3_RedirectToNumber, @Closed3_ClearCall
+                )";
 
             await conn.ExecuteAsync(sql, hours);
 
-            // Update the Schedule's ModifiedDate and ModifiedBy
             await conn.ExecuteAsync(@"
-              UPDATE Schedules 
-              SET ModifiedDate = GETDATE(), 
-              ModifiedBy = @ModifiedBy 
-              WHERE ScheduleID = @ScheduleID",
+                UPDATE Schedules 
+                SET ModifiedDate = GETDATE(), ModifiedBy = @ModifiedBy 
+                WHERE ScheduleID = @ScheduleID",
                 new { ScheduleID = scheduleId, ModifiedBy = modifiedBy }
             );
 
             return true;
         }
 
-        //public async Task<bool> SaveOpeningHoursAsync(int scheduleId, List<OpeningHours> hours)
-        //{
-        //    using var conn = CreateConnection();
+        #endregion
 
-        //    // Delete existing and insert new
-        //    await conn.ExecuteAsync("DELETE FROM OpeningHours WHERE ScheduleID = @ScheduleID", new { ScheduleID = scheduleId });
+        #region Schedule Exceptions
 
-        //    var sql = @"
-        //         INSERT INTO OpeningHours (
-        //             ScheduleID, 
-        //             DayOfWeek, 
-        //             Period1_StartTime, 
-        //             Period1_EndTime, 
-        //             Period2_StartTime, 
-        //             Period2_EndTime, 
-        //             Period3_StartTime, 
-        //             Period3_EndTime, 
-        //             Period4_StartTime, 
-        //             Period4_EndTime, 
-        //             IsClosed,
-        //             ClosedMessagePrompt,
-        //             ClosedMessageAudioFile,
-        //             RedirectToNumber,
-        //             Closed1_MessageAudioFile,
-        //             Closed1_RedirectToNumber,
-        //             Closed2_MessageAudioFile,
-        //             Closed2_RedirectToNumber,
-        //             Closed3_MessageAudioFile,
-        //             Closed3_RedirectToNumber
-        //         )
-        //         VALUES (
-        //             @ScheduleID, 
-        //             @DayOfWeek, 
-        //             @Period1_StartTime, 
-        //             @Period1_EndTime, 
-        //             @Period2_StartTime, 
-        //             @Period2_EndTime, 
-        //             @Period3_StartTime, 
-        //             @Period3_EndTime, 
-        //             @Period4_StartTime, 
-        //             @Period4_EndTime, 
-        //             @IsClosed,
-        //             @ClosedMessagePrompt,
-        //             @ClosedMessageAudioFile,
-        //             @RedirectToNumber,
-        //             @Closed1_MessageAudioFile,
-        //             @Closed1_RedirectToNumber,
-        //             @Closed2_MessageAudioFile,
-        //             @Closed2_RedirectToNumber,
-        //             @Closed3_MessageAudioFile,
-        //             @Closed3_RedirectToNumber
-        //         )";
-
-        //    await conn.ExecuteAsync(sql, hours);
-        //    return true;
-        //}
-
-
-        public async Task<Tenant?> GetTenantByIdAsync(int tenantId)
-        {
-            var sql = "SELECT * FROM Tenants WHERE TenantID = @TenantID";
-
-            using var connection = new SqlConnection(_connectionString);
-            return await connection.QueryFirstOrDefaultAsync<Tenant>(sql, new { TenantID = tenantId });
-        }
-
-        public async Task DeleteRecurringExceptionsAsync(Guid recurrenceGroupId)
-        {
-            var sql = "DELETE FROM ScheduleExceptions WHERE RecurrenceGroupID = @RecurrenceGroupID";
-
-            using var connection = new SqlConnection(_connectionString);
-            await connection.ExecuteAsync(sql, new { RecurrenceGroupID = recurrenceGroupId });
-        }
-
-        public async Task<List<Schedule>> GetUngroupedSchedulesAsync(int? tenantId = null)
+        public async Task<List<ScheduleException>> GetExceptionsAsync(int scheduleId, DateTime? startDate = null, DateTime? endDate = null)
         {
             using var conn = CreateConnection();
 
+            startDate ??= DateTime.Now.AddMonths(-1);
+            endDate ??= DateTime.Now.AddMonths(6);
+
             var sql = @"
-        SELECT s.*, t.*
-        FROM Schedules s
-        INNER JOIN Tenants t ON s.TenantID = t.TenantID
-        WHERE (@TenantID IS NULL OR s.TenantID = @TenantID)
-            AND s.IsActive = 1
-            AND NOT EXISTS (
-                SELECT 1 FROM ScheduleGroupMembers sgm 
-                WHERE sgm.ScheduleID = s.ScheduleID
-            )
-        ORDER BY s.ScheduleName";
+                SELECT *
+                FROM ScheduleExceptions
+                WHERE ScheduleID = @ScheduleID
+                    AND IsActive = 1
+                    AND EndDateTime >= @StartDate
+                    AND StartDateTime <= @EndDate
+                ORDER BY StartDateTime";
 
-            var schedules = await conn.QueryAsync<Schedule, Tenant, Schedule>(
-                sql,
-                (schedule, tenant) =>
-                {
-                    schedule.Tenant = tenant;
-                    return schedule;
-                },
-                new { TenantID = tenantId },
-                splitOn: "TenantID"
-            );
+            var exceptions = await conn.QueryAsync<ScheduleException>(sql, new
+            {
+                ScheduleID = scheduleId,
+                StartDate = startDate,
+                EndDate = endDate
+            });
 
-            return schedules.ToList();
+            return exceptions.ToList();
         }
 
-        /// <summary>
-        /// Get groups user has access to (excluding the virtual Ungrouped group)
-        /// </summary>
-        public async Task<List<ScheduleGroup>> GetUserAccessibleGroupsAsync(string username)
+        public async Task<ScheduleException?> GetExceptionByIdAsync(int exceptionId)
         {
             using var conn = CreateConnection();
 
-            var sql = @"
-        SELECT g.*, COUNT(DISTINCT s.ScheduleID) AS ScheduleCount
-        FROM ScheduleGroups g
-        INNER JOIN UserGroupAccess u ON g.GroupID = u.GroupID
-        LEFT JOIN ScheduleGroupMembers m ON g.GroupID = m.GroupID
-        LEFT JOIN Schedules s ON m.ScheduleID = s.ScheduleID AND s.IsActive = 1
-        WHERE g.IsActive = 1 AND u.Username = @Username
-        GROUP BY g.GroupID, g.GroupName, g.Description, g.IsActive, g.CreatedDate, g.CreatedBy
-        ORDER BY g.GroupName";
-
-            var groups = await conn.QueryAsync<ScheduleGroup>(sql, new { Username = username });
-            return groups.ToList();
-        }
-
-        /// <summary>
-        /// Check if user can access a specific schedule
-        /// </summary>
-        public async Task<bool> CanUserAccessScheduleAsync(string username, int scheduleId)
-        {
-            using var conn = CreateConnection();
-
-            var sql = @"
-        SELECT COUNT(*)
-        FROM Schedules s
-        LEFT JOIN ScheduleGroupMembers sgm ON s.ScheduleID = sgm.ScheduleID
-        LEFT JOIN UserGroupAccess uga ON sgm.GroupID = uga.GroupID
-        WHERE s.ScheduleID = @ScheduleID
-            AND s.IsActive = 1
-            AND (
-                -- User has access via group
-                uga.Username = @Username
-                OR
-                -- Schedule is ungrouped AND user has ungrouped access
-                (sgm.GroupID IS NULL AND EXISTS (
-                    SELECT 1 FROM UserGroupAccess 
-                    WHERE Username = @Username AND GroupID = -1
-                ))
-            )";
-
-            var count = await conn.ExecuteScalarAsync<int>(sql, new { ScheduleID = scheduleId, Username = username });
-            return count > 0;
-        }
-
-        /// <summary>
-        /// Check if user can edit a specific schedule
-        /// </summary>
-        public async Task<bool> CanUserEditScheduleAsync(string username, int scheduleId)
-        {
-            using var conn = CreateConnection();
-
-            var sql = @"
-        SELECT COUNT(*)
-        FROM Schedules s
-        LEFT JOIN ScheduleGroupMembers sgm ON s.ScheduleID = sgm.ScheduleID
-        LEFT JOIN UserGroupAccess uga ON sgm.GroupID = uga.GroupID
-        WHERE s.ScheduleID = @ScheduleID
-            AND s.IsActive = 1
-            AND (
-                -- User has edit access via group
-                (uga.Username = @Username AND uga.AccessLevel IN ('Edit', 'Admin'))
-                OR
-                -- Schedule is ungrouped AND user has ungrouped edit access
-                (sgm.GroupID IS NULL AND EXISTS (
-                    SELECT 1 FROM UserGroupAccess 
-                    WHERE Username = @Username 
-                        AND GroupID = -1 
-                        AND AccessLevel IN ('Edit', 'Admin')
-                ))
-            )";
-
-            var count = await conn.ExecuteScalarAsync<int>(sql, new { ScheduleID = scheduleId, Username = username });
-            return count > 0;
+            var sql = "SELECT * FROM ScheduleExceptions WHERE ExceptionID = @ExceptionID";
+            return await conn.QueryFirstOrDefaultAsync<ScheduleException>(sql, new { ExceptionID = exceptionId });
         }
 
         public async Task<ScheduleException?> GetExceptionByRecurrenceGroupAsync(Guid recurrenceGroupId)
@@ -476,26 +213,68 @@ namespace SchedulerWeb.Data
             using var conn = CreateConnection();
 
             var sql = @"
-        SELECT TOP 1 *
-        FROM ScheduleExceptions
-        WHERE RecurrenceGroupID = @RecurrenceGroupId
-            AND IsActive = 1
-        ORDER BY StartDateTime";
+                SELECT TOP 1 *
+                FROM ScheduleExceptions
+                WHERE RecurrenceGroupID = @RecurrenceGroupId
+                    AND IsActive = 1
+                ORDER BY StartDateTime";
 
-            return await conn.QueryFirstOrDefaultAsync<ScheduleException>(sql, new
-            {
-                RecurrenceGroupId = recurrenceGroupId
-            });
+            return await conn.QueryFirstOrDefaultAsync<ScheduleException>(sql, new { RecurrenceGroupId = recurrenceGroupId });
         }
 
-        /// <summary>
-        /// Update all exceptions in a recurring series
-        /// </summary>
+        public async Task<int> CreateExceptionAsync(ScheduleException exception)
+        {
+            using var conn = CreateConnection();
+
+            var sql = @"
+                INSERT INTO ScheduleExceptions (
+                    ScheduleID, ExceptionName, StartDateTime, EndDateTime, ExceptionType, ExceptionTypeID, Status,
+                    ClosedMessagePrompt, ClosedMessageAudioFile, RedirectToNumber, ClearCall, 
+                    IsRecurring, RecurrencePattern, RecurrenceGroupID,
+                    IsActive, CreatedDate, ModifiedDate, CreatedBy
+                )
+                VALUES (
+                    @ScheduleID, @ExceptionName, @StartDateTime, @EndDateTime, @ExceptionType, @ExceptionTypeID, @Status,
+                    @ClosedMessagePrompt, @ClosedMessageAudioFile, @RedirectToNumber, @ClearCall,
+                    @IsRecurring, @RecurrencePattern, @RecurrenceGroupID,
+                    @IsActive, GETDATE(), GETDATE(), @CreatedBy
+                );
+                SELECT CAST(SCOPE_IDENTITY() as int);";
+
+            return await conn.ExecuteScalarAsync<int>(sql, exception);
+        }
+
+        public async Task<bool> UpdateExceptionAsync(ScheduleException exception)
+        {
+            using var conn = CreateConnection();
+
+            var sql = @"
+                UPDATE ScheduleExceptions
+                SET ExceptionName = @ExceptionName,
+                    StartDateTime = @StartDateTime,
+                    EndDateTime = @EndDateTime,
+                    ExceptionType = @ExceptionType,
+                    ExceptionTypeID = @ExceptionTypeID,
+                    Status = @Status,
+                    ClosedMessagePrompt = @ClosedMessagePrompt,
+                    ClosedMessageAudioFile = @ClosedMessageAudioFile,
+                    RedirectToNumber = @RedirectToNumber,
+                    ClearCall = @ClearCall,
+                    IsRecurring = @IsRecurring,
+                    RecurrencePattern = @RecurrencePattern,
+                    ModifiedDate = GETDATE(),
+                    ModifiedBy = @ModifiedBy
+                WHERE ExceptionID = @ExceptionID";
+
+            var rows = await conn.ExecuteAsync(sql, exception);
+            return rows > 0;
+        }
+
         public async Task<int> UpdateRecurringSeriesAsync(
             Guid recurrenceGroupId,
             string exceptionName,
             string exceptionType,
-            int? exceptionTypeId,        // ← ADD THIS PARAMETER
+            int? exceptionTypeId,
             string status,
             string? closedMessageAudioFile,
             string? redirectToNumber,
@@ -504,31 +283,31 @@ namespace SchedulerWeb.Data
             TimeSpan newEndTime,
             string modifiedBy)
         {
-    using var conn = CreateConnection();
+            using var conn = CreateConnection();
 
             var sql = @"
-             UPDATE ScheduleExceptions
-             SET 
-                 ExceptionName = @ExceptionName,
-                 ExceptionType = @ExceptionType,
-                 ExceptionTypeID = @ExceptionTypeID,    -- ← ADD THIS LINE
-                 Status = @Status,
-                 ClosedMessageAudioFile = @ClosedMessageAudioFile,
-                 RedirectToNumber = @RedirectToNumber,
-                 ClearCall = @ClearCall,
-                 StartDateTime = DATEADD(SECOND, @NewStartTimeSeconds, CAST(CAST(StartDateTime AS DATE) AS DATETIME)),
-                 EndDateTime = DATEADD(SECOND, @NewEndTimeSeconds, CAST(CAST(EndDateTime AS DATE) AS DATETIME)),
-                 ModifiedDate = GETDATE(),
-                 ModifiedBy = @ModifiedBy
-             WHERE RecurrenceGroupID = @RecurrenceGroupId
-                 AND IsActive = 1";
+                UPDATE ScheduleExceptions
+                SET 
+                    ExceptionName = @ExceptionName,
+                    ExceptionType = @ExceptionType,
+                    ExceptionTypeID = @ExceptionTypeID,
+                    Status = @Status,
+                    ClosedMessageAudioFile = @ClosedMessageAudioFile,
+                    RedirectToNumber = @RedirectToNumber,
+                    ClearCall = @ClearCall,
+                    StartDateTime = DATEADD(SECOND, @NewStartTimeSeconds, CAST(CAST(StartDateTime AS DATE) AS DATETIME)),
+                    EndDateTime = DATEADD(SECOND, @NewEndTimeSeconds, CAST(CAST(EndDateTime AS DATE) AS DATETIME)),
+                    ModifiedDate = GETDATE(),
+                    ModifiedBy = @ModifiedBy
+                WHERE RecurrenceGroupID = @RecurrenceGroupId
+                    AND IsActive = 1";
 
             var rowsAffected = await conn.ExecuteAsync(sql, new
             {
                 RecurrenceGroupId = recurrenceGroupId,
                 ExceptionName = exceptionName,
                 ExceptionType = exceptionType,
-                ExceptionTypeID = exceptionTypeId,    // ← ADD THIS LINE
+                ExceptionTypeID = exceptionTypeId,
                 Status = status,
                 ClosedMessageAudioFile = closedMessageAudioFile,
                 RedirectToNumber = redirectToNumber,
@@ -539,36 +318,61 @@ namespace SchedulerWeb.Data
             });
 
             return rowsAffected;
-}
+        }
 
+        public async Task<bool> DeleteExceptionAsync(int exceptionId)
+        {
+            using var conn = CreateConnection();
 
+            var sql = "UPDATE ScheduleExceptions SET IsActive = 0 WHERE ExceptionID = @ExceptionID";
+            var rows = await conn.ExecuteAsync(sql, new { ExceptionID = exceptionId });
+            return rows > 0;
+        }
 
-        // Add these methods to your ScheduleRepository.cs implementation class
+        public async Task<bool> DeleteRecurringSeriesAsync(Guid recurrenceGroupId)
+        {
+            using var conn = CreateConnection();
 
-        // Replace the #region ExceptionType Management section in your ScheduleRepository.cs
-        // with this Dapper-based implementation:
+            var sql = "UPDATE ScheduleExceptions SET IsActive = 0 WHERE RecurrenceGroupID = @RecurrenceGroupID";
+            var rows = await conn.ExecuteAsync(sql, new { RecurrenceGroupID = recurrenceGroupId });
+            return rows > 0;
+        }
 
-        #region ExceptionType Management
+        public async Task<int> GetRecurringSeriesCountAsync(Guid recurrenceGroupId)
+        {
+            using var conn = CreateConnection();
+
+            var sql = "SELECT COUNT(*) FROM ScheduleExceptions WHERE RecurrenceGroupID = @RecurrenceGroupID AND IsActive = 1";
+            return await conn.ExecuteScalarAsync<int>(sql, new { RecurrenceGroupID = recurrenceGroupId });
+        }
+
+        public async Task DeleteRecurringExceptionsAsync(Guid recurrenceGroupId)
+        {
+            var sql = "DELETE FROM ScheduleExceptions WHERE RecurrenceGroupID = @RecurrenceGroupID";
+
+            using var connection = new SqlConnection(_connectionString);
+            await connection.ExecuteAsync(sql, new { RecurrenceGroupID = recurrenceGroupId });
+        }
+
+        #endregion
+
+        #region Exception Types
 
         public async Task<List<ExceptionType>> GetAllExceptionTypesAsync(int tenantId)
         {
             using var conn = CreateConnection();
 
             var sql = @"
-        SELECT et.*, 
-               COUNT(se.ExceptionID) as ExceptionCount
-        FROM ExceptionTypes et
-        LEFT JOIN ScheduleExceptions se ON et.ExceptionTypeID = se.ExceptionTypeID
-        WHERE et.TenantID = @TenantID
-        GROUP BY et.ExceptionTypeID, et.TenantID, et.TypeName, et.Description, 
-                 et.IsActive, et.SortOrder, et.CreatedDate, et.CreatedBy, 
-                 et.ModifiedDate, et.ModifiedBy
-        ORDER BY et.SortOrder, et.TypeName";
+                SELECT et.*, COUNT(se.ExceptionID) as ExceptionCount
+                FROM ExceptionTypes et
+                LEFT JOIN ScheduleExceptions se ON et.ExceptionTypeID = se.ExceptionTypeID
+                WHERE et.TenantID = @TenantID
+                GROUP BY et.ExceptionTypeID, et.TenantID, et.TypeName, et.Description, 
+                         et.IsActive, et.SortOrder, et.CreatedDate, et.CreatedBy, 
+                         et.ModifiedDate, et.ModifiedBy
+                ORDER BY et.SortOrder, et.TypeName";
 
             var types = await conn.QueryAsync<ExceptionType>(sql, new { TenantID = tenantId });
-
-            // Note: ScheduleExceptions collection won't be populated, but we have the count
-            // If you need the full list, you'd need a second query
             return types.ToList();
         }
 
@@ -577,11 +381,10 @@ namespace SchedulerWeb.Data
             using var conn = CreateConnection();
 
             var sql = @"
-        SELECT *
-        FROM ExceptionTypes
-        WHERE TenantID = @TenantID 
-          AND IsActive = 1
-        ORDER BY SortOrder, TypeName";
+                SELECT *
+                FROM ExceptionTypes
+                WHERE TenantID = @TenantID AND IsActive = 1
+                ORDER BY SortOrder, TypeName";
 
             var types = await conn.QueryAsync<ExceptionType>(sql, new { TenantID = tenantId });
             return types.ToList();
@@ -592,10 +395,10 @@ namespace SchedulerWeb.Data
             using var conn = CreateConnection();
 
             var sql = @"
-        SELECT et.*, t.*
-        FROM ExceptionTypes et
-        INNER JOIN Tenants t ON et.TenantID = t.TenantID
-        WHERE et.ExceptionTypeID = @ExceptionTypeID";
+                SELECT et.*, t.*
+                FROM ExceptionTypes et
+                INNER JOIN Tenants t ON et.TenantID = t.TenantID
+                WHERE et.ExceptionTypeID = @ExceptionTypeID";
 
             var result = await conn.QueryAsync<ExceptionType, Tenant, ExceptionType>(
                 sql,
@@ -610,19 +413,12 @@ namespace SchedulerWeb.Data
 
             var exceptionType = result.FirstOrDefault();
 
-            // Get associated schedule exceptions if needed
             if (exceptionType != null)
             {
                 var exceptionsSql = @"
-            SELECT *
-            FROM ScheduleExceptions
-            WHERE ExceptionTypeID = @ExceptionTypeID";
+                    SELECT * FROM ScheduleExceptions WHERE ExceptionTypeID = @ExceptionTypeID";
 
-                var exceptions = await conn.QueryAsync<ScheduleException>(
-                    exceptionsSql,
-                    new { ExceptionTypeID = exceptionTypeId }
-                );
-
+                var exceptions = await conn.QueryAsync<ScheduleException>(exceptionsSql, new { ExceptionTypeID = exceptionTypeId });
                 exceptionType.ScheduleExceptions = exceptions.ToList();
             }
 
@@ -634,15 +430,15 @@ namespace SchedulerWeb.Data
             using var conn = CreateConnection();
 
             var sql = @"
-        INSERT INTO ExceptionTypes (
-            TenantID, TypeName, Description, IsActive, SortOrder, 
-            CreatedDate, CreatedBy, ModifiedDate, ModifiedBy
-        )
-        VALUES (
-            @TenantID, @TypeName, @Description, @IsActive, @SortOrder,
-            GETDATE(), @CreatedBy, GETDATE(), @ModifiedBy
-        );
-        SELECT CAST(SCOPE_IDENTITY() as int);";
+                INSERT INTO ExceptionTypes (
+                    TenantID, TypeName, Description, IsActive, SortOrder, 
+                    CreatedDate, CreatedBy, ModifiedDate, ModifiedBy
+                )
+                VALUES (
+                    @TenantID, @TypeName, @Description, @IsActive, @SortOrder,
+                    GETDATE(), @CreatedBy, GETDATE(), @ModifiedBy
+                );
+                SELECT CAST(SCOPE_IDENTITY() as int);";
 
             return await conn.ExecuteScalarAsync<int>(sql, exceptionType);
         }
@@ -652,14 +448,14 @@ namespace SchedulerWeb.Data
             using var conn = CreateConnection();
 
             var sql = @"
-        UPDATE ExceptionTypes
-        SET TypeName = @TypeName,
-            Description = @Description,
-            IsActive = @IsActive,
-            SortOrder = @SortOrder,
-            ModifiedDate = GETDATE(),
-            ModifiedBy = @ModifiedBy
-        WHERE ExceptionTypeID = @ExceptionTypeID";
+                UPDATE ExceptionTypes
+                SET TypeName = @TypeName,
+                    Description = @Description,
+                    IsActive = @IsActive,
+                    SortOrder = @SortOrder,
+                    ModifiedDate = GETDATE(),
+                    ModifiedBy = @ModifiedBy
+                WHERE ExceptionTypeID = @ExceptionTypeID";
 
             await conn.ExecuteAsync(sql, exceptionType);
         }
@@ -669,10 +465,9 @@ namespace SchedulerWeb.Data
             using var conn = CreateConnection();
 
             var sql = @"
-        UPDATE ExceptionTypes
-        SET IsActive = 0,
-            ModifiedDate = GETDATE()
-        WHERE ExceptionTypeID = @ExceptionTypeID";
+                UPDATE ExceptionTypes
+                SET IsActive = 0, ModifiedDate = GETDATE()
+                WHERE ExceptionTypeID = @ExceptionTypeID";
 
             await conn.ExecuteAsync(sql, new { ExceptionTypeID = exceptionTypeId });
         }
@@ -682,10 +477,9 @@ namespace SchedulerWeb.Data
             using var conn = CreateConnection();
 
             var sql = @"
-        UPDATE ExceptionTypes
-        SET IsActive = 1,
-            ModifiedDate = GETDATE()
-        WHERE ExceptionTypeID = @ExceptionTypeID";
+                UPDATE ExceptionTypes
+                SET IsActive = 1, ModifiedDate = GETDATE()
+                WHERE ExceptionTypeID = @ExceptionTypeID";
 
             await conn.ExecuteAsync(sql, new { ExceptionTypeID = exceptionTypeId });
         }
@@ -694,11 +488,7 @@ namespace SchedulerWeb.Data
         {
             using var conn = CreateConnection();
 
-            var sql = @"
-        SELECT COUNT(*)
-        FROM ScheduleExceptions
-        WHERE ExceptionTypeID = @ExceptionTypeID";
-
+            var sql = "SELECT COUNT(*) FROM ScheduleExceptions WHERE ExceptionTypeID = @ExceptionTypeID";
             return await conn.ExecuteScalarAsync<int>(sql, new { ExceptionTypeID = exceptionTypeId });
         }
 
@@ -707,11 +497,11 @@ namespace SchedulerWeb.Data
             using var conn = CreateConnection();
 
             var sql = @"
-        SELECT *
-        FROM ExceptionTypes
-        WHERE TenantID = @TenantID 
-          AND (IsActive = 1 OR (@CurrentExceptionTypeID IS NOT NULL AND ExceptionTypeID = @CurrentExceptionTypeID))
-        ORDER BY SortOrder, TypeName";
+                SELECT *
+                FROM ExceptionTypes
+                WHERE TenantID = @TenantID 
+                  AND (IsActive = 1 OR (@CurrentExceptionTypeID IS NOT NULL AND ExceptionTypeID = @CurrentExceptionTypeID))
+                ORDER BY SortOrder, TypeName";
 
             var types = await conn.QueryAsync<ExceptionType>(sql, new
             {
@@ -724,180 +514,8 @@ namespace SchedulerWeb.Data
 
         #endregion
 
-        //public async Task<bool> SaveOpeningHoursAsync(int scheduleId, List<OpeningHours> hours)
-        //{
-        //    using var conn = CreateConnection();
+        #region Schedule Status
 
-        //    // Delete existing and insert new
-        //    await conn.ExecuteAsync("DELETE FROM OpeningHours WHERE ScheduleID = @ScheduleID", new { ScheduleID = scheduleId });
-
-        //    var sql = @"
-        //        INSERT INTO OpeningHours (ScheduleID, DayOfWeek, Period1_StartTime, Period1_EndTime, Period2_StartTime, Period2_EndTime, IsClosed)
-        //        VALUES (@ScheduleID, @DayOfWeek, @Period1_StartTime, @Period1_EndTime, @Period2_StartTime, @Period2_EndTime, @IsClosed)";
-
-        //    await conn.ExecuteAsync(sql, hours);
-        //    return true;
-        //}
-
-        // Get exceptions
-        public async Task<List<ScheduleException>> GetExceptionsAsync(int scheduleId, DateTime? startDate = null, DateTime? endDate = null)
-        {
-            using var conn = CreateConnection();
-
-            startDate ??= DateTime.Now.AddMonths(-1);
-            endDate ??= DateTime.Now.AddMonths(6);
-
-            var sql = @"
-        SELECT *
-        FROM ScheduleExceptions
-        WHERE ScheduleID = @ScheduleID
-            AND IsActive = 1                    -- ← ADD THIS LINE
-            AND EndDateTime >= @StartDate
-            AND StartDateTime <= @EndDate
-        ORDER BY StartDateTime";
-
-            var exceptions = await conn.QueryAsync<ScheduleException>(sql, new
-            {
-                ScheduleID = scheduleId,
-                StartDate = startDate,
-                EndDate = endDate
-            });
-
-            return exceptions.ToList();
-        }
-
-        // Get exception by ID
-        public async Task<ScheduleException?> GetExceptionByIdAsync(int exceptionId)
-        {
-            using var conn = CreateConnection();
-
-            var sql = "SELECT * FROM ScheduleExceptions WHERE ExceptionID = @ExceptionID";
-            return await conn.QueryFirstOrDefaultAsync<ScheduleException>(sql, new { ExceptionID = exceptionId });
-        }
-
-        // Create exception
-        public async Task<int> CreateExceptionAsync(ScheduleException exception)
-        {
-            using var conn = CreateConnection();
-
-            var sql = @"
-               INSERT INTO ScheduleExceptions (
-                   ScheduleID, ExceptionName, StartDateTime, EndDateTime, ExceptionType, ExceptionTypeID, Status,
-                   ClosedMessagePrompt, ClosedMessageAudioFile, RedirectToNumber, ClearCall, 
-                   IsRecurring, RecurrencePattern, RecurrenceGroupID,
-                   IsActive, CreatedDate, ModifiedDate, CreatedBy
-               )
-               VALUES (
-                   @ScheduleID, @ExceptionName, @StartDateTime, @EndDateTime, @ExceptionType, @ExceptionTypeID, @Status,
-                   @ClosedMessagePrompt, @ClosedMessageAudioFile, @RedirectToNumber, @ClearCall,
-                   @IsRecurring, @RecurrencePattern, @RecurrenceGroupID,
-                   @IsActive, GETDATE(), GETDATE(), @CreatedBy
-               );
-               SELECT CAST(SCOPE_IDENTITY() as int);";
-
-            //var sql = @"
-            //    INSERT INTO ScheduleExceptions (
-            //        ScheduleID, ExceptionName, StartDateTime, EndDateTime, ExceptionType, Status,
-            //        ClosedMessagePrompt, ClosedMessageAudioFile, RedirectToNumber, ClearCall, 
-            //        IsRecurring, RecurrencePattern, RecurrenceGroupID,
-            //        IsActive, CreatedDate, ModifiedDate, CreatedBy
-            //    )
-            //    VALUES (
-            //        @ScheduleID, @ExceptionName, @StartDateTime, @EndDateTime, @ExceptionType, @Status,
-            //        @ClosedMessagePrompt, @ClosedMessageAudioFile, @RedirectToNumber, @ClearCall,
-            //        @IsRecurring, @RecurrencePattern, @RecurrenceGroupID,
-            //        @IsActive, GETDATE(), GETDATE(), @CreatedBy
-            //    );
-            //    SELECT CAST(SCOPE_IDENTITY() as int);";
-            //    var sql = @"
-            //INSERT INTO ScheduleExceptions (
-            //    ScheduleID, ExceptionName, StartDateTime, EndDateTime, ExceptionType, Status,
-            //    ClosedMessagePrompt, ClosedMessageAudioFile, RedirectToNumber, ClearCall, IsRecurring, RecurrencePattern,
-            //    IsActive, CreatedDate, ModifiedDate, CreatedBy
-            //)
-            //VALUES (
-            //    @ScheduleID, @ExceptionName, @StartDateTime, @EndDateTime, @ExceptionType, @Status,
-            //    @ClosedMessagePrompt, @ClosedMessageAudioFile, @RedirectToNumber, @ClearCall, @IsRecurring, @RecurrencePattern,
-            //    @IsActive, GETDATE(), GETDATE(), @CreatedBy
-            //);
-            //SELECT CAST(SCOPE_IDENTITY() as int);";
-
-            return await conn.ExecuteScalarAsync<int>(sql, exception);
-        }
-
-        // Update exception
-        public async Task<bool> UpdateExceptionAsync(ScheduleException exception)
-        {
-            using var conn = CreateConnection();
-
-            var sql = @"
-            UPDATE ScheduleExceptions
-            SET ExceptionName = @ExceptionName,
-                StartDateTime = @StartDateTime,
-                EndDateTime = @EndDateTime,
-                ExceptionType = @ExceptionType,
-                ExceptionTypeID = @ExceptionTypeID,
-                Status = @Status,
-                ClosedMessagePrompt = @ClosedMessagePrompt,
-                ClosedMessageAudioFile = @ClosedMessageAudioFile,
-                RedirectToNumber = @RedirectToNumber,
-                ClearCall = @ClearCall,
-                IsRecurring = @IsRecurring,
-                RecurrencePattern = @RecurrencePattern,
-                ModifiedDate = GETDATE(),
-                ModifiedBy = @ModifiedBy
-            WHERE ExceptionID = @ExceptionID";
-            //    var sql = @"
-            //UPDATE ScheduleExceptions
-            //SET ExceptionName = @ExceptionName,
-            //    StartDateTime = @StartDateTime,
-            //    EndDateTime = @EndDateTime,
-            //    ExceptionType = @ExceptionType,
-            //    Status = @Status,
-            //    ClosedMessagePrompt = @ClosedMessagePrompt,
-            //    ClosedMessageAudioFile = @ClosedMessageAudioFile,
-            //    RedirectToNumber = @RedirectToNumber,
-            //    ClearCall = @ClearCall,
-            //    IsRecurring = @IsRecurring,
-            //    RecurrencePattern = @RecurrencePattern,
-            //    ModifiedDate = GETDATE(),
-            //    ModifiedBy = @ModifiedBy
-            //WHERE ExceptionID = @ExceptionID";
-
-            var rows = await conn.ExecuteAsync(sql, exception);
-            return rows > 0;
-        }
-
-        // Delete entire recurring series
-        public async Task<bool> DeleteRecurringSeriesAsync(Guid recurrenceGroupId)
-        {
-            using var conn = CreateConnection();
-
-            var sql = "UPDATE ScheduleExceptions SET IsActive = 0 WHERE RecurrenceGroupID = @RecurrenceGroupID";
-            var rows = await conn.ExecuteAsync(sql, new { RecurrenceGroupID = recurrenceGroupId });
-            return rows > 0;
-        }
-
-        // Get count of exceptions in a series
-        public async Task<int> GetRecurringSeriesCountAsync(Guid recurrenceGroupId)
-        {
-            using var conn = CreateConnection();
-
-            var sql = "SELECT COUNT(*) FROM ScheduleExceptions WHERE RecurrenceGroupID = @RecurrenceGroupID AND IsActive = 1";
-            return await conn.ExecuteScalarAsync<int>(sql, new { RecurrenceGroupID = recurrenceGroupId });
-        }
-
-        // Delete exception
-        public async Task<bool> DeleteExceptionAsync(int exceptionId)
-        {
-            using var conn = CreateConnection();
-
-            var sql = "UPDATE ScheduleExceptions SET IsActive = 0 WHERE ExceptionID = @ExceptionID";
-            var rows = await conn.ExecuteAsync(sql, new { ExceptionID = exceptionId });
-            return rows > 0;
-        }
-
-        // Get schedule status
         public async Task<ScheduleStatusResult> GetScheduleStatusAsync(int scheduleId, DateTime? checkDateTime = null)
         {
             using var conn = CreateConnection();
@@ -911,361 +529,6 @@ namespace SchedulerWeb.Data
             return result ?? new ScheduleStatusResult();
         }
 
-        // Get all tenants
-        public async Task<List<Tenant>> GetAllTenantsAsync()
-        {
-            using var conn = CreateConnection();
-
-            var sql = "SELECT * FROM Tenants WHERE IsActive = 1 ORDER BY TenantName";
-            var tenants = await conn.QueryAsync<Tenant>(sql);
-            return tenants.ToList();
-        }
-
-        // Get all groups
-        public async Task<List<ScheduleGroup>> GetAllGroupsAsync()
-        {
-            using var conn = CreateConnection();
-
-            var sql = @"
-         SELECT g.*, COUNT(DISTINCT s.ScheduleID) AS ScheduleCount
-        FROM ScheduleGroups g
-        LEFT JOIN ScheduleGroupMembers m ON g.GroupID = m.GroupID
-        LEFT JOIN Schedules s ON m.ScheduleID = s.ScheduleID AND s.IsActive = 1
-        WHERE g.IsActive = 1
-        --GROUP BY g.GroupID, g.GroupName, g.Description, g.IsActive, g.CreatedDate, g.CreatedBy
-        GROUP BY g.GroupID, g.GroupName, g.Description, g.TenantID, g.IsActive, g.CreatedDate, g.CreatedBy
-        ORDER BY g.GroupName";
-
-            var groups = await conn.QueryAsync<ScheduleGroup>(sql);
-            return groups.ToList();
-        }
-
-        // Get group by ID with schedules
-        public async Task<ScheduleGroup?> GetGroupByIdAsync(int groupId)
-        {
-            using var conn = CreateConnection();
-
-            var sql = @"
-        SELECT * FROM ScheduleGroups WHERE GroupID = @GroupID";
-
-            var group = await conn.QueryFirstOrDefaultAsync<ScheduleGroup>(sql, new { GroupID = groupId });
-
-            if (group != null)
-            {
-                group.Schedules = (await GetSchedulesInGroupAsync(groupId)).ToList();
-            }
-
-            return group;
-        }
-
-        // Create group
-        public async Task<int> CreateGroupAsync(ScheduleGroup group)
-        {
-            using var conn = CreateConnection();
-
-            var sql = @"
-        INSERT INTO ScheduleGroups (GroupName, Description, IsActive, CreatedDate, CreatedBy)
-        VALUES (@GroupName, @Description, @IsActive, GETDATE(), @CreatedBy);
-        SELECT CAST(SCOPE_IDENTITY() as int);";
-
-            return await conn.ExecuteScalarAsync<int>(sql, group);
-        }
-
-        // Update group
-        public async Task<bool> UpdateGroupAsync(ScheduleGroup group)
-        {
-            using var conn = CreateConnection();
-
-            var sql = @"
-        UPDATE ScheduleGroups
-        SET GroupName = @GroupName,
-            Description = @Description,
-            IsActive = @IsActive
-        WHERE GroupID = @GroupID";
-
-            var rows = await conn.ExecuteAsync(sql, group);
-            return rows > 0;
-        }
-
-        // Delete group
-        public async Task<bool> DeleteGroupAsync(int groupId)
-        {
-            using var conn = CreateConnection();
-
-            // Step 1: Remove all schedule memberships from this group
-            // This FREES the schedules - they remain in Schedules table
-            var deleteMembersSql = "DELETE FROM ScheduleGroupMembers WHERE GroupID = @GroupID";
-            await conn.ExecuteAsync(deleteMembersSql, new { GroupID = groupId });
-
-            // Step 2: Remove user access entries for this group
-            var deleteAccessSql = "DELETE FROM UserGroupAccess WHERE GroupID = @GroupID";
-            await conn.ExecuteAsync(deleteAccessSql, new { GroupID = groupId });
-
-            // Step 3: Delete the group itself (hard delete)
-            var deleteGroupSql = "DELETE FROM ScheduleGroups WHERE GroupID = @GroupID";
-            var rows = await conn.ExecuteAsync(deleteGroupSql, new { GroupID = groupId });
-
-            return rows > 0;
-            //var sql = "UPDATE ScheduleGroups SET IsActive = 0 WHERE GroupID = @GroupID";
-            //var rows = await conn.ExecuteAsync(sql, new { GroupID = groupId });
-            //return rows > 0;
-
-        }
-
-
-
-        // Get schedules in group
-        public async Task<List<Schedule>> GetSchedulesInGroupAsync(int groupId)
-        {
-            using var conn = CreateConnection();
-
-            var sql = @"
-        SELECT s.*, t.*
-        FROM Schedules s
-        INNER JOIN Tenants t ON s.TenantID = t.TenantID
-        INNER JOIN ScheduleGroupMembers m ON s.ScheduleID = m.ScheduleID
-        WHERE m.GroupID = @GroupID
-            AND s.IsActive = 1
-        ORDER BY s.ScheduleName";
-
-            var schedules = await conn.QueryAsync<Schedule, Tenant, Schedule>(
-                sql,
-                (schedule, tenant) =>
-                {
-                    schedule.Tenant = tenant;
-                    return schedule;
-                },
-                new { GroupID = groupId },
-                splitOn: "TenantID"
-            );
-
-            return schedules.ToList();
-        }
-
-        // Add schedule to group
-        public async Task<bool> AddScheduleToGroupAsync(int groupId, int scheduleId, string addedBy)
-        {
-            using var conn = CreateConnection();
-
-            var sql = @"
-        IF NOT EXISTS (SELECT 1 FROM ScheduleGroupMembers WHERE GroupID = @GroupID AND ScheduleID = @ScheduleID)
-        BEGIN
-            INSERT INTO ScheduleGroupMembers (GroupID, ScheduleID, AddedDate, AddedBy)
-            VALUES (@GroupID, @ScheduleID, GETDATE(), @AddedBy);
-        END";
-
-            await conn.ExecuteAsync(sql, new { GroupID = groupId, ScheduleID = scheduleId, AddedBy = addedBy });
-            return true;
-        }
-
-        // Remove schedule from group
-        public async Task<bool> RemoveScheduleFromGroupAsync(int groupId, int scheduleId)
-        {
-            using var conn = CreateConnection();
-
-            var sql = "DELETE FROM ScheduleGroupMembers WHERE GroupID = @GroupID AND ScheduleID = @ScheduleID";
-            var rows = await conn.ExecuteAsync(sql, new { GroupID = groupId, ScheduleID = scheduleId });
-            return rows > 0;
-        }
-
-        // Get user accessible groups
-        //public async Task<List<ScheduleGroup>> GetUserAccessibleGroupsAsync(string username)
-        //{
-        //    using var conn = CreateConnection();
-
-        //    var sql = @"
-        //SELECT g.*, COUNT(m.ScheduleID) AS ScheduleCount
-        //FROM ScheduleGroups g
-        //INNER JOIN UserGroupAccess u ON g.GroupID = u.GroupID
-        //LEFT JOIN ScheduleGroupMembers m ON g.GroupID = m.GroupID
-        //WHERE g.IsActive = 1 AND u.Username = @Username
-        //GROUP BY g.GroupID, g.GroupName, g.Description, g.IsActive, g.CreatedDate, g.CreatedBy
-        //ORDER BY g.GroupName";
-
-        //    var groups = await conn.QueryAsync<ScheduleGroup>(sql, new { Username = username });
-        //    return groups.ToList();
-        //}
-
-        // Get user accessible schedules
-        // Remove the duplicate GetUserAccessibleSchedulesAsync(string username) method
-        // and keep only this overloaded version that handles both cases:
-
-        /// <summary>
-        /// Get schedules that user has access to based on group membership
-        /// Admins see all schedules
-        /// </summary>
-        public async Task<List<Schedule>> GetUserAccessibleSchedulesAsync(string username, int? tenantId = null)
-        {
-            using var conn = CreateConnection();
-
-            // This query returns:
-            // 1. Schedules from groups the user has access to
-            // 2. Schedules not in any group (ungrouped schedules are visible to everyone)
-            var sql = @"
-        SELECT DISTINCT s.*, t.TenantName, t.TenantCode, t.IsActive as TenantIsActive
-        FROM Schedules s
-        INNER JOIN Tenants t ON s.TenantID = t.TenantID
-        LEFT JOIN ScheduleGroupMembers sgm ON s.ScheduleID = sgm.ScheduleID
-        LEFT JOIN UserGroupAccess uga ON sgm.GroupID = uga.GroupID AND uga.Username = @Username
-        WHERE (@TenantID IS NULL OR s.TenantID = @TenantID)
-            AND s.IsActive = 1
-            AND (
-                uga.Username IS NOT NULL
-                OR
-                sgm.GroupID IS NULL
-            )
-        ORDER BY s.ScheduleName";
-
-            var schedules = await conn.QueryAsync<Schedule, Tenant, Schedule>(
-                sql,
-                (schedule, tenant) =>
-                {
-                    schedule.Tenant = tenant;
-                    return schedule;
-                },
-                new { Username = username, TenantID = tenantId },
-                splitOn: "TenantName"
-            );
-
-            return schedules.ToList();
-        }
-
-        // Overload without tenant parameter - calls the main method
-        public async Task<List<Schedule>> GetUserAccessibleSchedulesAsync(string username)
-        {
-            return await GetUserAccessibleSchedulesAsync(username, null);
-        }
-
-        // Grant user access
-        public async Task<bool> GrantUserAccessAsync(string username, int groupId, string accessLevel, string grantedBy)
-        {
-            using var conn = CreateConnection();
-
-            var sql = @"
-        IF EXISTS (SELECT 1 FROM UserGroupAccess WHERE Username = @Username AND GroupID = @GroupID)
-        BEGIN
-            UPDATE UserGroupAccess 
-            SET AccessLevel = @AccessLevel
-            WHERE Username = @Username AND GroupID = @GroupID;
-        END
-        ELSE
-        BEGIN
-            INSERT INTO UserGroupAccess (Username, GroupID, AccessLevel, GrantedDate, GrantedBy)
-            VALUES (@Username, @GroupID, @AccessLevel, GETDATE(), @GrantedBy);
-        END";
-
-            await conn.ExecuteAsync(sql, new { Username = username, GroupID = groupId, AccessLevel = accessLevel, GrantedBy = grantedBy });
-            return true;
-        }
-
-        // Revoke user access
-        public async Task<bool> RevokeUserAccessAsync(string username, int groupId)
-        {
-            using var conn = CreateConnection();
-
-            var sql = "DELETE FROM UserGroupAccess WHERE Username = @Username AND GroupID = @GroupID";
-            var rows = await conn.ExecuteAsync(sql, new { Username = username, GroupID = groupId });
-            return rows > 0;
-        }
-
-        // Get user access level
-        public async Task<string?> GetUserAccessLevelAsync(string username, int groupId)
-        {
-            using var conn = CreateConnection();
-
-            var sql = "SELECT AccessLevel FROM UserGroupAccess WHERE Username = @Username AND GroupID = @GroupID";
-            return await conn.QueryFirstOrDefaultAsync<string>(sql, new { Username = username, GroupID = groupId });
-        }
-
-        // Get group names for a single schedule
-        public async Task<List<string>> GetScheduleGroupNamesAsync(int scheduleId)
-        {
-            using var conn = CreateConnection();
-
-            var sql = @"
-        SELECT g.GroupName
-        FROM ScheduleGroups g
-        INNER JOIN ScheduleGroupMembers m ON g.GroupID = m.GroupID
-        WHERE m.ScheduleID = @ScheduleID AND g.IsActive = 1
-        ORDER BY g.GroupName";
-
-            var groupNames = await conn.QueryAsync<string>(sql, new { ScheduleID = scheduleId });
-            return groupNames.ToList();
-        }
-
-        // Get groups for multiple schedules (more efficient for bulk operations)
-        public async Task<Dictionary<int, List<string>>> GetScheduleGroupNamesBulkAsync(IEnumerable<int> scheduleIds)
-        {
-            using var conn = CreateConnection();
-
-            var sql = @"
-        SELECT m.ScheduleID, g.GroupName
-        FROM ScheduleGroupMembers m
-        INNER JOIN ScheduleGroups g ON m.GroupID = g.GroupID
-        WHERE m.ScheduleID IN @ScheduleIds AND g.IsActive = 1
-        ORDER BY m.ScheduleID, g.GroupName";
-
-            var results = await conn.QueryAsync<(int ScheduleID, string GroupName)>(
-                sql,
-                new { ScheduleIds = scheduleIds }
-            );
-
-            // Group by ScheduleID
-            return results
-                .GroupBy(r => r.ScheduleID)
-                .ToDictionary(
-                    g => g.Key,
-                    g => g.Select(x => x.GroupName).ToList()
-                );
-        }
-
-        public async Task<List<Schedule>> GetSchedulesByUserGroupsAsync(string username, int tenantId)
-        {
-            using var connection = new SqlConnection(_connectionString);
-
-            var sql = @"
-        SELECT DISTINCT s.*
-        FROM Schedules s
-        INNER JOIN ScheduleGroupMembers sgm ON s.ScheduleID = sgm.ScheduleID
-        INNER JOIN UserGroupAccess uga ON sgm.GroupID = uga.GroupID
-        WHERE s.TenantID = @TenantId
-          AND s.IsActive = 1
-          AND uga.Username = @Username
-        ORDER BY s.ScheduleName";
-
-            var schedules = await connection.QueryAsync<Schedule>(sql, new
-            {
-                Username = username,
-                TenantId = tenantId
-            });
-
-            return schedules.AsList();
-        }
-
-
-        public async Task<bool> CanUserEditScheduleViaGroupAsync(string username, int scheduleId)
-        {
-            using var connection = new SqlConnection(_connectionString);
-
-            var sql = @"
-        SELECT COUNT(*)
-        FROM UserGroupAccess uga
-        INNER JOIN ScheduleGroupMembers sgm ON uga.GroupID = sgm.GroupID
-        WHERE uga.Username = @Username
-          AND sgm.ScheduleID = @ScheduleId
-          AND uga.AccessLevel IN ('Edit', 'Admin')"; 
-
-            var count = await connection.ExecuteScalarAsync<int>(sql, new
-            {
-                Username = username,
-                ScheduleId = scheduleId
-            });
-
-            return count > 0;
-        }
-
-
-        // Get status for multiple schedules (more efficient for bulk operations)
         public async Task<Dictionary<int, string>> GetScheduleStatusesBulkAsync(IEnumerable<int> scheduleIds, DateTime? checkDateTime = null)
         {
             using var conn = CreateConnection();
@@ -1273,8 +536,6 @@ namespace SchedulerWeb.Data
             var statusDict = new Dictionary<int, string>();
             var checkTime = checkDateTime ?? DateTime.Now;
 
-            // Call stored procedure for each schedule
-            // Note: This could be optimized with a bulk stored procedure if needed
             foreach (var scheduleId in scheduleIds)
             {
                 try
@@ -1294,6 +555,668 @@ namespace SchedulerWeb.Data
 
             return statusDict;
         }
+
+        #endregion
+
+        #region Tenants
+
+        public async Task<List<Tenant>> GetAllTenantsAsync()
+        {
+            using var conn = CreateConnection();
+
+            var sql = "SELECT * FROM Tenants WHERE IsActive = 1 ORDER BY TenantName";
+            var tenants = await conn.QueryAsync<Tenant>(sql);
+            return tenants.ToList();
+        }
+
+        public async Task<Tenant?> GetTenantByIdAsync(int tenantId)
+        {
+            var sql = "SELECT * FROM Tenants WHERE TenantID = @TenantID";
+
+            using var connection = new SqlConnection(_connectionString);
+            return await connection.QueryFirstOrDefaultAsync<Tenant>(sql, new { TenantID = tenantId });
+        }
+
+        #endregion
+
+         // PART 2: User Access Methods - Phase 2 Updates
+        
+        #region PHASE 2: User Access - NEW UserID-based Methods
+
+        /// <summary>
+        /// PHASE 2: Get schedules user has access to (by UserID)
+        /// Includes schedules from user's groups + ungrouped schedules
+        /// </summary>
+        public async Task<List<Schedule>> GetUserAccessibleSchedulesAsync(int userId, int? tenantId = null)
+        {
+            using var conn = CreateConnection();
+
+            var sql = @"
+                SELECT DISTINCT s.*, t.TenantName, t.TenantCode, t.IsActive as TenantIsActive
+                FROM Schedules s
+                INNER JOIN Tenants t ON s.TenantID = t.TenantID
+                LEFT JOIN ScheduleGroupMembers sgm ON s.ScheduleID = sgm.ScheduleID
+                LEFT JOIN UserGroupAccess uga ON sgm.GroupID = uga.GroupID AND uga.UserID = @UserID
+                WHERE (@TenantID IS NULL OR s.TenantID = @TenantID)
+                    AND s.IsActive = 1
+                    AND (
+                        uga.UserID IS NOT NULL
+                        OR
+                        sgm.GroupID IS NULL
+                    )
+                ORDER BY s.ScheduleName";
+
+            var schedules = await conn.QueryAsync<Schedule, Tenant, Schedule>(
+                sql,
+                (schedule, tenant) =>
+                {
+                    schedule.Tenant = tenant;
+                    return schedule;
+                },
+                new { UserID = userId, TenantID = tenantId },
+                splitOn: "TenantName"
+            );
+
+            return schedules.ToList();
+        }
+
+        /// <summary>
+        /// PHASE 2: Get schedules from user's groups only (by UserID)
+        /// Does NOT include ungrouped schedules
+        /// </summary>
+        public async Task<List<Schedule>> GetSchedulesByUserGroupsAsync(int userId, int tenantId)
+        {
+            using var connection = new SqlConnection(_connectionString);
+
+            var sql = @"
+                SELECT DISTINCT s.*
+                FROM Schedules s
+                INNER JOIN ScheduleGroupMembers sgm ON s.ScheduleID = sgm.ScheduleID
+                INNER JOIN UserGroupAccess uga ON sgm.GroupID = uga.GroupID
+                WHERE s.TenantID = @TenantId
+                  AND s.IsActive = 1
+                  AND uga.UserID = @UserID
+                ORDER BY s.ScheduleName";
+
+            var schedules = await connection.QueryAsync<Schedule>(sql, new
+            {
+                UserID = userId,
+                TenantId = tenantId
+            });
+
+            return schedules.AsList();
+        }
+
+        /// <summary>
+        /// PHASE 2: Get groups user has access to (by UserID)
+        /// </summary>
+        public async Task<List<ScheduleGroup>> GetUserAccessibleGroupsAsync(int userId)
+        {
+            using var conn = CreateConnection();
+
+            var sql = @"
+                SELECT g.*, COUNT(DISTINCT s.ScheduleID) AS ScheduleCount
+                FROM ScheduleGroups g
+                INNER JOIN UserGroupAccess u ON g.GroupID = u.GroupID
+                LEFT JOIN ScheduleGroupMembers m ON g.GroupID = m.GroupID
+                LEFT JOIN Schedules s ON m.ScheduleID = s.ScheduleID AND s.IsActive = 1
+                WHERE g.IsActive = 1 AND u.UserID = @UserID
+                GROUP BY g.GroupID, g.GroupName, g.Description, g.TenantID, g.IsActive, g.CreatedDate, g.CreatedBy
+                ORDER BY g.GroupName";
+
+            var groups = await conn.QueryAsync<ScheduleGroup>(sql, new { UserID = userId });
+            return groups.ToList();
+        }
+
+        /// <summary>
+        /// PHASE 2: Check if user can edit schedule via group (by UserID)
+        /// </summary>
+        public async Task<bool> CanUserEditScheduleViaGroupAsync(int userId, int scheduleId)
+        {
+            using var connection = new SqlConnection(_connectionString);
+
+            var sql = @"
+                SELECT COUNT(*)
+                FROM UserGroupAccess uga
+                INNER JOIN ScheduleGroupMembers sgm ON uga.GroupID = sgm.GroupID
+                WHERE uga.UserID = @UserID
+                  AND sgm.ScheduleID = @ScheduleId
+                  AND uga.AccessLevel IN ('Edit', 'Admin')";
+
+            var count = await connection.ExecuteScalarAsync<int>(sql, new
+            {
+                UserID = userId,
+                ScheduleId = scheduleId
+            });
+
+            return count > 0;
+        }
+
+        /// <summary>
+        /// PHASE 2: Grant user access to group (by UserID)
+        /// </summary>
+        public async Task<bool> GrantUserAccessAsync(int userId, int groupId, string accessLevel, string grantedBy)
+        {
+            using var conn = CreateConnection();
+
+            var checkSql = "SELECT COUNT(*) FROM UserGroupAccess WHERE UserID = @UserID AND GroupID = @GroupID";
+            var exists = await conn.ExecuteScalarAsync<int>(checkSql, new { UserID = userId, GroupID = groupId }) > 0;
+
+            if (exists)
+            {
+                var updateSql = @"
+                    UPDATE UserGroupAccess
+                    SET AccessLevel = @AccessLevel,
+                        GrantedBy = @GrantedBy,
+                        GrantedDate = GETDATE()
+                    WHERE UserID = @UserID AND GroupID = @GroupID";
+
+                var rows = await conn.ExecuteAsync(updateSql, new
+                {
+                    UserID = userId,
+                    GroupID = groupId,
+                    AccessLevel = accessLevel,
+                    GrantedBy = grantedBy
+                });
+
+                return rows > 0;
+            }
+            else
+            {
+                var usernameSql = "SELECT Username FROM Users WHERE UserID = @UserID";
+                var username = await conn.ExecuteScalarAsync<string>(usernameSql, new { UserID = userId });
+
+                var insertSql = @"
+                    INSERT INTO UserGroupAccess (UserID, Username, GroupID, AccessLevel, GrantedDate, GrantedBy)
+                    VALUES (@UserID, @Username, @GroupID, @AccessLevel, GETDATE(), @GrantedBy)";
+
+                var rows = await conn.ExecuteAsync(insertSql, new
+                {
+                    UserID = userId,
+                    Username = username,
+                    GroupID = groupId,
+                    AccessLevel = accessLevel,
+                    GrantedBy = grantedBy
+                });
+
+                return rows > 0;
+            }
+        }
+
+        /// <summary>
+        /// PHASE 2: Revoke user access from group (by UserID)
+        /// </summary>
+        public async Task<bool> RevokeUserAccessAsync(int userId, int groupId)
+        {
+            using var conn = CreateConnection();
+
+            var sql = "DELETE FROM UserGroupAccess WHERE UserID = @UserID AND GroupID = @GroupID";
+            var rows = await conn.ExecuteAsync(sql, new { UserID = userId, GroupID = groupId });
+            return rows > 0;
+        }
+
+        /// <summary>
+        /// PHASE 2: Check if user has access to group (by UserID)
+        /// </summary>
+        public async Task<bool> HasUserGroupAccessAsync(int userId, int groupId)
+        {
+            using var conn = CreateConnection();
+
+            var sql = "SELECT COUNT(*) FROM UserGroupAccess WHERE UserID = @UserID AND GroupID = @GroupID";
+            var count = await conn.ExecuteScalarAsync<int>(sql, new { UserID = userId, GroupID = groupId });
+            return count > 0;
+        }
+
+        /// <summary>
+        /// PHASE 2: Get user's access level for group (by UserID)
+        /// </summary>
+        public async Task<string?> GetUserGroupAccessLevelAsync(int userId, int groupId)
+        {
+            using var conn = CreateConnection();
+
+            var sql = "SELECT AccessLevel FROM UserGroupAccess WHERE UserID = @UserID AND GroupID = @GroupID";
+            return await conn.QueryFirstOrDefaultAsync<string>(sql, new { UserID = userId, GroupID = groupId });
+        }
+
+        #endregion
+
+        #region PHASE 2: Backward Compatible - Username-based Methods
+
+        /// <summary>
+        /// BACKWARD COMPATIBLE: Get schedules user has access to (by Username)
+        /// Converts Username to UserID and calls new method
+        /// </summary>
+        public async Task<List<Schedule>> GetUserAccessibleSchedulesAsync(string username, int? tenantId = null)
+        {
+            using var conn = CreateConnection();
+
+            var userId = await conn.ExecuteScalarAsync<int>(
+                "SELECT UserID FROM Users WHERE Username = @Username",
+                new { Username = username });
+
+            if (userId == 0)
+                return new List<Schedule>();
+
+            return await GetUserAccessibleSchedulesAsync(userId, tenantId);
+        }
+
+        /// <summary>
+        /// BACKWARD COMPATIBLE: Get schedules user has access to (by Username, no tenant)
+        /// </summary>
+        public async Task<List<Schedule>> GetUserAccessibleSchedulesAsync(string username)
+        {
+            return await GetUserAccessibleSchedulesAsync(username, null);
+        }
+
+        /// <summary>
+        /// BACKWARD COMPATIBLE: Get schedules from user's groups (by Username)
+        /// </summary>
+        public async Task<List<Schedule>> GetSchedulesByUserGroupsAsync(string username, int tenantId)
+        {
+            using var conn = CreateConnection();
+
+            var userId = await conn.ExecuteScalarAsync<int>(
+                "SELECT UserID FROM Users WHERE Username = @Username",
+                new { Username = username });
+
+            if (userId == 0)
+                return new List<Schedule>();
+
+            return await GetSchedulesByUserGroupsAsync(userId, tenantId);
+        }
+
+        /// <summary>
+        /// BACKWARD COMPATIBLE: Get groups user has access to (by Username)
+        /// </summary>
+        public async Task<List<ScheduleGroup>> GetUserAccessibleGroupsAsync(string username)
+        {
+            using var conn = CreateConnection();
+
+            var userId = await conn.ExecuteScalarAsync<int>(
+                "SELECT UserID FROM Users WHERE Username = @Username",
+                new { Username = username });
+
+            if (userId == 0)
+                return new List<ScheduleGroup>();
+
+            return await GetUserAccessibleGroupsAsync(userId);
+        }
+
+        /// <summary>
+        /// BACKWARD COMPATIBLE: Check if user can edit schedule (by Username)
+        /// </summary>
+        public async Task<bool> CanUserEditScheduleViaGroupAsync(string username, int scheduleId)
+        {
+            using var conn = CreateConnection();
+
+            var userId = await conn.ExecuteScalarAsync<int>(
+                "SELECT UserID FROM Users WHERE Username = @Username",
+                new { Username = username });
+
+            if (userId == 0)
+                return false;
+
+            return await CanUserEditScheduleViaGroupAsync(userId, scheduleId);
+        }
+
+        /// <summary>
+        /// BACKWARD COMPATIBLE: Grant user access (by Username)
+        /// </summary>
+        public async Task<bool> GrantUserAccessAsync(string username, int groupId, string accessLevel, string grantedBy)
+        {
+            using var conn = CreateConnection();
+
+            var userId = await conn.ExecuteScalarAsync<int>(
+                "SELECT UserID FROM Users WHERE Username = @Username",
+                new { Username = username });
+
+            if (userId == 0)
+                return false;
+
+            return await GrantUserAccessAsync(userId, groupId, accessLevel, grantedBy);
+        }
+
+        /// <summary>
+        /// BACKWARD COMPATIBLE: Revoke user access (by Username)
+        /// </summary>
+        public async Task<bool> RevokeUserAccessAsync(string username, int groupId)
+        {
+            using var conn = CreateConnection();
+
+            var userId = await conn.ExecuteScalarAsync<int>(
+                "SELECT UserID FROM Users WHERE Username = @Username",
+                new { Username = username });
+
+            if (userId == 0)
+                return false;
+
+            return await RevokeUserAccessAsync(userId, groupId);
+        }
+
+        /// <summary>
+        /// BACKWARD COMPATIBLE: Check if user has access (by Username)
+        /// </summary>
+        public async Task<bool> HasUserGroupAccessAsync(string username, int groupId)
+        {
+            using var conn = CreateConnection();
+
+            var userId = await conn.ExecuteScalarAsync<int>(
+                "SELECT UserID FROM Users WHERE Username = @Username",
+                new { Username = username });
+
+            if (userId == 0)
+                return false;
+
+            return await HasUserGroupAccessAsync(userId, groupId);
+        }
+
+        /// <summary>
+        /// BACKWARD COMPATIBLE: Get user access level (by Username) - Legacy method name
+        /// </summary>
+        public async Task<string?> GetUserAccessLevelAsync(string username, int groupId)
+        {
+            return await GetUserGroupAccessLevelAsync(username, groupId);
+        }
+
+        /// <summary>
+        /// BACKWARD COMPATIBLE: Get user access level (by Username)
+        /// </summary>
+        public async Task<string?> GetUserGroupAccessLevelAsync(string username, int groupId)
+        {
+            using var conn = CreateConnection();
+
+            var userId = await conn.ExecuteScalarAsync<int>(
+                "SELECT UserID FROM Users WHERE Username = @Username",
+                new { Username = username });
+
+            if (userId == 0)
+                return null;
+
+            return await GetUserGroupAccessLevelAsync(userId, groupId);
+        }
+
+        #endregion
+
+        #region Schedule Groups
+
+        public async Task<List<ScheduleGroup>> GetAllGroupsAsync()
+        {
+            using var conn = CreateConnection();
+
+            var sql = @"
+                SELECT g.*, COUNT(DISTINCT s.ScheduleID) AS ScheduleCount
+                FROM ScheduleGroups g
+                LEFT JOIN ScheduleGroupMembers m ON g.GroupID = m.GroupID
+                LEFT JOIN Schedules s ON m.ScheduleID = s.ScheduleID AND s.IsActive = 1
+                WHERE g.IsActive = 1
+                GROUP BY g.GroupID, g.GroupName, g.Description, g.TenantID, g.IsActive, g.CreatedDate, g.CreatedBy
+                ORDER BY g.GroupName";
+
+            var groups = await conn.QueryAsync<ScheduleGroup>(sql);
+            return groups.ToList();
+        }
+
+        public async Task<ScheduleGroup?> GetGroupByIdAsync(int groupId)
+        {
+            using var conn = CreateConnection();
+
+            var sql = "SELECT * FROM ScheduleGroups WHERE GroupID = @GroupID";
+            var group = await conn.QueryFirstOrDefaultAsync<ScheduleGroup>(sql, new { GroupID = groupId });
+
+            if (group != null)
+            {
+                group.Schedules = (await GetSchedulesInGroupAsync(groupId)).ToList();
+            }
+
+            return group;
+        }
+
+        public async Task<int> CreateGroupAsync(ScheduleGroup group)
+        {
+            using var conn = CreateConnection();
+
+            var sql = @"
+                INSERT INTO ScheduleGroups (GroupName, Description, TenantID, IsActive, CreatedDate, CreatedBy)
+                VALUES (@GroupName, @Description, @TenantID, @IsActive, GETDATE(), @CreatedBy);
+                SELECT CAST(SCOPE_IDENTITY() as int);";
+
+            return await conn.ExecuteScalarAsync<int>(sql, group);
+        }
+
+        public async Task<bool> UpdateGroupAsync(ScheduleGroup group)
+        {
+            using var conn = CreateConnection();
+
+            var sql = @"
+                UPDATE ScheduleGroups
+                SET GroupName = @GroupName,
+                    Description = @Description,
+                    IsActive = @IsActive
+                WHERE GroupID = @GroupID";
+
+            var rows = await conn.ExecuteAsync(sql, group);
+            return rows > 0;
+        }
+
+        public async Task<bool> DeleteGroupAsync(int groupId)
+        {
+            using var conn = CreateConnection();
+
+            await conn.ExecuteAsync("DELETE FROM ScheduleGroupMembers WHERE GroupID = @GroupID", new { GroupID = groupId });
+            await conn.ExecuteAsync("DELETE FROM UserGroupAccess WHERE GroupID = @GroupID", new { GroupID = groupId });
+
+            var deleteGroupSql = "DELETE FROM ScheduleGroups WHERE GroupID = @GroupID";
+            var rows = await conn.ExecuteAsync(deleteGroupSql, new { GroupID = groupId });
+
+            return rows > 0;
+        }
+
+        #endregion
+
+        #region Group Members
+
+        public async Task<List<Schedule>> GetSchedulesInGroupAsync(int groupId)
+        {
+            using var conn = CreateConnection();
+
+            var sql = @"
+                SELECT s.*, t.*
+                FROM Schedules s
+                INNER JOIN Tenants t ON s.TenantID = t.TenantID
+                INNER JOIN ScheduleGroupMembers m ON s.ScheduleID = m.ScheduleID
+                WHERE m.GroupID = @GroupID
+                    AND s.IsActive = 1
+                ORDER BY s.ScheduleName";
+
+            var schedules = await conn.QueryAsync<Schedule, Tenant, Schedule>(
+                sql,
+                (schedule, tenant) =>
+                {
+                    schedule.Tenant = tenant;
+                    return schedule;
+                },
+                new { GroupID = groupId },
+                splitOn: "TenantID"
+            );
+
+            return schedules.ToList();
+        }
+
+        public async Task<bool> AddScheduleToGroupAsync(int groupId, int scheduleId, string addedBy)
+        {
+            using var conn = CreateConnection();
+
+            var sql = @"
+                IF NOT EXISTS (SELECT 1 FROM ScheduleGroupMembers WHERE GroupID = @GroupID AND ScheduleID = @ScheduleID)
+                BEGIN
+                    INSERT INTO ScheduleGroupMembers (GroupID, ScheduleID, AddedDate, AddedBy)
+                    VALUES (@GroupID, @ScheduleID, GETDATE(), @AddedBy);
+                END";
+
+            await conn.ExecuteAsync(sql, new { GroupID = groupId, ScheduleID = scheduleId, AddedBy = addedBy });
+            return true;
+        }
+
+        public async Task<bool> RemoveScheduleFromGroupAsync(int groupId, int scheduleId)
+        {
+            using var conn = CreateConnection();
+
+            var sql = "DELETE FROM ScheduleGroupMembers WHERE GroupID = @GroupID AND ScheduleID = @ScheduleID";
+            var rows = await conn.ExecuteAsync(sql, new { GroupID = groupId, ScheduleID = scheduleId });
+            return rows > 0;
+        }
+
+        #endregion
+
+        #region User Group Access Items
+
+        public async Task<List<UserGroupAccessItem>> GetGroupUserAccessAsync(int groupId)
+        {
+            using var conn = CreateConnection();
+
+            var sql = @"
+                SELECT 
+                    uga.AccessID,
+                    uga.Username,
+                    uga.GroupID,
+                    uga.AccessLevel,
+                    uga.GrantedDate,
+                    uga.GrantedBy,
+                    sg.GroupName,
+                    u.DisplayName
+                FROM UserGroupAccess uga
+                INNER JOIN ScheduleGroups sg ON uga.GroupID = sg.GroupID
+                LEFT JOIN Users u ON uga.UserID = u.UserID
+                WHERE uga.GroupID = @GroupID
+                ORDER BY u.DisplayName, uga.Username";
+
+            var result = await conn.QueryAsync<UserGroupAccessItem>(sql, new { GroupID = groupId });
+            return result.ToList();
+        }
+
+        #endregion
+
+        #region Ungrouped Schedules
+
+        public async Task<List<Schedule>> GetUngroupedSchedulesAsync(int? tenantId = null)
+        {
+            using var conn = CreateConnection();
+
+            var sql = @"
+                SELECT s.*, t.*
+                FROM Schedules s
+                INNER JOIN Tenants t ON s.TenantID = t.TenantID
+                WHERE (@TenantID IS NULL OR s.TenantID = @TenantID)
+                    AND s.IsActive = 1
+                    AND NOT EXISTS (
+                        SELECT 1 FROM ScheduleGroupMembers sgm 
+                        WHERE sgm.ScheduleID = s.ScheduleID
+                    )
+                ORDER BY s.ScheduleName";
+
+            var schedules = await conn.QueryAsync<Schedule, Tenant, Schedule>(
+                sql,
+                (schedule, tenant) =>
+                {
+                    schedule.Tenant = tenant;
+                    return schedule;
+                },
+                new { TenantID = tenantId },
+                splitOn: "TenantID"
+            );
+
+            return schedules.ToList();
+        }
+
+        #endregion
+
+        #region Schedule Permissions
+
+        public async Task<bool> CanUserAccessScheduleAsync(string username, int scheduleId)
+        {
+            using var conn = CreateConnection();
+
+            var sql = @"
+                SELECT COUNT(*)
+                FROM Schedules s
+                LEFT JOIN ScheduleGroupMembers sgm ON s.ScheduleID = sgm.ScheduleID
+                LEFT JOIN UserGroupAccess uga ON sgm.GroupID = uga.GroupID
+                WHERE s.ScheduleID = @ScheduleID
+                    AND s.IsActive = 1
+                    AND (
+                        uga.Username = @Username
+                        OR
+                        sgm.GroupID IS NULL
+                    )";
+
+            var count = await conn.ExecuteScalarAsync<int>(sql, new { ScheduleID = scheduleId, Username = username });
+            return count > 0;
+        }
+
+        public async Task<bool> CanUserEditScheduleAsync(string username, int scheduleId)
+        {
+            using var conn = CreateConnection();
+
+            var sql = @"
+                SELECT COUNT(*)
+                FROM Schedules s
+                LEFT JOIN ScheduleGroupMembers sgm ON s.ScheduleID = sgm.ScheduleID
+                LEFT JOIN UserGroupAccess uga ON sgm.GroupID = uga.GroupID
+                WHERE s.ScheduleID = @ScheduleID
+                    AND s.IsActive = 1
+                    AND (
+                        (uga.Username = @Username AND uga.AccessLevel IN ('Edit', 'Admin'))
+                        OR
+                        sgm.GroupID IS NULL
+                    )";
+
+            var count = await conn.ExecuteScalarAsync<int>(sql, new { ScheduleID = scheduleId, Username = username });
+            return count > 0;
+        }
+
+        #endregion
+
+        #region Helper Methods
+
+        public async Task<List<string>> GetScheduleGroupNamesAsync(int scheduleId)
+        {
+            using var conn = CreateConnection();
+
+            var sql = @"
+                SELECT g.GroupName
+                FROM ScheduleGroups g
+                INNER JOIN ScheduleGroupMembers m ON g.GroupID = m.GroupID
+                WHERE m.ScheduleID = @ScheduleID AND g.IsActive = 1
+                ORDER BY g.GroupName";
+
+            var groupNames = await conn.QueryAsync<string>(sql, new { ScheduleID = scheduleId });
+            return groupNames.ToList();
+        }
+
+        public async Task<Dictionary<int, List<string>>> GetScheduleGroupNamesBulkAsync(IEnumerable<int> scheduleIds)
+        {
+            using var conn = CreateConnection();
+
+            var sql = @"
+                SELECT m.ScheduleID, g.GroupName
+                FROM ScheduleGroupMembers m
+                INNER JOIN ScheduleGroups g ON m.GroupID = g.GroupID
+                WHERE m.ScheduleID IN @ScheduleIds AND g.IsActive = 1
+                ORDER BY m.ScheduleID, g.GroupName";
+
+            var results = await conn.QueryAsync<(int ScheduleID, string GroupName)>(
+                sql,
+                new { ScheduleIds = scheduleIds }
+            );
+
+            return results
+                .GroupBy(r => r.ScheduleID)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.Select(x => x.GroupName).ToList()
+                );
+        }
+
+        #endregion
     }
 }
-
