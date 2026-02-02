@@ -1,4 +1,4 @@
-using Dapper;
+﻿using Dapper;
 using Microsoft.Data.SqlClient;
 using SchedulerWeb.Models;
 using SchedulerWeb.Models.ViewModels;
@@ -966,6 +966,7 @@ namespace SchedulerWeb.Data
             if (group != null)
             {
                 group.Schedules = (await GetSchedulesInGroupAsync(groupId)).ToList();
+                group.ScheduleCount = group.Schedules.Count;  // ADD THIS LINE
             }
 
             return group;
