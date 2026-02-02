@@ -1,4 +1,4 @@
-﻿@model SchedulerWeb.Models.ViewModels.ScheduleGroupAccessViewModel
+@model SchedulerWeb.Models.ViewModels.ScheduleGroupAccessViewModel
 
 @{
     ViewData["Title"] = "Hantera behörighet - " + Model.Group.GroupName;
@@ -24,13 +24,7 @@
 
     <div class="alert alert-info">
         <i class="bi bi-info-circle"></i>
-        <strong>Behörighetsnivåer:</strong>
-        <ul class="mb-0">
-            <li><strong>Läsa:</strong> Användaren kan se scheman i den här gruppen</li>
-            <li><strong>Redigera:</strong> Användaren kan se och ändra scheman i den här gruppen</li>
-            <li><strong>Admin:</strong> Full behörighet inklusive att hantera gruppmedlemskap</li>
-
-        </ul>
+        <strong>Behörighet:</strong> Användare med åtkomst till denna grupp kan se och redigera scheman i gruppen.
     </div>
 
     <div class="row">
@@ -55,10 +49,7 @@
                                 <thead>
                                     <tr>
                                         <th>Användare</th>
-                                        <th>Åtkomstnivå</th>
-                                        @*  <th>Tilldelad datum</th>
-                                        <th>Tilldelad av</th>
-                                        <th class="text-end">Actions</th> *@
+                                        <th class="text-end">Åtgärder</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -70,29 +61,19 @@
                                                 @if (!string.IsNullOrEmpty(access.DisplayName))
                                                 {
                                                     <br />
-
                                                     <small class="text-muted">@access.Username</small>
                                                 }
                                             </td>
-                                            <td>
+                                            <td class="text-end">
                                                 <form asp-action="UpdateAccess" method="post" class="d-inline">
                                                     @Html.AntiForgeryToken()
                                                     <input type="hidden" name="groupId" value="@Model.Group.GroupID" />
                                                     <input type="hidden" name="username" value="@access.Username" />
-
-                                                    <select name="accessLevel" class="form-select form-select-sm"
-                                                            style="width: auto; display: inline-block;"
-                                                            onchange="this.form.submit()">
-                                                        <option value="Read" selected="@(access.AccessLevel == "Read")">Läsa</option>
-                                                        <option value="Edit" selected="@(access.AccessLevel == "Edit")">Redigera</option>
-                                                        <option value="Admin" selected="@(access.AccessLevel == "Admin")">Admin</option>
-
-                                                        <input type="hidden" name="groupId" value="@Model.Group.GroupID" />
-                                                        <input type="hidden" name="username" value="@access.Username" />
-                                                        <button type="submit" class="btn btn-sm btn-danger"
-                                                                onclick="return confirm('Ta bort åtkomst för @access.Username?');">
-                                                            <i class="bi bi-x-circle"></i> Ta bort åtkomst
-                                                        </button>
+                                                    <input type="hidden" name="accessLevel" value="" />
+                                                    <button type="submit" class="btn btn-sm btn-danger"
+                                                            onclick="return confirm('Ta bort åtkomst för @access.Username?');">
+                                                        <i class="bi bi-x-circle"></i> Ta bort åtkomst
+                                                    </button>
                                                 </form>
                                             </td>
                                         </tr>
@@ -122,6 +103,7 @@
                         <form asp-action="GrantAccess" method="post">
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="groupId" value="@Model.Group.GroupID" />
+                            <input type="hidden" name="accessLevel" value="Edit" />
 
                             <div class="mb-3">
                                 <label class="form-label">Välj användare <span class="text-danger">*</span></label>
@@ -138,18 +120,6 @@
                                         </option>
                                     }
                                 </select>
-                            </div>
-
-                            <div class="mb-3">
-                                <label class="form-label">Åtkomstnivå <span class="text-danger">*</span></label>
-                                <select name="accessLevel" class="form-select" required>
-                                    <option value="Read">Läsa</option>
-                                    <option value="Edit" selected>Redigera</option>
-                                    <option value="Admin">Admin</option>
-                                </select>
-                                <small class="form-text text-muted">
-                                    De flesta användare bör ha åtkomstnivån "Redigera"
-                                </small>
                             </div>
 
                             <button type="submit" class="btn btn-success w-100">
@@ -185,93 +155,9 @@
                 </div>
             </div>
         </div>
-
-        @* ... commented block unchanged ... *@
     </div>
 </div>
 
 @section Styles {
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
 }
-
-
-
-@* @{
-    ViewData["Title"] = "Manage Access";
-    var group = ViewBag.Group as SchedulerWeb.Models.ScheduleGroup;
-}
-
-<div class="container-fluid mt-4">
-    <div class="row mb-3">
-        <div class="col-md-8">
-            <h2>
-                <a asp-action="Details" asp-route-id="@group.GroupID" class="text-decoration-none">
-                    <i class="bi bi-arrow-left"></i>
-                </a>
-                Manage Access - @group.GroupName
-            </h2>
-            <p class="text-muted">Grant or revoke user access to this schedule group</p>
-        </div>
-    </div>
-
-    <div class="alert alert-info">
-        <i class="bi bi-info-circle"></i>
-        <strong>Access Levels:</strong>
-        <ul class="mb-0">
-            <li><strong>Read:</strong> User can view schedules in this group</li>
-            <li><strong>Edit:</strong> User can view and modify schedules in this group</li>
-            <li><strong>Admin:</strong> Full control including managing group membership</li>
-        </ul>
-    </div>
-
-    <div class="card">
-        <div class="card-header bg-success text-white">
-            <h5 class="mb-0">
-                <i class="bi bi-person-plus"></i> Grant User Access
-            </h5>
-        </div>
-        <div class="card-body">
-            <form asp-action="GrantAccess" method="post">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="groupId" value="@group.GroupID" />
-
-                <div class="row">
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label">Username <span class="text-danger">*</span></label>
-                        <input type="text" name="username" class="form-control"
-                               placeholder="Enter username" required />
-                        <small class="form-text text-muted">
-                            User must exist in the system
-                        </small>
-                    </div>
-
-                    <div class="col-md-4 mb-3">
-                        <label class="form-label">Access Level <span class="text-danger">*</span></label>
-                        <select name="accessLevel" class="form-select" required>
-                            <option value="Read">Read</option>
-                            <option value="Edit" selected>Edit</option>
-                            <option value="Admin">Admin</option>
-                        </select>
-                    </div>
-
-                    <div class="col-md-2 mb-3">
-                        <label class="form-label">&nbsp;</label>
-                        <button type="submit" class="btn btn-success w-100">
-                            <i class="bi bi-plus-circle"></i> Grant
-                        </button>
-                    </div>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <div class="alert alert-warning mt-3">
-        <i class="bi bi-exclamation-triangle"></i>
-        <strong>Note:</strong> This feature requires the UserGroupAccess table to be fully implemented.
-        You'll need to query and display existing access grants here. See AdminController for reference on managing user access.
-    </div>
-</div>
-
-@section Styles {
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-} *@

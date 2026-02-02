@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SchedulerWeb.Data;
 using SchedulerWeb.Models;
@@ -146,8 +146,8 @@ namespace SchedulerWeb.Controllers
             }
             else
             {
-                // Non-admins see ONLY schedules from their assigned groups
-                schedules = (await _repository.GetSchedulesByUserGroupsAsync(currentUser.Username, tenantId.Value)).ToList();
+                // Non-admins see schedules from their assigned groups + ungrouped schedules
+                schedules = (await _repository.GetUserAccessibleSchedulesAsync(currentUser.Username, tenantId.Value)).ToList();
             }
             // ===== END FIX =====
 
