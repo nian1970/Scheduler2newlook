@@ -340,8 +340,8 @@ namespace SchedulerWeb.Controllers
             var allUsers = await _userService.GetAllUsersAsync();
 
             // Filter out users who already have access
-            var usersWithAccess = userAccess.Select(ua => ua.Username).ToHashSet();
-            var availableUsers = allUsers.Where(u => !usersWithAccess.Contains(u.Username)).ToList();
+            var usersWithAccess = userAccess.Select(ua => ua.UserID).ToHashSet();
+            var availableUsers = allUsers.Where(u => !usersWithAccess.Contains(u.UserID)).ToList();
 
             var viewModel = new ScheduleGroupAccessViewModel
             {
@@ -358,85 +358,124 @@ namespace SchedulerWeb.Controllers
         // POST: ScheduleGroup/GrantAccess
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> GrantAccess(int groupId, string username, string accessLevel)
+
+        public async Task<IActionResult> GrantAccess(int groupId, int userId, string accessLevel)
         {
-            if (string.IsNullOrWhiteSpace(username))
+            if (userId <= 0)
             {
-                TempData["Error"] = "Username is required.";
+                TempData["Error"] = "User is required.";
                 return RedirectToAction(nameof(ManageAccess), new { id = groupId });
             }
 
-            // Validate user exists
-            var user = await _userService.GetUserByUsernameAsync(username);
+            var user = await _userService.GetUserByIdAsync(userId);
             if (user == null)
             {
-                TempData["Error"] = $"User '{username}' not found.";
+                TempData["Error"] = "User not found.";
                 return RedirectToAction(nameof(ManageAccess), new { id = groupId });
             }
 
-            // Check if user already has access
-            var hasAccess = await _repository.HasUserGroupAccessAsync(username, groupId);
+            var hasAccess = await _repository.HasUserGroupAccessAsync(userId, groupId);
             if (hasAccess)
             {
-                TempData["Error"] = $"User '{username}' already has access to this group.";
+                TempData["Error"] = $"User '{user.DisplayName ?? user.Username}' already has access to this group.";
                 return RedirectToAction(nameof(ManageAccess), new { id = groupId });
             }
 
             await _repository.GrantUserAccessAsync(
-                username,
+                userId,
                 groupId,
                 accessLevel,
                 User.Identity?.Name ?? "Admin"
             );
 
             _logger.LogInformation(
-                "User {AdminUsername} granted {AccessLevel} access to user {Username} for group {GroupId}",
+                "User {AdminUsername} granted {AccessLevel} access to user {UserId} ({Username}) for group {GroupId}",
                 User.Identity?.Name,
                 accessLevel,
-                username,
+                userId,
+                user.Username,
                 groupId
             );
 
-            TempData["Success"] = $"Access granted to '{user.DisplayName ?? username}' with {accessLevel} permissions.";
+            TempData["Success"] = $"Access granted to '{user.DisplayName ?? user.Username}' with {accessLevel} permissions.";
             return RedirectToAction(nameof(ManageAccess), new { id = groupId });
         }
+        //public async Task<IActionResult> GrantAccess(int groupId, int userId, string accessLevel)
+        //{
+        //    if (userId <= 0)
+        //    {
+        //        TempData["Error"] = "Username is required.";
+        //        return RedirectToAction(nameof(ManageAccess), new { id = groupId });
+        //    }
+
+        //    // Validate user exists
+        //    var user = await _userService.GetUserByIdAsync(userId);
+        //    if (user == null)
+        //    {
+        //        TempData["Error"] = $"User '{userId}' not found.";
+        //        return RedirectToAction(nameof(ManageAccess), new { id = groupId });
+        //    }
+
+        //    // Check if user already has access
+        //    var hasAccess = await _repository.HasUserGroupAccessAsync(userId, groupId);
+        //    if (hasAccess)
+        //    {
+        //        TempData["Error"] = $"User '{user.DisplayName ?? user.Username}' already has access to this group.";
+        //        return RedirectToAction(nameof(ManageAccess), new { id = groupId });
+        //    }
+
+        //    await _repository.GrantUserAccessAsync(
+        //        userId,
+        //        groupId,
+        //        accessLevel,
+        //        User.Identity?.Name ?? "Admin"
+        //    );
+
+        //    _logger.LogInformation(
+        //        "User {AdminUsername} granted {AccessLevel} access to user {Username} for group {GroupId}",
+        //        User.Identity?.Name,
+        //        accessLevel,
+        //        userId,
+        //        groupId
+        //    );
+
+        //    TempData["Success"] = $"Access granted to '{user.DisplayName ?? user.Username}' with {accessLevel} permissions.";
+        //    return RedirectToAction(nameof(ManageAccess), new { id = groupId });
+        //}
 
         // POST: ScheduleGroup/UpdateAccess
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> UpdateAccess(int groupId, string username, string accessLevel)
+
+        public async Task<IActionResult> UpdateAccess(int groupId, int userId, string accessLevel)
         {
-            // FIX: Check if accessLevel is empty/null - this means REMOVE access
+            var user = await _userService.GetUserByIdAsync(userId);
+
             if (string.IsNullOrWhiteSpace(accessLevel))
             {
-                // Remove access
-                await _repository.RevokeUserAccessAsync(username, groupId);
+                // Revoke access
+                await _repository.RevokeUserAccessAsync(userId, groupId);
 
                 _logger.LogInformation(
-                    "User {AdminUsername} revoked access from user {Username} for group {GroupId}",
+                    "User {AdminUsername} revoked access from user {UserId} for group {GroupId}",
                     User.Identity?.Name,
-                    username,
+                    userId,
                     groupId
                 );
 
-                TempData["Success"] = $"Access revoked from '{username}'.";
+                TempData["Success"] = $"Access revoked from '{user?.DisplayName ?? user?.Username ?? "user"}'.";
             }
             else
             {
                 // Update access level
-                await _repository.GrantUserAccessAsync(
-                    username,
-                    groupId,
-                    accessLevel,
-                    User.Identity?.Name ?? "Admin"
-                );
+                await _repository.GrantUserAccessAsync(userId, groupId, accessLevel, User.Identity?.Name ?? "Admin");
 
                 _logger.LogInformation(
-                    "User {AdminUsername} updated access level to {AccessLevel} for user {Username} in group {GroupId}",
+                    "User {AdminUsername} updated access level to {AccessLevel} for user {UserId} in group {GroupId}",
                     User.Identity?.Name,
                     accessLevel,
-                    username,
+                    userId,
                     groupId
                 );
 
@@ -445,6 +484,46 @@ namespace SchedulerWeb.Controllers
 
             return RedirectToAction(nameof(ManageAccess), new { id = groupId });
         }
+        //public async Task<IActionResult> UpdateAccess(int groupId, int userId, string accessLevel)
+        //{
+        //    // FIX: Check if accessLevel is empty/null - this means REMOVE access
+        //    if (string.IsNullOrWhiteSpace(accessLevel))
+        //    {
+        //        // Remove access
+        //        await _repository.RevokeUserAccessAsync(userId, groupId);
+
+        //        _logger.LogInformation(
+        //            "User {AdminUsername} revoked access from user {Username} for group {GroupId}",
+        //            User.Identity?.Name,
+        //            userId,
+        //            groupId
+        //        );
+
+        //        TempData["Success"] = $"Access revoked from '{userId}'.";
+        //    }
+        //    else
+        //    {
+        //        // Update access level
+        //        await _repository.GrantUserAccessAsync(
+        //            userId,
+        //            groupId,
+        //            accessLevel,
+        //            User.Identity?.Name ?? "Admin"
+        //        );
+
+        //        _logger.LogInformation(
+        //            "User {AdminUsername} updated access level to {AccessLevel} for user {Username} in group {GroupId}",
+        //            User.Identity?.Name,
+        //            accessLevel,
+        //            userId,
+        //            groupId
+        //        );
+
+        //        TempData["Success"] = $"Access level updated to {accessLevel}.";
+        //    }
+
+        //    return RedirectToAction(nameof(ManageAccess), new { id = groupId });
+        //}
         //[HttpPost]
         //[ValidateAntiForgeryToken]
         //public async Task<IActionResult> UpdateAccess(int groupId, string username, string accessLevel)
@@ -471,20 +550,37 @@ namespace SchedulerWeb.Controllers
         // POST: ScheduleGroup/RevokeAccess
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> RevokeAccess(int groupId, string username)
+
+        public async Task<IActionResult> RevokeAccess(int groupId, int userId)
         {
-            await _repository.RevokeUserAccessAsync(username, groupId);
+            var user = await _userService.GetUserByIdAsync(userId);
+
+            await _repository.RevokeUserAccessAsync(userId, groupId);
 
             _logger.LogInformation(
-                "User {AdminUsername} revoked access from user {Username} for group {GroupId}",
+                "User {AdminUsername} revoked access from user {UserId} for group {GroupId}",
                 User.Identity?.Name,
-                username,
+                userId,
                 groupId
             );
 
-            TempData["Success"] = $"Access revoked from '{username}'.";
+            TempData["Success"] = $"Access revoked from '{user?.DisplayName ?? user?.Username ?? "user"}'.";
             return RedirectToAction(nameof(ManageAccess), new { id = groupId });
         }
+        //public async Task<IActionResult> RevokeAccess(int groupId, int userId)
+        //{
+        //    await _repository.RevokeUserAccessAsync(userId, groupId);
+
+        //    _logger.LogInformation(
+        //        "User {AdminUsername} revoked access from user {Username} for group {GroupId}",
+        //        User.Identity?.Name,
+        //        userId,
+        //        groupId
+        //    );
+
+        //    TempData["Success"] = $"Access revoked from '{userId}'.";
+        //    return RedirectToAction(nameof(ManageAccess), new { id = groupId });
+        //}
 
         #endregion
     }

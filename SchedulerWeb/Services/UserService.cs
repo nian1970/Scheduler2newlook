@@ -355,33 +355,95 @@ namespace SchedulerWeb.Services
             await conn.ExecuteAsync("UPDATE Users SET PinHash = @Pin WHERE UserID = @UserID", new { UserID = userId, Pin = hashedPin });
         }
 
+        //public async Task<bool> CanUserAccessTenantAsync(string username, int tenantId)
+        //{
+        //    using var conn = new SqlConnection(_connectionString);
+
+        //    var sql = @"
+        //        SELECT COUNT(*) 
+        //        FROM UserTenantAccess ta
+        //        INNER JOIN Users u ON ta.UserID = u.UserID
+        //        WHERE u.Username = @Username AND ta.TenantID = @TenantID";
+
+        //    var count = await conn.ExecuteScalarAsync<int>(sql, new { Username = username, TenantID = tenantId });
+        //    return count > 0;
+        //}
+
+        // REPLACE IT WITH THIS:
         public async Task<bool> CanUserAccessTenantAsync(string username, int tenantId)
         {
             using var conn = new SqlConnection(_connectionString);
 
-            var sql = @"
-                SELECT COUNT(*) 
-                FROM UserTenantAccess ta
-                INNER JOIN Users u ON ta.UserID = u.UserID
-                WHERE u.Username = @Username AND ta.TenantID = @TenantID";
+            var userId = await conn.ExecuteScalarAsync<int>(
+                "SELECT UserID FROM Users WHERE Username = @Username",
+                new { Username = username });
 
-            var count = await conn.ExecuteScalarAsync<int>(sql, new { Username = username, TenantID = tenantId });
-            return count > 0;
+            if (userId == 0)
+                return false;
+
+            return await CanUserAccessTenantAsync(userId, tenantId);
         }
 
-        public async Task<bool> CanUserEditTenantAsync(string username, int tenantId)
+
+        // NEW: UserID-based version
+        public async Task<bool> CanUserAccessTenantAsync(int userId, int tenantId)
         {
             using var conn = new SqlConnection(_connectionString);
 
             var sql = @"
-                SELECT COUNT(*) 
-                FROM UserTenantAccess ta
-                INNER JOIN Users u ON ta.UserID = u.UserID
-                WHERE u.Username = @Username AND ta.TenantID = @TenantID AND ta.CanEdit = 1";
+        SELECT COUNT(*) 
+        FROM UserTenantAccess 
+        WHERE UserID = @UserID AND TenantID = @TenantID";
 
-            var count = await conn.ExecuteScalarAsync<int>(sql, new { Username = username, TenantID = tenantId });
+            var count = await conn.ExecuteScalarAsync<int>(sql, new { UserID = userId, TenantID = tenantId });
             return count > 0;
         }
+
+        // NEW: UserID-based version
+        public async Task<bool> CanUserEditTenantAsync(int userId, int tenantId)
+        {
+            using var conn = new SqlConnection(_connectionString);
+
+            var sql = @"
+        SELECT COUNT(*) 
+        FROM UserTenantAccess 
+        WHERE UserID = @UserID 
+          AND TenantID = @TenantID 
+          AND CanEdit = 1";
+
+            var count = await conn.ExecuteScalarAsync<int>(sql, new { UserID = userId, TenantID = tenantId });
+            return count > 0;
+        }
+
+
+        // REPLACE IT WITH THIS:
+        public async Task<bool> CanUserEditTenantAsync(string username, int tenantId)
+        {
+            using var conn = new SqlConnection(_connectionString);
+
+            var userId = await conn.ExecuteScalarAsync<int>(
+                "SELECT UserID FROM Users WHERE Username = @Username",
+                new { Username = username });
+
+            if (userId == 0)
+                return false;
+
+            return await CanUserEditTenantAsync(userId, tenantId);
+        }
+
+        //public async Task<bool> CanUserEditTenantAsync(string username, int tenantId)
+        //{
+        //    using var conn = new SqlConnection(_connectionString);
+
+        //    var sql = @"
+        //        SELECT COUNT(*) 
+        //        FROM UserTenantAccess ta
+        //        INNER JOIN Users u ON ta.UserID = u.UserID
+        //        WHERE u.Username = @Username AND ta.TenantID = @TenantID AND ta.CanEdit = 1";
+
+        //    var count = await conn.ExecuteScalarAsync<int>(sql, new { Username = username, TenantID = tenantId });
+        //    return count > 0;
+        //}
 
         public async Task<List<AppUser>> GetAllUsersAsync()
         {

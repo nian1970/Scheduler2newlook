@@ -40,14 +40,15 @@ namespace SchedulerWeb.Controllers
         private async Task<bool> EnsureTenantAccessAsync(AppUser currentUser, int tenantId)
         {
             if (currentUser.IsAdmin) return true;
-            return await _userService.CanUserAccessTenantAsync(currentUser.Username, tenantId);
+            //return await _userService.CanUserAccessTenantAsync(currentUser.Username, tenantId);
+            return await _userService.CanUserAccessTenantAsync(currentUser.UserID, tenantId);
         }
 
 
         private async Task<bool> EnsureTenantEditAsync(AppUser currentUser, int tenantId)
         {
             if (currentUser.IsAdmin) return true;
-            return await _userService.CanUserEditTenantAsync(currentUser.Username, tenantId);
+            return await _userService.CanUserEditTenantAsync(currentUser.UserID, tenantId);
         }
 
         // GET: Schedule
@@ -147,7 +148,7 @@ namespace SchedulerWeb.Controllers
             else
             {
                 // Non-admins see schedules from their assigned groups + ungrouped schedules
-                schedules = (await _repository.GetUserAccessibleSchedulesAsync(currentUser.Username, tenantId.Value)).ToList();
+                schedules = (await _repository.GetUserAccessibleSchedulesAsync(currentUser.UserID, tenantId.Value)).ToList();
             }
             // ===== END FIX =====
 
@@ -477,20 +478,19 @@ namespace SchedulerWeb.Controllers
             if (currentUser.IsAdmin)
                 return true;
 
+            // Get the schedule to check tenant
             var schedule = await _repository.GetScheduleByIdAsync(scheduleId);
             if (schedule == null)
                 return false;
 
-            // Check 1: Tenant-level edit permission (existing logic)
-            var hasTenantEdit = await EnsureTenantEditAsync(currentUser, schedule.TenantID);
-            if (hasTenantEdit)
-                return true;
+            // Check if user can edit this tenant (CanEdit flag)
+            var canEditTenant = await _userService.CanUserEditTenantAsync(currentUser.UserID, schedule.TenantID);
+            if (!canEditTenant)
+                return false;  // User doesn't have CanEdit for this tenant
 
-            // Check 2: Group-level access permission (NEW)
-            var hasGroupAccess = await _repository.CanUserEditScheduleViaGroupAsync(currentUser.Username, scheduleId);
-            return hasGroupAccess;
+            // Check if user can edit via group access
+            return await _repository.CanUserEditScheduleViaGroupAsync(currentUser.UserID, scheduleId);
         }
-
 
         // GET: Schedule/Create
         public async Task<IActionResult> Create()

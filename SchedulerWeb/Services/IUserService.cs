@@ -24,22 +24,39 @@ namespace SchedulerWeb.Services
         /// <summary>
         /// Check if user can access a specific tenant
         /// </summary>
-        Task<bool> CanUserAccessTenantAsync(string username, int tenantId);
+        Task<bool> CanUserAccessTenantAsync(int username, int tenantId);
 
-        /// <summary>
-        /// Check if user can edit within a specific tenant
-        /// </summary>
+        // Add these NEW signatures (UserID-based):
+      
+        Task<bool> CanUserEditTenantAsync(int userId, int tenantId);
+
+        // KEEP these existing signatures (Username-based):
+        Task<bool> CanUserAccessTenantAsync(string username, int tenantId);
         Task<bool> CanUserEditTenantAsync(string username, int tenantId);
 
-        /// <summary>
-        /// Get or create user (for external auth systems)
+  
+
+           
+
+
+
+            
+            Task UpdateLastLoginAsync(int userId);
+            
+            
+            
+  
+
+
+
+
         /// </summary>
         Task<AppUser> GetOrCreateUserAsync(string username, string displayName);
 
         /// <summary>
         /// Update last login date for user
         /// </summary>
-        Task UpdateLastLoginAsync(int userId);
+        
 
         /// <summary>
         /// Set user PIN/password

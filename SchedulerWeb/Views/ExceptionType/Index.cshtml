@@ -12,7 +12,7 @@
             <h2>
                 <i class="bi bi-tags"></i> Hantera Undantagstyper
             </h2>
-            <p class="text-muted">Anpassade typer för varje tenant</p>
+            <p class="text-muted">Anpassade typer för varje tenant, dessa fyller ingen funktion om inte IVR anpassningar gjorts</p>
         </div>
         <div class="col-md-4 text-end">
             @if (selectedTenantId.HasValue)
@@ -75,7 +75,6 @@
                                             <th>Beskrivning</th>
                                             <th>Sortering</th>
                                             <th>Status</th>
-                                            <th>Används av</th>
                                             <th>Skapad</th>
                                             <th>Åtgärder</th>
                                         </tr>
@@ -114,20 +113,6 @@
                                                         <span class="badge bg-danger">
                                                             <i class="bi bi-x-circle"></i> Raderad
                                                         </span>
-                                                    }
-                                                </td>
-                                                <td>
-                                                    @{
-                                                        // This will be populated when repository method is implemented
-                                                        var usageCount = type.ScheduleExceptions?.Count ?? 0;
-                                                    }
-                                                    @if (usageCount > 0)
-                                                    {
-                                                        <span class="badge bg-info">@usageCount undantag</span>
-                                                    }
-                                                    else
-                                                    {
-                                                        <span class="text-muted">Används ej</span>
                                                     }
                                                 </td>
                                                 <td>
@@ -176,14 +161,8 @@
                                                         </div>
                                                         <div class="modal-body">
                                                             <p>Är du säker på att du vill ta bort undantagstypen <strong>"@type.TypeName"</strong>?</p>
-                                                            @if (type.ScheduleExceptions?.Count > 0)
-                                                            {
-                                                                <div class="alert alert-warning">
-                                                                    <i class="bi bi-exclamation-triangle"></i>
-                                                                    <strong>Varning:</strong> Denna typ används av @type.ScheduleExceptions.Count undantag.
-                                                                    Den kommer att markeras som raderad men förbli synlig i befintliga undantag.
-                                                                </div>
-                                                            }
+
+                                                            @* Removed usage warning (Används av) *@
                                                         </div>
                                                         <div class="modal-footer">
                                                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Avbryt</button>

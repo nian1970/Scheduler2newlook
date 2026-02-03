@@ -43,7 +43,8 @@ namespace SchedulerWeb.Controllers
                 return (true, currentUser, schedule);
 
             var canAccess = await _userService.CanUserAccessTenantAsync(
-                currentUser.Username,
+                //currentUser.Username,
+                currentUser.UserID,
                 schedule.TenantID
             );
 
@@ -68,16 +69,18 @@ namespace SchedulerWeb.Controllers
 
             // Check tenant-level edit permission
             var canEditTenant = await _userService.CanUserEditTenantAsync(
-                currentUser.Username,
+                //currentUser.Username,
+                currentUser.UserID,
                 schedule.TenantID
             );
 
-            if (canEditTenant)
-                return (true, currentUser, schedule);
+            if (!canEditTenant)
+                return (false, currentUser, schedule);
 
             // Check group-level edit permission (NEW!)
             var canEditViaGroup = await _repository.CanUserEditScheduleViaGroupAsync(
-                currentUser.Username,
+                //currentUser.Username,
+                currentUser.UserID,
                 scheduleId
             );
 
@@ -349,7 +352,7 @@ namespace SchedulerWeb.Controllers
                         model.ScheduleID
                     );
 
-                    return Json(new { success = true, count = createdCount, message = $"Created {createdCount} recurring exceptions" });
+                    return Json(new { success = true, count = createdCount, message = $"Skapade {createdCount} återkommande händerlser" });
                 }
                 else
                 {
@@ -438,6 +441,14 @@ namespace SchedulerWeb.Controllers
                 return RedirectToAction("Calendar", "Schedule", new { id = existingException.ScheduleID });
             }
 
+            // ✅ DEBUG: Log what we received from the form
+            _logger.LogInformation(
+                "Edit Exception - Received from form: IsRecurring={IsRecurring}, Pattern={Pattern}, EndDate={EndDate}",
+                model.IsRecurring,
+                model.RecurrencePattern,
+                model.RecurrenceEndDate
+            );
+
             if (ModelState.IsValid)
             {
                 var exception = new ScheduleException
@@ -453,12 +464,40 @@ namespace SchedulerWeb.Controllers
                     ClosedMessageAudioFile = model.ClosedMessageAudioFile,
                     RedirectToNumber = model.RedirectToNumber,
                     ClearCall = model.ClearCall,
+
+                    // ✅ FIXED: Proper recurring logic
                     IsRecurring = model.IsRecurring,
+                    RecurrencePattern = model.IsRecurring ? model.RecurrencePattern : null,
+                    RecurrenceEndDate = model.IsRecurring ? model.RecurrenceEndDate : null,
+                    RecurrenceGroupID = model.IsRecurring
+                        ? (existingException.RecurrenceGroupID ?? Guid.NewGuid())
+                        : null,
+
                     ModifiedBy = user?.Username ?? "System",
                     ModifiedDate = DateTime.Now
                 };
 
+                // ✅ DEBUG: Log what we're about to save
+                _logger.LogInformation(
+                    "Edit Exception - Saving to DB: ExceptionID={Id}, IsRecurring={IsRecurring}, Pattern={Pattern}, GroupID={GroupId}, EndDate={EndDate}",
+                    exception.ExceptionID,
+                    exception.IsRecurring,
+                    exception.RecurrencePattern,
+                    exception.RecurrenceGroupID,
+                    exception.RecurrenceEndDate
+                );
+
                 await _repository.UpdateExceptionAsync(exception);
+
+                // ✅ DEBUG: Verify what was saved
+                var savedException = await _repository.GetExceptionByIdAsync(id);
+                _logger.LogInformation(
+                    "Edit Exception - Verified in DB: ExceptionID={Id}, IsRecurring={IsRecurring}, Pattern={Pattern}, GroupID={GroupId}",
+                    savedException?.ExceptionID,
+                    savedException?.IsRecurring,
+                    savedException?.RecurrencePattern,
+                    savedException?.RecurrenceGroupID
+                );
 
                 _logger.LogInformation(
                     "User {Username} updated exception {ExceptionId}",
@@ -468,10 +507,85 @@ namespace SchedulerWeb.Controllers
 
                 return RedirectToAction("Calendar", "Schedule", new { id = model.ScheduleID });
             }
+            // ✅ DEBUG: Log ModelState errors if not valid
+            if (!ModelState.IsValid)
+            {
+                foreach (var error in ModelState.Values.SelectMany(v => v.Errors))
+                {
+                    _logger.LogWarning("ModelState Error: {Error}", error.ErrorMessage);
+                }
+            }
 
             ViewBag.Schedule = schedule;
             return View(model);
         }
+
+
+
+        //[HttpPost]
+        //[ValidateAntiForgeryToken]
+        //public async Task<IActionResult> Edit(int id, ExceptionFormModel model)
+        //{
+        //    if (id != model.ExceptionID)
+        //    {
+        //        return NotFound();
+        //    }
+
+        //    var existingException = await _repository.GetExceptionByIdAsync(id);
+        //    if (existingException == null)
+        //    {
+        //        return NotFound();
+        //    }
+
+        //    // Validate edit permission
+        //    var (canEdit, user, schedule) = await ValidateTenantEditAsync(existingException.ScheduleID);
+        //    if (!canEdit)
+        //    {
+        //        TempData["Error"] = "You do not have permission to edit this exception.";
+        //        return RedirectToAction("Calendar", "Schedule", new { id = existingException.ScheduleID });
+        //    }
+
+        //    if (ModelState.IsValid)
+        //    {
+        //        var exception = new ScheduleException
+        //        {
+        //            ExceptionID = model.ExceptionID,
+        //            ScheduleID = model.ScheduleID,
+        //            ExceptionName = model.ExceptionName,
+        //            StartDateTime = model.StartDateTime,
+        //            EndDateTime = model.EndDateTime,
+        //            ExceptionType = model.ExceptionType,
+        //            ExceptionTypeID = model.ExceptionTypeID,
+        //            Status = model.Status,
+        //            ClosedMessageAudioFile = model.ClosedMessageAudioFile,
+        //            RedirectToNumber = model.RedirectToNumber,
+        //            ClearCall = model.ClearCall,
+
+        //            // ✅ FIXED: Proper recurring logic
+        //            IsRecurring = model.IsRecurring,
+        //            RecurrencePattern = model.IsRecurring ? model.RecurrencePattern : null,
+        //            RecurrenceEndDate = model.IsRecurring ? model.RecurrenceEndDate : null,
+        //            RecurrenceGroupID = model.IsRecurring
+        //             ? (existingException.RecurrenceGroupID ?? Guid.NewGuid())  // Keep or create new
+        //                : null,  // Clear when not recurring
+
+        //            ModifiedBy = user?.Username ?? "System",
+        //            ModifiedDate = DateTime.Now
+        //        };
+        //        await _repository.UpdateExceptionAsync(exception);
+
+        //        _logger.LogInformation(
+        //            "User {Username} updated exception {ExceptionId}",
+        //            user?.Username,
+        //            id
+        //        );
+
+        //        return RedirectToAction("Calendar", "Schedule", new { id = model.ScheduleID });
+        //    }
+
+        //    ViewBag.Schedule = schedule;
+        //    return View(model);
+        //}
 
         // POST: Exception/UpdateAjax (for calendar drag/drop)
         [HttpPost]
@@ -521,6 +635,7 @@ namespace SchedulerWeb.Controllers
 
         // POST: Exception/EditAjax (for calendar inline editing)
         [HttpPost]
+    
         public async Task<IActionResult> EditAjax([FromBody] ExceptionFormModel model)
         {
             try
@@ -548,48 +663,116 @@ namespace SchedulerWeb.Controllers
                     return Json(new { success = false, message = "Access denied" });
                 }
 
-                var exception = new ScheduleException
-                {
-                    ExceptionID = model.ExceptionID,
-                    ScheduleID = model.ScheduleID,
-                    ExceptionName = model.ExceptionName,
-                    StartDateTime = model.StartDateTime,
-                    EndDateTime = model.EndDateTime,
-                    ExceptionType = model.ExceptionType,
-                    ExceptionTypeID = model.ExceptionTypeID,
-                    Status = model.Status,
-                    ClosedMessageAudioFile = model.ClosedMessageAudioFile,
-                    RedirectToNumber = model.RedirectToNumber,
-                    ClearCall = model.ClearCall,
-                    IsRecurring = model.IsRecurring,
-                    ModifiedBy = user?.Username ?? "System",
-                    ModifiedDate = DateTime.Now
-                };
+                // ✅ CHECK: Is user converting a one-time exception to recurring?
+                bool convertingToRecurring = model.IsRecurring &&
+                                             !existingException.IsRecurring &&
+                                             !string.IsNullOrEmpty(model.RecurrencePattern);
 
-                var result = await _repository.UpdateExceptionAsync(exception);
-
-                if (result)
+                if (convertingToRecurring)
                 {
+                    // ✅ CONVERTING TO RECURRING - Use same approach as CreateAjax
+
+                    // Delete the original one-time exception
+                    await _repository.DeleteExceptionAsync(model.ExceptionID);
+
+                    // Create template for recurring series
+                    var template = new ScheduleException
+                    {
+                        ScheduleID = model.ScheduleID,
+                        ExceptionName = model.ExceptionName,
+                        StartDateTime = model.StartDateTime,
+                        EndDateTime = model.EndDateTime,
+                        ExceptionType = model.ExceptionType,
+                        ExceptionTypeID = model.ExceptionTypeID,
+                        Status = model.Status,
+                        ClosedMessageAudioFile = model.ClosedMessageAudioFile,
+                        RedirectToNumber = model.RedirectToNumber,
+                        ClearCall = model.ClearCall,
+                        IsRecurring = true,
+                        RecurrencePattern = model.RecurrencePattern,
+                        RecurrenceEndDate = model.RecurrenceEndDate,
+                        CreatedBy = user?.Username ?? "System",
+                        CreatedDate = DateTime.Now,
+                        ModifiedDate = DateTime.Now,
+                        IsActive = true
+                    };
+
+                    // ✅ Generate recurring exceptions (same as CreateAjax does)
+                    var recurrenceService = new RecurrenceService();
+                    var exceptions = recurrenceService.GenerateRecurringExceptions(template);
+
+                    int createdCount = 0;
+                    foreach (var exception in exceptions)
+                    {
+                        await _repository.CreateExceptionAsync(exception);
+                        createdCount++;
+                    }
+
                     _logger.LogInformation(
-                        "User {Username} updated exception {ExceptionId} (inline edit)",
+                        "User {Username} converted exception {ExceptionId} to recurring series with {Count} occurrences",
                         user?.Username,
-                        model.ExceptionID
+                        model.ExceptionID,
+                        createdCount
                     );
 
-                    return Json(new { success = true });
+                    return Json(new
+                    {
+                        success = true,
+                        count = createdCount,
+                        message = $"Converted to recurring with {createdCount} occurrences"
+                    });
                 }
                 else
                 {
-                    return Json(new { success = false, message = "Update failed" });
+                    // ✅ REGULAR EDIT (not converting to recurring)
+                    var exception = new ScheduleException
+                    {
+                        ExceptionID = model.ExceptionID,
+                        ScheduleID = model.ScheduleID,
+                        ExceptionName = model.ExceptionName,
+                        StartDateTime = model.StartDateTime,
+                        EndDateTime = model.EndDateTime,
+                        ExceptionType = model.ExceptionType,
+                        ExceptionTypeID = model.ExceptionTypeID,
+                        Status = model.Status,
+                        ClosedMessageAudioFile = model.ClosedMessageAudioFile,
+                        RedirectToNumber = model.RedirectToNumber,
+                        ClearCall = model.ClearCall,
+                        IsRecurring = model.IsRecurring,
+                        RecurrencePattern = model.IsRecurring ? model.RecurrencePattern : null,
+                        RecurrenceEndDate = model.IsRecurring ? model.RecurrenceEndDate : null,
+                        RecurrenceGroupID = model.IsRecurring
+                            ? (existingException.RecurrenceGroupID ?? Guid.NewGuid())
+                            : null,
+                        ModifiedBy = user?.Username ?? "System",
+                        ModifiedDate = DateTime.Now
+                    };
+
+                    var result = await _repository.UpdateExceptionAsync(exception);
+
+                    if (result)
+                    {
+                        _logger.LogInformation(
+                            "User {Username} updated exception {ExceptionId} (inline edit)",
+                            user?.Username,
+                            model.ExceptionID
+                        );
+
+                        return Json(new { success = true });
+                    }
+                    else
+                    {
+                        return Json(new { success = false, message = "Update failed" });
+                    }
                 }
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error updating exception inline");
-                return Json(new { success = false, message = ex.Message });
+                return Json(new { success = false, message = "An error occurred" });
             }
         }
-
+     
         #endregion
 
 
@@ -682,74 +865,7 @@ namespace SchedulerWeb.Controllers
                 return Json(new { success = false, message = ex.Message });
             }
         }
-        //public async Task<IActionResult> EditRecurringSeries([FromBody] EditRecurringSeriesModel model)
-        //{
-        //    try
-        //    {
-        //        if (!ModelState.IsValid)
-        //        {
-        //            return Json(new { success = false, message = "Invalid data" });
-        //        }
-
-        //        if (!Guid.TryParse(model.RecurrenceGroupId, out var recurrenceGroupId))
-        //        {
-        //            return Json(new { success = false, message = "Invalid recurrence group ID" });
-        //        }
-
-        //        // Get one exception from the series to check permissions
-        //        var sampleException = await _repository.GetExceptionByRecurrenceGroupAsync(recurrenceGroupId);
-
-        //        if (sampleException == null)
-        //        {
-        //            return Json(new { success = false, message = "Series not found" });
-        //        }
-
-        //        // Validate edit permission
-        //        var (canEdit, user, schedule) = await ValidateTenantEditAsync(sampleException.ScheduleID);
-        //        if (!canEdit)
-        //        {
-        //            _logger.LogWarning(
-        //                "User {Username} attempted to edit recurring series {GroupId} without permission",
-        //                user?.Username ?? "Unknown",
-        //                model.RecurrenceGroupId
-        //            );
-        //            return Json(new { success = false, message = "Access denied" });
-        //        }
-
-        //        // Update all exceptions in the series
-        //        var rowsAffected = await _repository.UpdateRecurringSeriesAsync(
-        //            recurrenceGroupId,
-        //            model.ExceptionName,
-        //            model.ExceptionType,
-        //            model.Status,
-        //            model.ClosedMessageAudioFile,
-        //            model.RedirectToNumber,
-        //            model.ClearCall,
-        //            user?.Username ?? "System"
-        //        );
-
-        //        _logger.LogInformation(
-        //            "User {Username} updated recurring series {GroupId} ({Count} exceptions, '{ExceptionName}')",
-        //            user?.Username,
-        //            model.RecurrenceGroupId,
-        //            rowsAffected,
-        //            model.ExceptionName
-        //        );
-
-        //        return Json(new
-        //        {
-        //            success = true,
-        //            count = rowsAffected,
-        //            message = $"Updated {rowsAffected} occurrences in the series"
-        //        });
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        _logger.LogError(ex, "Error editing recurring series {GroupId}", model.RecurrenceGroupId);
-        //        return Json(new { success = false, message = ex.Message });
-        //    }
-        //}
-
+      
 
 
         #region Delete Exception
@@ -791,7 +907,7 @@ namespace SchedulerWeb.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error deleting exception {ExceptionId}", id);
+                _logger.LogError(ex, "Fel vid borttagning av händelse {ExceptionId}", id);
                 return Json(new { success = false, message = ex.Message });
             }
         }
@@ -839,11 +955,11 @@ namespace SchedulerWeb.Controllers
                     sampleException.ExceptionName
                 );
 
-                return Json(new { success = true, count = count, message = $"Deleted {count} recurring exceptions" });
+                return Json(new { success = true, count = count, message = $"Tog bort {count} återkommande händelser" });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error deleting recurring series {GroupId}", groupId);
+                _logger.LogError(ex, "Fel vid borttagande av händerlser {GroupId}", groupId);
                 return Json(new { success = false, message = ex.Message });
             }
         }

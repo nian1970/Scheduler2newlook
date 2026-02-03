@@ -1,4 +1,7 @@
-﻿namespace SchedulerWeb.Models
+﻿using System.ComponentModel.DataAnnotations.Schema;
+
+namespace SchedulerWeb.Models
+    
 {
     public class Schedule
     {
@@ -84,7 +87,13 @@
         public DateTime StartDateTime { get; set; }
         public DateTime EndDateTime { get; set; }
         public string ExceptionType { get; set; } = "Custom";
+
+        // ✅ FOREIGN KEY: Must come BEFORE navigation property
         public int? ExceptionTypeID { get; set; }
+
+        // ✅ Add this NEW property for display name
+        public string? ExceptionTypeName { get; set; }
+
         public string Status { get; set; } = "Closed";
         public string? ClosedMessagePrompt { get; set; }
         public string? ClosedMessageAudioFile { get; set; }

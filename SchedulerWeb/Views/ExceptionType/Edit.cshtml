@@ -41,11 +41,11 @@
                         </div>
 
                         <div class="mb-3">
-                            <label asp-for="TypeName" class="form-label">Typnamn *</label>
+                            <label asp-for="TypeName" class="form-label">Typnamn * <span class="text-danger">(ändra inte om IVR anpassningar gjorts!)</span></label>
                             <input asp-for="TypeName" class="form-control" maxlength="100" />
                             <span asp-validation-for="TypeName" class="text-danger"></span>
                             <div class="form-text">
-                                <i class="bi bi-info-circle"></i> Namnet visas i dropdown när användare skapar undantag
+                                <i class="bi bi-info-circle"></i> Namnet visas i dropdown när användare skapar undantag.
                             </div>
                         </div>
 

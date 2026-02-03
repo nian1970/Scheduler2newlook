@@ -68,7 +68,8 @@
                                                 <form asp-action="UpdateAccess" method="post" class="d-inline">
                                                     @Html.AntiForgeryToken()
                                                     <input type="hidden" name="groupId" value="@Model.Group.GroupID" />
-                                                    <input type="hidden" name="username" value="@access.Username" />
+                                                    @* <input type="hidden" name="username" value="@access.Username" /> *@
+                                                    <input type="hidden" name="userId" value="@access.UserID" />
                                                     <input type="hidden" name="accessLevel" value="" />
                                                     <button type="submit" class="btn btn-sm btn-danger"
                                                             onclick="return confirm('Ta bort åtkomst för @access.Username?');">
@@ -100,7 +101,32 @@
                     }
                     else
                     {
+
                         <form asp-action="GrantAccess" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="groupId" value="@Model.Group.GroupID" />
+                            <input type="hidden" name="accessLevel" value="Edit" />
+                            <div class="mb-3">
+                                <label class="form-label">Välj användare <span class="text-danger">*</span></label>
+                                <select name="userId" class="form-select" required>
+                                    <option value="0">-- Välj användare --</option>
+                                    @foreach (var user in Model.AvailableUsers.OrderBy(u => u.DisplayName ?? u.Username))
+                                    {
+                                        <option value="@user.UserID">
+                                            @(user.DisplayName ?? user.Username)
+                                            @if (!string.IsNullOrEmpty(user.DisplayName))
+                                            {
+                                                @:(@user.Username)
+                                            }
+                                        </option>
+                                    }
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-success w-100">
+                                <i class="bi bi-plus-circle"></i> Ge åtkomst
+                            </button>
+                        </form>
+    @*                     <form asp-action="GrantAccess" method="post">
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="groupId" value="@Model.Group.GroupID" />
                             <input type="hidden" name="accessLevel" value="Edit" />
@@ -125,7 +151,7 @@
                             <button type="submit" class="btn btn-success w-100">
                                 <i class="bi bi-plus-circle"></i> Ge åtkomst
                             </button>
-                        </form>
+                        </form> *@
                     }
                 </div>
             </div>

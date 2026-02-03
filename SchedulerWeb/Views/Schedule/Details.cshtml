@@ -335,7 +335,8 @@
                                             <td>@exception.StartDateTime.ToString("yyyy-MM-dd HH:mm")</td>
                                             <td>@exception.EndDateTime.ToString("yyyy-MM-dd HH:mm")</td>
                                             <td>
-                                                <span class="badge bg-info">@exception.ExceptionType</span>
+                                                @* <span class="badge bg-info">@exception.ExceptionType</span> *@
+                                                <span class="badge bg-info">@(exception.ExceptionTypeName ?? exception.ExceptionType ?? "Custom")</span>
                                             </td>
                                             <td>
                                                 @if (exception.Status == "Open")

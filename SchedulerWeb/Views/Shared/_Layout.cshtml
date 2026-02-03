@@ -63,6 +63,16 @@
                                     </a>
                                 </li>
                             }
+
+                            @* ✅ ADD Schedule Groups for Admins *@
+                            @if (User?.IsInRole("Admin") == true)
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-area="" asp-controller="ExceptionType" asp-action="Index">
+                                        <i class="bi bi-folder"></i> Händelsetyper
+                                    </a>
+                                </li>
+                            }
                         }
                     </ul>
 
