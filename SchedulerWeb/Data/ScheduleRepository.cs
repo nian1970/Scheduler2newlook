@@ -84,15 +84,12 @@ namespace SchedulerWeb.Data
         public async Task<bool> ScheduleNameExistsAsync(int tenantId, string name, int? excludeScheduleId = null)
         {
             using var conn = CreateConnection();
-
-            // We check for the name, but if excludeScheduleId is provided, 
-            // we ignore that specific record (useful for Edits).
             var sql = @"
         SELECT TOP 1 1 
         FROM Schedules 
         WHERE TenantID = @TenantID 
           AND ScheduleName = @ScheduleName 
-          AND IsActive = 1
+          AND IsActive = 1 -- Only care about active ones!
           AND (@ExcludeID IS NULL OR ScheduleID <> @ExcludeID)";
 
             var result = await conn.ExecuteScalarAsync<int?>(sql, new
