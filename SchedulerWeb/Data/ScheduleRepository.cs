@@ -81,6 +81,30 @@ namespace SchedulerWeb.Data
             return await conn.ExecuteScalarAsync<int>(sql, schedule);
         }
 
+        public async Task<bool> ScheduleNameExistsAsync(int tenantId, string name, int? excludeScheduleId = null)
+        {
+            using var conn = CreateConnection();
+
+            // We check for the name, but if excludeScheduleId is provided, 
+            // we ignore that specific record (useful for Edits).
+            var sql = @"
+        SELECT TOP 1 1 
+        FROM Schedules 
+        WHERE TenantID = @TenantID 
+          AND ScheduleName = @ScheduleName 
+          AND IsActive = 1
+          AND (@ExcludeID IS NULL OR ScheduleID <> @ExcludeID)";
+
+            var result = await conn.ExecuteScalarAsync<int?>(sql, new
+            {
+                TenantID = tenantId,
+                ScheduleName = name,
+                ExcludeID = excludeScheduleId
+            });
+
+            return result.HasValue;
+        }
+
         public async Task<bool> UpdateScheduleAsync(Schedule schedule)
         {
             using var conn = CreateConnection();

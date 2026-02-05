@@ -279,7 +279,7 @@
                                                         <strong class="text-secondary">Standard</strong>
                                                         <span class="text-muted">@(hour.IsClosed ? "(Hela dagen stängt)" : "(Före första/efter sista period)")</span>
                                                         <div class="ms-2">
-                                                            <span class="text-muted">Meddelande:</span> <code>@(hour.ClosedMessageAudioFile ?? "1139")</code>
+                                                            <span class="text-muted">Meddelande:</span> <code>@(hour.ClosedMessageAudioFile ?? "")</code>
                                                             → <span class="text-muted">Vidareb:</span> <code>@(hour.RedirectToNumber ?? "-")</code>
                                                             , Avsluta Samtal: <strong class="@(hour.ClearCall ? "text-danger" : "text-success")">@(hour.ClearCall ? "Ja" : "Nej")</strong>
                                                         </div>

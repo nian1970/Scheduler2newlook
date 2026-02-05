@@ -11,8 +11,11 @@ namespace SchedulerWeb.Data
         Task<int> CreateScheduleAsync(Schedule schedule);
         Task<bool> UpdateScheduleAsync(Schedule schedule);
         Task<bool> DeleteScheduleAsync(int scheduleId);
-
+       //Task<bool> ScheduleNameExistsAsync(int tenantId, string name);
         Task<ScheduleException?> GetExceptionByRecurrenceGroupAsync(Guid recurrenceGroupId);
+
+        Task<bool> ScheduleNameExistsAsync(int tenantId, string name, int? excludeScheduleId = null);
+        
 
         Task<int> UpdateRecurringSeriesAsync(
              Guid recurrenceGroupId,
