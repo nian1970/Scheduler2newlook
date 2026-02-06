@@ -54,6 +54,11 @@ namespace SchedulerWeb.Models
         public TimeSpan? Period3_EndTime { get; set; }
         public TimeSpan? Period4_StartTime { get; set; }
         public TimeSpan? Period4_EndTime { get; set; }
+        public string? Period1_RedirectToNumber { get; set; }
+        public string? Period2_RedirectToNumber { get; set; }
+        public string? Period3_RedirectToNumber { get; set; }
+        public string? Period4_RedirectToNumber { get; set; }
+
 
         public bool IsClosed { get; set; }
 

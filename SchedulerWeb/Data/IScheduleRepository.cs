@@ -188,5 +188,9 @@ namespace SchedulerWeb.Data
         public string Message { get; set; } = string.Empty;
         public string? AudioFile { get; set; }
         public DateTime CheckedDateTime { get; set; }
+        // ✅ ADD THESE TWO PROPERTIES
+        // Dapper will automatically fill these from the SP's 'RedirectNumber' and 'ClearCall' columns
+        public string? RedirectNumber { get; set; }
+        public bool ClearCall { get; set; }
     }
 }

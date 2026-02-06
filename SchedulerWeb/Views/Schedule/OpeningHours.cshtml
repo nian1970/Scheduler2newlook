@@ -112,6 +112,15 @@
                                                                data-period="1" />
                                                     </div>
                                                 </div>
+                                                @* --- ADD THIS NEW SECTION BELOW --- *@
+                                                <div class="mt-2">
+                                                    <label class="form-label small text-success"><strong><i class="bi bi-telephone-forward"></i> Transfernummer (Öppet)</strong></label>
+                                                    <input type="text" class="form-control form-control-sm"
+                                                           name="hours[@i].Period1_RedirectToNumber"
+                                                           value="@hour.Period1_RedirectToNumber"
+                                                           placeholder="Nummer samtal ska gå till under denna tid" />
+                                                </div>
+                                                @* ----------------------------------- *@
 
                                                 @* ✅ FIX: Gap after Period 1 - show if Period 2 exists *@
                                                 <div class="closed1-gap-settings" data-day="@dayIndex" style="display: @(hour.Period2_StartTime.HasValue ? "block" : "none")">
@@ -188,6 +197,17 @@
                                                                data-period="2" />
                                                     </div>
                                                 </div>
+                                                @* ADD THIS *@
+                                                <div class="mt-2">
+                                                    <label class="form-label small text-success"><strong><i class="bi bi-telephone-forward"></i> Transfernummer (Öppet)</strong></label>
+                                                    <input type="text" class="form-control form-control-sm"
+                                                           name="hours[@i].Period2_RedirectToNumber"
+                                                           value="@hour.Period2_RedirectToNumber"
+                                                           id="p2redirect_@dayIndex" @* <-- Add unique ID for JS *@
+                                                           placeholder="Nummer samtal ska gå till" />
+                                                </div>
+
+                                                @* Existing Gap settings ... *@
 
                                                 @* ✅ FIX: Gap after Period 2 - show if Period 3 exists *@
                                                 <div class="closed2-gap-settings" data-day="@dayIndex" style="display: @(hour.Period3_StartTime.HasValue ? "block" : "none")">
@@ -268,6 +288,17 @@
                                                                data-period="3" />
                                                     </div>
                                                 </div>
+                                                @* ADD THIS *@
+                                                <div class="mt-2">
+                                                    <label class="form-label small text-success"><strong><i class="bi bi-telephone-forward"></i> Transfernummer (Öppet)</strong></label>
+                                                    <input type="text" class="form-control form-control-sm"
+                                                           name="hours[@i].Period3_RedirectToNumber"
+                                                           value="@hour.Period3_RedirectToNumber"
+                                                           id="p3redirect_@dayIndex" @* <-- Add unique ID for JS *@
+                                                           placeholder="Nummer samtal ska gå till" />
+                                                </div>
+
+                                                @* Existing Gap settings ... *@
 
                                                 @* ✅ FIX: Gap after Period 3 - show if Period 4 exists *@
                                                 <div class="closed3-gap-settings" data-day="@dayIndex" style="display: @(hour.Period4_StartTime.HasValue ? "block" : "none")">
@@ -348,6 +379,18 @@
                                                                data-period="4" />
                                                     </div>
                                                 </div>
+
+                                                @* ADD THIS *@
+                                                <div class="mt-2">
+                                                    <label class="form-label small text-success"><strong><i class="bi bi-telephone-forward"></i> Transfernummer (Öppet)</strong></label>
+                                                    <input type="text" class="form-control form-control-sm"
+                                                           name="hours[@i].Period4_RedirectToNumber"
+                                                           value="@hour.Period4_RedirectToNumber"
+                                                           id="p4redirect_@dayIndex" @* <-- Add unique ID for JS *@
+                                                           placeholder="Nummer samtal ska gå till" />
+                                                </div>
+
+                                                @* Existing Gap settings ... *@
                                                 <hr class="my-2">
                                                 <small class="text-muted"><i class="bi bi-info-circle"></i> Inget mellanrum efter Period 4</small>
                                                 <small class="text-muted period-hint" id="hint_p4_@dayIndex" style="display:none;">
@@ -569,6 +612,9 @@
             var periodBody = document.getElementById(`period${periodNum}_body_${dayIndex}`);
             var startInput = document.getElementById(`p${periodNum}start_${dayIndex}`);
             var endInput = document.getElementById(`p${periodNum}end_${dayIndex}`);
+
+                // ✅ ADD THIS: Find our new redirect input
+            var openRedirectInput = document.getElementById(`p${periodNum}redirect_${dayIndex}`);
 
             if (!periodBody) return;
 

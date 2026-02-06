@@ -153,31 +153,57 @@ namespace SchedulerWeb.Data
 
             await conn.ExecuteAsync("DELETE FROM OpeningHours WHERE ScheduleID = @ScheduleID", new { ScheduleID = scheduleId });
 
+
             var sql = @"
-                INSERT INTO OpeningHours (
-                    ScheduleID, DayOfWeek, 
-                    Period1_StartTime, Period1_EndTime, 
-                    Period2_StartTime, Period2_EndTime, 
-                    Period3_StartTime, Period3_EndTime, 
-                    Period4_StartTime, Period4_EndTime, 
-                    IsClosed,
-                    ClosedMessagePrompt, ClosedMessageAudioFile, RedirectToNumber, ClearCall,
-                    Closed1_MessageAudioFile, Closed1_RedirectToNumber, Closed1_ClearCall,
-                    Closed2_MessageAudioFile, Closed2_RedirectToNumber, Closed2_ClearCall,
-                    Closed3_MessageAudioFile, Closed3_RedirectToNumber, Closed3_ClearCall
-                )
-                VALUES (
-                    @ScheduleID, @DayOfWeek, 
-                    @Period1_StartTime, @Period1_EndTime, 
-                    @Period2_StartTime, @Period2_EndTime, 
-                    @Period3_StartTime, @Period3_EndTime, 
-                    @Period4_StartTime, @Period4_EndTime, 
-                    @IsClosed,
-                    @ClosedMessagePrompt, @ClosedMessageAudioFile, @RedirectToNumber, @ClearCall,
-                    @Closed1_MessageAudioFile, @Closed1_RedirectToNumber, @Closed1_ClearCall,
-                    @Closed2_MessageAudioFile, @Closed2_RedirectToNumber, @Closed2_ClearCall,
-                    @Closed3_MessageAudioFile, @Closed3_RedirectToNumber, @Closed3_ClearCall
-                )";
+        INSERT INTO OpeningHours (
+            ScheduleID, DayOfWeek, 
+            Period1_StartTime, Period1_EndTime, Period1_RedirectToNumber, -- Added
+            Period2_StartTime, Period2_EndTime, Period2_RedirectToNumber, -- Added
+            Period3_StartTime, Period3_EndTime, Period3_RedirectToNumber, -- Added
+            Period4_StartTime, Period4_EndTime, Period4_RedirectToNumber, -- Added
+            IsClosed,
+            ClosedMessagePrompt, ClosedMessageAudioFile, RedirectToNumber, ClearCall,
+            Closed1_MessageAudioFile, Closed1_RedirectToNumber, Closed1_ClearCall,
+            Closed2_MessageAudioFile, Closed2_RedirectToNumber, Closed2_ClearCall,
+            Closed3_MessageAudioFile, Closed3_RedirectToNumber, Closed3_ClearCall
+        )
+        VALUES (
+            @ScheduleID, @DayOfWeek, 
+            @Period1_StartTime, @Period1_EndTime, @Period1_RedirectToNumber, -- Added
+            @Period2_StartTime, @Period2_EndTime, @Period2_RedirectToNumber, -- Added
+            @Period3_StartTime, @Period3_EndTime, @Period3_RedirectToNumber, -- Added
+            @Period4_StartTime, @Period4_EndTime, @Period4_RedirectToNumber, -- Added
+            @IsClosed,
+            @ClosedMessagePrompt, @ClosedMessageAudioFile, @RedirectToNumber, @ClearCall,
+            @Closed1_MessageAudioFile, @Closed1_RedirectToNumber, @Closed1_ClearCall,
+            @Closed2_MessageAudioFile, @Closed2_RedirectToNumber, @Closed2_ClearCall,
+            @Closed3_MessageAudioFile, @Closed3_RedirectToNumber, @Closed3_ClearCall
+        )";
+            //var sql = @"
+            //    INSERT INTO OpeningHours (
+            //        ScheduleID, DayOfWeek, 
+            //        Period1_StartTime, Period1_EndTime, 
+            //        Period2_StartTime, Period2_EndTime, 
+            //        Period3_StartTime, Period3_EndTime, 
+            //        Period4_StartTime, Period4_EndTime, 
+            //        IsClosed,
+            //        ClosedMessagePrompt, ClosedMessageAudioFile, RedirectToNumber, ClearCall,
+            //        Closed1_MessageAudioFile, Closed1_RedirectToNumber, Closed1_ClearCall,
+            //        Closed2_MessageAudioFile, Closed2_RedirectToNumber, Closed2_ClearCall,
+            //        Closed3_MessageAudioFile, Closed3_RedirectToNumber, Closed3_ClearCall
+            //    )
+            //    VALUES (
+            //        @ScheduleID, @DayOfWeek, 
+            //        @Period1_StartTime, @Period1_EndTime, 
+            //        @Period2_StartTime, @Period2_EndTime, 
+            //        @Period3_StartTime, @Period3_EndTime, 
+            //        @Period4_StartTime, @Period4_EndTime, 
+            //        @IsClosed,
+            //        @ClosedMessagePrompt, @ClosedMessageAudioFile, @RedirectToNumber, @ClearCall,
+            //        @Closed1_MessageAudioFile, @Closed1_RedirectToNumber, @Closed1_ClearCall,
+            //        @Closed2_MessageAudioFile, @Closed2_RedirectToNumber, @Closed2_ClearCall,
+            //        @Closed3_MessageAudioFile, @Closed3_RedirectToNumber, @Closed3_ClearCall
+            //    )";
 
             await conn.ExecuteAsync(sql, hours);
 
