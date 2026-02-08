@@ -1,0 +1,231 @@
+SCHEDULERWEB - RELEASE CANDIDATE SUMMARY
+========================================
+Date: February 8, 2026
+Version: RC1
+
+================================================================================
+FEATURES IMPLEMENTED TODAY:
+================================================================================
+
+1. ✅ RECURRING EXCEPTIONS - EDIT FUNCTIONALITY
+   - Fixed: Editing one-time exceptions to make them recurring now works
+   - Root Cause: EditAjax wasn't using RecurrenceService like CreateAjax
+   - Solution: Convert-to-recurring now deletes original and generates new series
+   - File: ExceptionController.cs (EditAjax method)
+
+2. ✅ DELETE RECURRING SERIES
+   - Feature already existed, just needed Swedish translation
+   - Users can delete single occurrence or entire series
+   - Dialog: "Ta bort ALLA förekomster" vs "ENDAST denna förekomst"
+   - Files: Calendar.cshtml, ExceptionController.cs (DeleteSeries method)
+
+3. ✅ FULL SWEDISH TRANSLATION
+   - All calendar messages now in Swedish
+   - Error messages, alerts, confirmations
+   - File: Calendar.cshtml (complete Swedish translation)
+
+4. ✅ STORED PROCEDURE - EXCEPTIONTYPE NAME
+   - Added ExceptionType name to usp_GetScheduleStatus output
+   - Uses JOIN to ExceptionTypes table
+   - IVR can now route based on exception type (Holiday, Emergency, etc.)
+   - File: usp_GetScheduleStatus.sql
+
+5. ✅ RECURRENCE END DATE - MAJOR BUG FIX
+   - Problem: RecurrenceEndDate was NULL in database
+   - Root Cause: Missing column in Repository INSERT statement
+   - Solution: Added RecurrenceEndDate to INSERT column list and VALUES
+   - Impact: Now saves and displays correctly when editing recurring events
+   - Files: ScheduleRepository.cs, RecurrenceService.cs, Calendar.cshtml
+
+6. ✅ RECURRENCE DATE COMPARISON FIX
+   - Problem: Events ending on selected date weren't included
+   - Root Cause: Comparing DateTime including time (09:00 > 00:00)
+   - Solution: Compare only date parts (.Date <= .Date)
+   - File: RecurrenceService.cs (line 22)
+
+7. ✅ TOOLTIP ERROR FIX
+   - Problem: "Illegal invocation" error when opening event modal
+   - Root Cause: Bootstrap tooltip setContent called incorrectly
+   - Solution: Dispose and recreate tooltip instead of updating
+   - File: Calendar.cshtml (setClearCallHint function)
+
+
+================================================================================
+BUGS FIXED:
+================================================================================
+
+❌ → ✅ Recurring exceptions couldn't be created by editing one-time events
+❌ → ✅ RecurrenceEndDate always NULL in database
+❌ → ✅ Recurrence end date not displayed when clicking on recurring event
+❌ → ✅ Last day of recurrence range excluded (e.g., Feb 13 missing from Feb 9-13)
+❌ → ✅ Modal crash due to tooltip error
+❌ → ✅ English messages throughout calendar interface
+
+
+================================================================================
+FILES MODIFIED:
+================================================================================
+
+BACKEND (C#):
+-------------
+1. ExceptionController.cs
+   - EditAjax: Convert-to-recurring logic using RecurrenceService
+   - DeleteSeries: Already existed, working correctly
+   - GetEvents: Returns ExceptionType correctly
+
+2. ScheduleRepository.cs
+   - CreateExceptionAsync: Added RecurrenceEndDate to INSERT ← KEY FIX
+   
+3. RecurrenceService.cs
+   - GenerateRecurringExceptions: Fixed date comparison (.Date <= .Date)
+
+4. usp_GetScheduleStatus.sql
+   - Added ExceptionType output via JOIN to ExceptionTypes table
+
+FRONTEND (JavaScript/Razor):
+-----------------------------
+1. Calendar.cshtml
+   - Full Swedish translation (all messages, alerts, labels)
+   - eventClick: Fixed recurrenceEndDate display
+   - setClearCallHint: Fixed tooltip error
+   - Delete recurring: Swedish messages
+
+
+================================================================================
+TESTING PERFORMED:
+================================================================================
+
+✅ Create recurring exception (Daily, Weekly, Monthly patterns)
+✅ Edit one-time exception → Convert to recurring
+✅ Edit recurring exception → Update single occurrence
+✅ Edit recurring exception → Update entire series
+✅ Delete recurring exception → Delete single occurrence
+✅ Delete recurring exception → Delete entire series
+✅ Recurrence end date saves to database correctly
+✅ Recurrence end date displays when clicking on event
+✅ Last day of range included (Feb 13 in Feb 9-13 range)
+✅ All calendar messages display in Swedish
+✅ Stored procedure returns ExceptionType name
+✅ No JavaScript console errors
+
+
+================================================================================
+KNOWN LIMITATIONS:
+================================================================================
+
+1. Play Messages Dropdown (Planned, Not Yet Implemented)
+   - Currently: Text input for audio file names
+   - Future: Dropdown loading from MiCC database (acs_playmessage table)
+   - Query ready, implementation pending
+
+2. OpeningHours Gap Messages Dropdown (Planned, Not Yet Implemented)
+   - Similar to above for gap-specific audio messages
+   - Closed1_MessageAudioFile, Closed2_MessageAudioFile, Closed3_MessageAudioFile
+
+
+================================================================================
+DEPLOYMENT NOTES:
+================================================================================
+
+DATABASE CHANGES:
+-----------------
+None required - RecurrenceEndDate column already existed in ScheduleExceptions table
+
+CODE DEPLOYMENT:
+----------------
+1. Stop IIS Application Pool
+2. Deploy updated DLLs (SchedulerWeb.dll)
+3. Update usp_GetScheduleStatus stored procedure
+4. Start IIS Application Pool
+5. Clear browser cache (Ctrl+F5)
+
+CONFIGURATION:
+--------------
+No app.config or web.config changes required
+
+
+================================================================================
+BACKWARD COMPATIBILITY:
+================================================================================
+
+✅ Existing one-time exceptions: No impact
+✅ Existing recurring exceptions without RecurrenceEndDate: Work normally (NULL = no end date)
+✅ IVR integration: Enhanced with ExceptionType, existing code still works
+✅ Old stored procedure calls: Still work (new column added to output)
+
+
+================================================================================
+MIGRATION PATH:
+================================================================================
+
+From Previous Version:
+----------------------
+1. Deploy code
+2. Update stored procedure
+3. No data migration needed
+4. Test recurring exception creation
+5. Verify RecurrenceEndDate saves correctly
+
+
+================================================================================
+FUTURE ENHANCEMENTS (Post-RC):
+================================================================================
+
+1. Play Messages Dropdown
+   - Load from nextccdb.dbo.acs_playmessage
+   - Display as "Message Name [ID]"
+   - Apply to Exception modal and OpeningHours gaps
+
+2. Bulk Exception Management
+   - Copy exception to other schedules
+   - Bulk delete by date range
+   - Import/export exception templates
+
+3. Exception Templates
+   - Save common exceptions as templates
+   - Quick create from template library
+   - Holiday templates (Christmas, Easter, etc.)
+
+4. Calendar Improvements
+   - Color coding by ExceptionType
+   - Filter by type
+   - Print/export calendar view
+
+5. Reporting
+   - Exception usage statistics
+   - Most used exception types
+   - Coverage analysis (gaps in coverage)
+
+
+================================================================================
+SUCCESS METRICS:
+================================================================================
+
+✅ 7 major features/fixes implemented
+✅ 6 critical bugs resolved
+✅ 100% Swedish translation
+✅ Zero breaking changes
+✅ All existing functionality preserved
+✅ Ready for production deployment
+
+
+================================================================================
+SIGN-OFF:
+================================================================================
+
+Developed By: Nandersson
+AI Assistant: Claude (Anthropic)
+Date: February 8, 2026
+Status: RELEASE CANDIDATE 1 - READY FOR UAT
+
+Next Steps:
+-----------
+1. User Acceptance Testing (UAT)
+2. Production deployment planning
+3. User training/documentation
+4. Monitor first week in production
+5. Plan next iteration (Play Messages dropdown)
+
+
+EXCELLENT WORK! 🎉
+================================================================================
