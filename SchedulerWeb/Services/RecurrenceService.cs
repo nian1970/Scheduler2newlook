@@ -26,8 +26,8 @@ namespace SchedulerWeb.Services
 
             int count = 0;
             //while (currentStart <= endDate && count < maxOccurrences)
-                while (currentStart.Date <= endDate.Date && count < maxOccurrences)
-                {
+            while (currentStart.Date <= endDate.Date && count < maxOccurrences)
+            {
                 var exception = new ScheduleException
                 {
                     ScheduleID = template.ScheduleID,

@@ -306,37 +306,7 @@
                 }
             }
         }
-            // function setClearCallHint(message) {
-            //     var hint = document.getElementById('clearCallHint');
-            //     var label = document.getElementById('clearCallLabel');
 
-            //     if (message) {
-            //         hint.textContent = message;
-            //         hint.classList.remove('d-none');
-
-            //         label.setAttribute('title', message);
-            //         label.setAttribute('data-bs-toggle', 'tooltip');
-            //         label.setAttribute('data-bs-placement', 'top');
-
-            //         if (!clearCallTooltip) {
-            //             clearCallTooltip = new bootstrap.Tooltip(label);
-            //         } else {
-            //             clearCallTooltip.setContent({ '.tooltip-inner': message });
-            //         }
-            //     } else {
-            //         hint.textContent = '';
-            //         hint.classList.add('d-none');
-
-            //         label.removeAttribute('title');
-            //         label.removeAttribute('data-bs-toggle');
-            //         label.removeAttribute('data-bs-placement');
-
-            //         if (clearCallTooltip) {
-            //             clearCallTooltip.dispose();
-            //             clearCallTooltip = null;
-            //         }
-            //     }
-            // }
 
             function updateClearCallState() {
                 var redirectNumber = document.getElementById('redirectNumber').value.trim();
@@ -400,6 +370,35 @@
                         center: 'title',
                         right: 'dayGridMonth,timeGridWeek,timeGridDay,listMonth'
                     },
+
+                    // ✅ ADD THIS HERE
+                        eventDataTransform: function(eventData) {
+                            if (eventData.extendedProps && eventData.extendedProps.isRecurring && eventData.extendedProps.recurrencePattern) {
+                                var indicator = '';
+                                switch(eventData.extendedProps.recurrencePattern) {
+                                    case 'Daily': indicator = '(d) '; break;
+                                    case 'Weekly': indicator = '(v) '; break;
+                                    case 'Monthly':
+                                    case 'MonthlyDayOfWeek': indicator = '(m) '; break;
+                                    case 'Annually': indicator = '(å) '; break;
+                                }
+                                if (indicator && !eventData.title.startsWith('(')) {
+                                    eventData.title = indicator + eventData.title;
+                                }
+                            }
+                            return eventData;
+                        },
+                        
+                        eventTimeFormat: {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            hour12: false
+                        },
+
+
+
+
+
                     eventTimeFormat: {
                         hour: '2-digit',
                         minute: '2-digit',
@@ -434,6 +433,7 @@
                             }
                         }
                     ],
+
 
                     select: function(info) {
                         resetForm();

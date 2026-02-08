@@ -1,6 +1,5 @@
 ﻿using Dapper;
 using Microsoft.Data.SqlClient;
-using System.Data;
 
 namespace SchedulerWeb.Services
 {

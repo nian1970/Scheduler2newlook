@@ -168,52 +168,7 @@
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
 
-    @* <script>
-        $(document).ready(function() {
-            // Set initial checkbox state based on current user preference
-            var currentValue = $('#showInactiveSchedules').data('current-value');
-            $('#showInactiveSchedules').prop('checked', currentValue === true || currentValue === 'True');
-
-            // Handle preference change
-            $('#showInactiveSchedules').change(function() {
-                const isChecked = $(this).is(':checked');
-                const checkbox = $(this);
-
-                // Get the anti-forgery token from the logout form
-                const token = $('#logoutForm input[name="__RequestVerificationToken"]').val();
-
-                $.ajax({
-                    url: '@Url.Action("UpdatePreference", "Account")',
-                    type: 'POST',
-                    data: {
-                        preferenceName: 'ShowInactiveSchedules',
-                        value: isChecked,
-                        __RequestVerificationToken: token
-                    },
-                    success: function(response) {
-                        if (response.success) {
-                            // Only reload if we're on the schedules page
-                            if (window.location.pathname.toLowerCase().includes('/schedule')) {
-                                location.reload();
-                            } else {
-                                // Show a subtle notification
-                                console.log('Preference updated successfully');
-                            }
-                        } else {
-                            alert('Failed to update preference: ' + response.message);
-                            // Revert checkbox state
-                            checkbox.prop('checked', !isChecked);
-                        }
-                    },
-                    error: function() {
-                        alert('An error occurred while updating your preference.');
-                        // Revert checkbox state
-                        checkbox.prop('checked', !isChecked);
-                    }
-                });
-            });
-        });
-    </script> *@
+    
 
     @await RenderSectionAsync("Scripts", required: false)
 </body>

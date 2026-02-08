@@ -179,7 +179,7 @@ namespace SchedulerWeb.Data
             @Closed2_MessageAudioFile, @Closed2_RedirectToNumber, @Closed2_ClearCall,
             @Closed3_MessageAudioFile, @Closed3_RedirectToNumber, @Closed3_ClearCall
         )";
-          
+
 
             await conn.ExecuteAsync(sql, hours);
 
@@ -612,8 +612,8 @@ namespace SchedulerWeb.Data
 
         #endregion
 
-         // PART 2: User Access Methods - Phase 2 Updates
-        
+        // PART 2: User Access Methods - Phase 2 Updates
+
         #region PHASE 2: User Access - NEW UserID-based Methods
 
         /// <summary>
@@ -654,32 +654,6 @@ namespace SchedulerWeb.Data
         }
 
 
-        /// PHASE 2: Check if user can access schedule (by UserID)
-        /// </summary>
-        //public async Task<bool> CanUserAccessScheduleAsync(int userId, int scheduleId)
-        //{
-        //    using var conn = CreateConnection();
-
-        //    var sql = @"
-        //SELECT COUNT(*)
-        //FROM Schedules s
-        //LEFT JOIN ScheduleGroupMembers sgm ON s.ScheduleID = sgm.ScheduleID
-        //LEFT JOIN UserGroupAccess uga ON sgm.GroupID = uga.GroupID
-        //WHERE s.ScheduleID = @ScheduleID
-        //    AND s.IsActive = 1
-        //    AND (
-        //        uga.UserID = @UserID
-        //        OR
-        //        sgm.GroupID IS NULL
-        //    )";
-
-        //    var count = await conn.ExecuteScalarAsync<int>(sql, new { ScheduleID = scheduleId, UserID = userId });
-        //    return count > 0;
-        //}
-
-        /// <summary>
-        /// PHASE 2: Check if user can edit schedule (by UserID)
-        /// </summary>
         public async Task<bool> CanUserEditScheduleAsync(int userId, int scheduleId)
         {
             using var conn = CreateConnection();
@@ -886,34 +860,6 @@ namespace SchedulerWeb.Data
             return count > 0;
         }
 
-        /// <summary>
-        /// Check if user can edit schedule (by UserID)
-        /// </summary>
-        //public async Task<bool> CanUserEditScheduleAsync(int userId, int scheduleId)
-        //{
-        //    using var conn = CreateConnection();
-
-        //    var sql = @"
-        //SELECT COUNT(*)
-        //FROM Schedules s
-        //LEFT JOIN ScheduleGroupMembers sgm ON s.ScheduleID = sgm.ScheduleID
-        //LEFT JOIN UserGroupAccess uga ON sgm.GroupID = uga.GroupID AND uga.UserID = @UserID
-        //WHERE s.ScheduleID = @ScheduleID
-        //    AND s.IsActive = 1
-        //    AND (
-        //        (uga.UserID IS NOT NULL AND uga.AccessLevel IN ('Edit', 'Admin'))
-        //        OR
-        //        sgm.GroupID IS NULL
-        //    )";
-
-        //    var count = await conn.ExecuteScalarAsync<int>(sql, new { ScheduleID = scheduleId, UserID = userId });
-        //    return count > 0;
-        //}
-
-        // ============================================================================
-        // ALSO ADD THESE OLD USERNAME VERSIONS (backward compatibility wrapper)
-        // ============================================================================
-
         public async Task<bool> CanUserAccessScheduleAsync(string username, int scheduleId)
         {
             using var conn = CreateConnection();
@@ -945,164 +891,7 @@ namespace SchedulerWeb.Data
 
 
 
-
-
-        #region PHASE 2: Backward Compatible - Username-based Methods
-
-        /// <summary>
-        /// BACKWARD COMPATIBLE: Get schedules user has access to (by Username)
-        /// Converts Username to UserID and calls new method
-        /// </summary>
-        //public async Task<List<Schedule>> GetUserAccessibleSchedulesAsync(string username, int? tenantId = null)
-        //{
-        //    using var conn = CreateConnection();
-
-        //    var userId = await conn.ExecuteScalarAsync<int>(
-        //        "SELECT UserID FROM Users WHERE Username = @Username",
-        //        new { Username = username });
-
-        //    if (userId == 0)
-        //        return new List<Schedule>();
-
-        //    return await GetUserAccessibleSchedulesAsync(userId, tenantId);
-        //}
-
-        /// <summary>
-        /// BACKWARD COMPATIBLE: Get schedules user has access to (by Username, no tenant)
-        /// </summary>
-        //public async Task<List<Schedule>> GetUserAccessibleSchedulesAsync(string username)
-        //{
-        //    return await GetUserAccessibleSchedulesAsync(username, null);
-        //}
-
-        /// <summary>
-        /// BACKWARD COMPATIBLE: Get schedules from user's groups (by Username)
-        /// </summary>
-        //public async Task<List<Schedule>> GetSchedulesByUserGroupsAsync(string username, int tenantId)
-        //{
-        //    using var conn = CreateConnection();
-
-        //    var userId = await conn.ExecuteScalarAsync<int>(
-        //        "SELECT UserID FROM Users WHERE Username = @Username",
-        //        new { Username = username });
-
-        //    if (userId == 0)
-        //        return new List<Schedule>();
-
-        //    return await GetSchedulesByUserGroupsAsync(userId, tenantId);
-        //}
-
-        /// <summary>
-        /// BACKWARD COMPATIBLE: Get groups user has access to (by Username)
-        /// </summary>
-        //public async Task<List<ScheduleGroup>> GetUserAccessibleGroupsAsync(string username)
-        //{
-        //    using var conn = CreateConnection();
-
-        //    var userId = await conn.ExecuteScalarAsync<int>(
-        //        "SELECT UserID FROM Users WHERE Username = @Username",
-        //        new { Username = username });
-
-        //    if (userId == 0)
-        //        return new List<ScheduleGroup>();
-
-        //    return await GetUserAccessibleGroupsAsync(userId);
-        //}
-
-        /// <summary>
-        /// BACKWARD COMPATIBLE: Check if user can edit schedule (by Username)
-        /// </summary>
-        //public async Task<bool> CanUserEditScheduleViaGroupAsync(string username, int scheduleId)
-        //{
-        //    using var conn = CreateConnection();
-
-        //    var userId = await conn.ExecuteScalarAsync<int>(
-        //        "SELECT UserID FROM Users WHERE Username = @Username",
-        //        new { Username = username });
-
-        //    if (userId == 0)
-        //        return false;
-
-        //    return await CanUserEditScheduleViaGroupAsync(userId, scheduleId);
-        //}
-
-        /// <summary>
-        /// BACKWARD COMPATIBLE: Grant user access (by Username)
-        /// </summary>
-        //public async Task<bool> GrantUserAccessAsync(string username, int groupId, string accessLevel, string grantedBy)
-        //{
-        //    using var conn = CreateConnection();
-
-        //    var userId = await conn.ExecuteScalarAsync<int>(
-        //        "SELECT UserID FROM Users WHERE Username = @Username",
-        //        new { Username = username });
-
-        //    if (userId == 0)
-        //        return false;
-
-        //    return await GrantUserAccessAsync(userId, groupId, accessLevel, grantedBy);
-        //}
-
-        /// <summary>
-        /// BACKWARD COMPATIBLE: Revoke user access (by Username)
-        /// </summary>
-        //public async Task<bool> RevokeUserAccessAsync(string username, int groupId)
-        //{
-        //    using var conn = CreateConnection();
-
-        //    var userId = await conn.ExecuteScalarAsync<int>(
-        //        "SELECT UserID FROM Users WHERE Username = @Username",
-        //        new { Username = username });
-
-        //    if (userId == 0)
-        //        return false;
-
-        //    return await RevokeUserAccessAsync(userId, groupId);
-        //}
-
-        /// <summary>
-        /// BACKWARD COMPATIBLE: Check if user has access (by Username)
-        /// </summary>
-        //public async Task<bool> HasUserGroupAccessAsync(string username, int groupId)
-        //{
-        //    using var conn = CreateConnection();
-
-        //    var userId = await conn.ExecuteScalarAsync<int>(
-        //        "SELECT UserID FROM Users WHERE Username = @Username",
-        //        new { Username = username });
-
-        //    if (userId == 0)
-        //        return false;
-
-        //    return await HasUserGroupAccessAsync(userId, groupId);
-        //}
-
-        /// <summary>
-        /// BACKWARD COMPATIBLE: Get user access level (by Username) - Legacy method name
-        /// </summary>
-        //public async Task<string?> GetUserAccessLevelAsync(string username, int groupId)
-        //{
-        //    return await GetUserGroupAccessLevelAsync(username, groupId);
-        //}
-
-        ///// <summary>
-        ///// BACKWARD COMPATIBLE: Get user access level (by Username)
-        ///// </summary>
-        //public async Task<string?> GetUserGroupAccessLevelAsync(string username, int groupId)
-        //{
-        //    using var conn = CreateConnection();
-
-        //    var userId = await conn.ExecuteScalarAsync<int>(
-        //        "SELECT UserID FROM Users WHERE Username = @Username",
-        //        new { Username = username });
-
-        //    if (userId == 0)
-        //        return null;
-
-        //    return await GetUserGroupAccessLevelAsync(userId, groupId);
-        //}
-
-        #endregion
+     
 
         #region Schedule Groups
 
@@ -1301,47 +1090,7 @@ namespace SchedulerWeb.Data
 
         #region Schedule Permissions
 
-        //public async Task<bool> CanUserAccessScheduleAsync(string username, int scheduleId)
-        //{
-        //    using var conn = CreateConnection();
-
-        //    var sql = @"
-        //        SELECT COUNT(*)
-        //        FROM Schedules s
-        //        LEFT JOIN ScheduleGroupMembers sgm ON s.ScheduleID = sgm.ScheduleID
-        //        LEFT JOIN UserGroupAccess uga ON sgm.GroupID = uga.GroupID
-        //        WHERE s.ScheduleID = @ScheduleID
-        //            AND s.IsActive = 1
-        //            AND (
-        //                uga.Username = @Username
-        //                OR
-        //                sgm.GroupID IS NULL
-        //            )";
-
-        //    var count = await conn.ExecuteScalarAsync<int>(sql, new { ScheduleID = scheduleId, Username = username });
-        //    return count > 0;
-        //}
-
-        //public async Task<bool> CanUserEditScheduleAsync(string username, int scheduleId)
-        //{
-        //    using var conn = CreateConnection();
-
-        //    var sql = @"
-        //        SELECT COUNT(*)
-        //        FROM Schedules s
-        //        LEFT JOIN ScheduleGroupMembers sgm ON s.ScheduleID = sgm.ScheduleID
-        //        LEFT JOIN UserGroupAccess uga ON sgm.GroupID = uga.GroupID
-        //        WHERE s.ScheduleID = @ScheduleID
-        //            AND s.IsActive = 1
-        //            AND (
-        //                (uga.Username = @Username AND uga.AccessLevel IN ('Edit', 'Admin'))
-        //                OR
-        //                sgm.GroupID IS NULL
-        //            )";
-
-        //    var count = await conn.ExecuteScalarAsync<int>(sql, new { ScheduleID = scheduleId, Username = username });
-        //    return count > 0;
-        //}
+    
 
         #endregion
 

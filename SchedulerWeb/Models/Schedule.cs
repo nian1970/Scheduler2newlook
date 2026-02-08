@@ -1,7 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations.Schema;
+﻿namespace SchedulerWeb.Models
 
-namespace SchedulerWeb.Models
-    
 {
     public class Schedule
     {
@@ -126,7 +124,7 @@ namespace SchedulerWeb.Models
     public class ScheduleGroup
     {
         public int GroupID { get; set; }
-         public int TenantID { get; set; }  // ← ADD THIS LINE
+        public int TenantID { get; set; }  // ← ADD THIS LINE
         public string GroupName { get; set; } = string.Empty;
         public string? Description { get; set; }
         public bool IsActive { get; set; } = true;

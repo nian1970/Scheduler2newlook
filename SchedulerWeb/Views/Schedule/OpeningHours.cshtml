@@ -530,25 +530,6 @@
             }
         }
 
-        //     function toggleDayInputs(dayIndex) {
-        //     var isClosed = document.getElementById('closed_' + dayIndex).checked;
-        //     var periodsDiv = document.getElementById('periods_' + dayIndex);
-        //     var clearCallCheckbox = document.getElementById('default_clearcall_' + dayIndex);
-
-        //     if (isClosed) {
-        //         periodsDiv.classList.add('d-none');
-
-        //         // ✅ AUTO-CHECK: When closed all day, automatically check ClearCall
-        //         if (clearCallCheckbox) {
-        //             clearCallCheckbox.checked = true;
-        //         }
-        //     } else {
-        //         periodsDiv.classList.remove('d-none');
-
-        //         // When reopening, keep ClearCall checked (safer default)
-        //         // User can manually uncheck if they want redirect
-        //     }
-        // }
 
         // ✅ NEW: Check if a period has complete times (both start and end)
         function isPeriodComplete(dayIndex, periodNum) {

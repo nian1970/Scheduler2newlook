@@ -27,25 +27,25 @@ namespace SchedulerWeb.Services
         Task<bool> CanUserAccessTenantAsync(int username, int tenantId);
 
         // Add these NEW signatures (UserID-based):
-      
+
         Task<bool> CanUserEditTenantAsync(int userId, int tenantId);
 
         // KEEP these existing signatures (Username-based):
         Task<bool> CanUserAccessTenantAsync(string username, int tenantId);
         Task<bool> CanUserEditTenantAsync(string username, int tenantId);
 
-  
-
-           
 
 
 
-            
-            Task UpdateLastLoginAsync(int userId);
-            
-            
-            
-  
+
+
+
+
+        Task UpdateLastLoginAsync(int userId);
+
+
+
+
 
 
 
@@ -56,7 +56,7 @@ namespace SchedulerWeb.Services
         /// <summary>
         /// Update last login date for user
         /// </summary>
-        
+
 
         /// <summary>
         /// Set user PIN/password

@@ -11,11 +11,11 @@ namespace SchedulerWeb.Data
         Task<int> CreateScheduleAsync(Schedule schedule);
         Task<bool> UpdateScheduleAsync(Schedule schedule);
         Task<bool> DeleteScheduleAsync(int scheduleId);
-       //Task<bool> ScheduleNameExistsAsync(int tenantId, string name);
+        //Task<bool> ScheduleNameExistsAsync(int tenantId, string name);
         Task<ScheduleException?> GetExceptionByRecurrenceGroupAsync(Guid recurrenceGroupId);
 
         Task<bool> ScheduleNameExistsAsync(int tenantId, string name, int? excludeScheduleId = null);
-        
+
 
         Task<int> UpdateRecurringSeriesAsync(
              Guid recurrenceGroupId,
@@ -109,44 +109,7 @@ namespace SchedulerWeb.Data
         /// </summary>
         Task<string?> GetUserGroupAccessLevelAsync(int userId, int groupId);
 
-        // ============================================================================
-        // DEPRECATED: OLD METHODS - Username-based (keep for backward compatibility)
-        // These will be removed in Phase 4
-        // ============================================================================
-
-        //[Obsolete("Use GetSchedulesByUserGroupsAsync(int userId, int tenantId) instead")]
-        //Task<List<Schedule>> GetSchedulesByUserGroupsAsync(string username, int tenantId);
-
-        //[Obsolete("Use GetUserAccessibleSchedulesAsync(int userId, int? tenantId) instead")]
-        //Task<List<Schedule>> GetUserAccessibleSchedulesAsync(string username);
-
-        //[Obsolete("Use GetUserAccessibleSchedulesAsync(int userId, int? tenantId) instead")]
-        //Task<List<Schedule>> GetUserAccessibleSchedulesAsync(string username, int? tenantId = null);
-
-        //[Obsolete("Use GetUserAccessibleGroupsAsync(int userId) instead")]
-        //Task<List<ScheduleGroup>> GetUserAccessibleGroupsAsync(string username);
-
-        //[Obsolete("Use CanUserEditScheduleViaGroupAsync(int userId, int scheduleId) instead")]
-        //Task<bool> CanUserEditScheduleViaGroupAsync(string username, int scheduleId);
-
-        //[Obsolete("Use GrantUserAccessAsync(int userId, ...) instead")]
-        //Task<bool> GrantUserAccessAsync(string username, int groupId, string accessLevel, string grantedBy);
-
-        //[Obsolete("Use RevokeUserAccessAsync(int userId, int groupId) instead")]
-        //Task<bool> RevokeUserAccessAsync(string username, int groupId);
-
-        //[Obsolete("Use HasUserGroupAccessAsync(int userId, int groupId) instead")]
-        //Task<bool> HasUserGroupAccessAsync(string username, int groupId);
-
-        //[Obsolete("Use GetUserGroupAccessLevelAsync(int userId, int groupId) instead")]
-        //Task<string?> GetUserAccessLevelAsync(string username, int groupId);
-
-        //[Obsolete("Use GetUserGroupAccessLevelAsync(int userId, int groupId) instead")]
-        //Task<string?> GetUserGroupAccessLevelAsync(string username, int groupId);
-
-        // ============================================================================
-        // END PHASE 2 CHANGES
-        // ============================================================================
+      
 
         // Schedule Groups
         Task<List<ScheduleGroup>> GetAllGroupsAsync();

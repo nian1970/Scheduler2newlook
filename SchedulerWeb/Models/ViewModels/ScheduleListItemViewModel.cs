@@ -1,13 +1,11 @@
-using SchedulerWeb.Models;
-
 namespace SchedulerWeb.Models.ViewModels
 {
     public class ScheduleListItemViewModel
     {
         public Schedule Schedule { get; set; } = null!;
         public List<string> GroupNames { get; set; } = new();
-        public string GroupsDisplay => GroupNames.Any() 
-            ? string.Join(", ", GroupNames) 
+        public string GroupsDisplay => GroupNames.Any()
+            ? string.Join(", ", GroupNames)
             : "Ungrouped";
         public string Status { get; set; } = "Unknown";
         public string StatusBadgeClass => Status switch
@@ -27,7 +25,7 @@ namespace SchedulerWeb.Models.ViewModels
         };
 
     }
-    
+
     public class ScheduleStatusResult
     {
         public string Status { get; set; } = "Unknown";

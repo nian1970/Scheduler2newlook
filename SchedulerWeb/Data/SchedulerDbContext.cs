@@ -15,7 +15,7 @@ namespace SchedulerWeb.Data
         public DbSet<OpeningHours> OpeningHours { get; set; }
         public DbSet<ScheduleException> ScheduleExceptions { get; set; }
         public DbSet<AudioMessage> AudioMessages { get; set; }
-               
+
         public DbSet<AppUser> AppUsers { get; set; }
         public DbSet<UserTenantAccess> UserTenantAccess { get; set; }
 
