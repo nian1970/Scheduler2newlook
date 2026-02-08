@@ -179,31 +179,7 @@ namespace SchedulerWeb.Data
             @Closed2_MessageAudioFile, @Closed2_RedirectToNumber, @Closed2_ClearCall,
             @Closed3_MessageAudioFile, @Closed3_RedirectToNumber, @Closed3_ClearCall
         )";
-            //var sql = @"
-            //    INSERT INTO OpeningHours (
-            //        ScheduleID, DayOfWeek, 
-            //        Period1_StartTime, Period1_EndTime, 
-            //        Period2_StartTime, Period2_EndTime, 
-            //        Period3_StartTime, Period3_EndTime, 
-            //        Period4_StartTime, Period4_EndTime, 
-            //        IsClosed,
-            //        ClosedMessagePrompt, ClosedMessageAudioFile, RedirectToNumber, ClearCall,
-            //        Closed1_MessageAudioFile, Closed1_RedirectToNumber, Closed1_ClearCall,
-            //        Closed2_MessageAudioFile, Closed2_RedirectToNumber, Closed2_ClearCall,
-            //        Closed3_MessageAudioFile, Closed3_RedirectToNumber, Closed3_ClearCall
-            //    )
-            //    VALUES (
-            //        @ScheduleID, @DayOfWeek, 
-            //        @Period1_StartTime, @Period1_EndTime, 
-            //        @Period2_StartTime, @Period2_EndTime, 
-            //        @Period3_StartTime, @Period3_EndTime, 
-            //        @Period4_StartTime, @Period4_EndTime, 
-            //        @IsClosed,
-            //        @ClosedMessagePrompt, @ClosedMessageAudioFile, @RedirectToNumber, @ClearCall,
-            //        @Closed1_MessageAudioFile, @Closed1_RedirectToNumber, @Closed1_ClearCall,
-            //        @Closed2_MessageAudioFile, @Closed2_RedirectToNumber, @Closed2_ClearCall,
-            //        @Closed3_MessageAudioFile, @Closed3_RedirectToNumber, @Closed3_ClearCall
-            //    )";
+          
 
             await conn.ExecuteAsync(sql, hours);
 
@@ -252,145 +228,6 @@ namespace SchedulerWeb.Data
         }
 
 
-        //public async Task<List<ScheduleException>> GetExceptionsAsync(int scheduleId, DateTime? startDate = null, DateTime? endDate = null)
-        //{
-        //    using var conn = CreateConnection();
-
-        //    startDate ??= DateTime.Now.AddMonths(-1);
-        //    endDate ??= DateTime.Now.AddMonths(6);
-
-        //    var sql = @"
-        //SELECT 
-        //    se.ExceptionID,
-        //    se.ScheduleID,
-        //    se.ExceptionName,
-        //    se.StartDateTime,
-        //    se.EndDateTime,
-        //    se.ExceptionType AS ExceptionTypeString,  -- ✅ Map to ExceptionTypeString
-        //    se.ExceptionTypeID,
-        //    se.Status,
-        //    se.ClosedMessagePrompt,
-        //    se.ClosedMessageAudioFile,
-        //    se.RedirectToNumber,
-        //    se.ClearCall,
-        //    se.RecurrenceGroupID,
-        //    se.IsRecurring,
-        //    se.IsActive,
-        //    se.CreatedDate,
-        //    se.CreatedBy,
-        //    se.ModifiedDate,
-        //    se.ModifiedBy,
-        //    -- ExceptionType navigation property columns
-        //    et.ExceptionTypeID,
-        //    et.TypeName,
-        //    et.DefaultStatus,
-        //    et.DefaultPrompt,
-        //    et.DefaultAudioFile,
-        //    et.DefaultRedirectNumber,
-        //    et.TenantID,
-        //    et.IsActive,
-        //    et.CreatedDate
-        //FROM ScheduleExceptions se
-        //LEFT JOIN ExceptionTypes et ON se.ExceptionTypeID = et.ExceptionTypeID
-        //WHERE se.ScheduleID = @ScheduleID
-        //    AND se.IsActive = 1
-        //    AND se.EndDateTime >= @StartDate
-        //    AND se.StartDateTime <= @EndDate
-        //ORDER BY se.StartDateTime";
-
-        //    var exceptions = await conn.QueryAsync<ScheduleException, ExceptionType, ScheduleException>(
-        //        sql,
-        //        (exception, exceptionType) =>
-        //        {
-        //            exception.ExceptionType = exceptionType;  // ✅ Now works - assigns object to navigation property
-        //            return exception;
-        //        },
-        //        new
-        //        {
-        //            ScheduleID = scheduleId,
-        //            StartDate = startDate,
-        //            EndDate = endDate
-        //        },
-        //        splitOn: "ExceptionTypeID"  // ✅ Split at first ExceptionTypeID of ExceptionTypes
-        //    );
-
-        //    return exceptions.ToList();
-        //}
-        //public async Task<List<ScheduleException>> GetExceptionsAsync(int scheduleId, DateTime? startDate = null, DateTime? endDate = null)
-        //{
-        //    using var conn = CreateConnection();
-
-        //    startDate ??= DateTime.Now.AddMonths(-1);
-        //    endDate ??= DateTime.Now.AddMonths(6);
-
-        //    var sql = @"
-        //SELECT 
-        //    se.*,
-        //    et.ExceptionTypeID AS ExceptionType_ExceptionTypeID,
-        //    et.TypeName AS ExceptionType_TypeName,
-        //    et.DefaultStatus AS ExceptionType_DefaultStatus,
-        //    et.DefaultPrompt AS ExceptionType_DefaultPrompt,
-        //    et.DefaultAudioFile AS ExceptionType_DefaultAudioFile,
-        //    et.DefaultRedirectNumber AS ExceptionType_DefaultRedirectNumber,
-        //    et.TenantID AS ExceptionType_TenantID,
-        //    et.IsActive AS ExceptionType_IsActive,
-        //    et.CreatedDate AS ExceptionType_CreatedDate
-        //FROM ScheduleExceptions se
-        //LEFT JOIN ExceptionTypes et ON se.ExceptionTypeID = et.ExceptionTypeID
-        //WHERE se.ScheduleID = @ScheduleID
-        //    AND se.IsActive = 1
-        //    AND se.EndDateTime >= @StartDate
-        //    AND se.StartDateTime <= @EndDate
-        //ORDER BY se.StartDateTime";
-
-        //    var exceptions = await conn.QueryAsync<ScheduleException, ExceptionType, ScheduleException>(
-        //        sql,
-        //        (exception, exceptionType) =>
-        //        {
-        //            exception.ExceptionType = exceptionType;
-        //            return exception;
-        //        },
-        //        new
-        //        {
-        //            ScheduleID = scheduleId,
-        //            StartDate = startDate,
-        //            EndDate = endDate
-        //        },
-        //        splitOn: "ExceptionType_ExceptionTypeID"
-        //    );
-
-        //    return exceptions.ToList();
-        //}
-
-        //    public async Task<List<ScheduleException>> GetExceptionsAsync(int scheduleId, DateTime? startDate = null, DateTime? endDate = null)
-        //    {
-        //        using var conn = CreateConnection();
-
-        //        startDate ??= DateTime.Now.AddMonths(-1);
-        //        endDate ??= DateTime.Now.AddMonths(6);
-
-        //        var sql = @"
-        //SELECT 
-        //    se.*,
-        //    et.TypeName AS ExceptionTypeName
-        //FROM ScheduleExceptions se
-        //LEFT JOIN ExceptionTypes et ON se.ExceptionTypeID = et.ExceptionTypeID
-        //WHERE se.ScheduleID = @ScheduleID
-        //    AND se.IsActive = 1
-        //    AND se.EndDateTime >= @StartDate
-        //    AND se.StartDateTime <= @EndDate
-        //ORDER BY se.StartDateTime";
-
-
-        //        var exceptions = await conn.QueryAsync<ScheduleException>(sql, new
-        //        {
-        //            ScheduleID = scheduleId,
-        //            StartDate = startDate,
-        //            EndDate = endDate
-        //        });
-
-        //        return exceptions.ToList();
-        //    }
 
         public async Task<ScheduleException?> GetExceptionByIdAsync(int exceptionId)
         {
@@ -419,23 +256,22 @@ namespace SchedulerWeb.Data
             using var conn = CreateConnection();
 
             var sql = @"
-                INSERT INTO ScheduleExceptions (
-                    ScheduleID, ExceptionName, StartDateTime, EndDateTime, ExceptionType, ExceptionTypeID, Status,
-                    ClosedMessagePrompt, ClosedMessageAudioFile, RedirectToNumber, ClearCall, 
-                    IsRecurring, RecurrencePattern, RecurrenceGroupID,
-                    IsActive, CreatedDate, ModifiedDate, CreatedBy
-                )
-                VALUES (
-                    @ScheduleID, @ExceptionName, @StartDateTime, @EndDateTime, @ExceptionType, @ExceptionTypeID, @Status,
-                    @ClosedMessagePrompt, @ClosedMessageAudioFile, @RedirectToNumber, @ClearCall,
-                    @IsRecurring, @RecurrencePattern, @RecurrenceGroupID,
-                    @IsActive, GETDATE(), GETDATE(), @CreatedBy
-                );
-                SELECT CAST(SCOPE_IDENTITY() as int);";
+        INSERT INTO ScheduleExceptions (
+            ScheduleID, ExceptionName, StartDateTime, EndDateTime, ExceptionType, ExceptionTypeID, Status,
+            ClosedMessagePrompt, ClosedMessageAudioFile, RedirectToNumber, ClearCall, 
+            IsRecurring, RecurrencePattern, RecurrenceEndDate, RecurrenceGroupID,
+            IsActive, CreatedDate, ModifiedDate, CreatedBy
+        )
+        VALUES (
+            @ScheduleID, @ExceptionName, @StartDateTime, @EndDateTime, @ExceptionType, @ExceptionTypeID, @Status,
+            @ClosedMessagePrompt, @ClosedMessageAudioFile, @RedirectToNumber, @ClearCall,
+            @IsRecurring, @RecurrencePattern, @RecurrenceEndDate, @RecurrenceGroupID,
+            @IsActive, GETDATE(), GETDATE(), @CreatedBy
+        );
+        SELECT CAST(SCOPE_IDENTITY() as int);";
 
             return await conn.ExecuteScalarAsync<int>(sql, exception);
         }
-
         public async Task<bool> UpdateExceptionAsync(ScheduleException exception)
         {
             using var conn = CreateConnection();

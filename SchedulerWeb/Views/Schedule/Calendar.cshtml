@@ -190,11 +190,10 @@
             background-color: #616161 !important;
         }
 
-     
+
         .fc-bg-event {
             opacity: 0.5 !important;
         }
-  
     </style>
 }
 
@@ -275,38 +274,69 @@
 
             // Clear Call logic
             let clearCallTooltip = null;
+                    function setClearCallHint(message) {
+            var hint = document.getElementById('clearCallHint');
+            var label = document.getElementById('clearCallLabel');
 
-            function setClearCallHint(message) {
-                var hint = document.getElementById('clearCallHint');
-                var label = document.getElementById('clearCallLabel');
+            if (message) {
+                hint.textContent = message;
+                hint.classList.remove('d-none');
 
-                if (message) {
-                    hint.textContent = message;
-                    hint.classList.remove('d-none');
+                label.setAttribute('title', message);
+                label.setAttribute('data-bs-toggle', 'tooltip');
+                label.setAttribute('data-bs-placement', 'top');
 
-                    label.setAttribute('title', message);
-                    label.setAttribute('data-bs-toggle', 'tooltip');
-                    label.setAttribute('data-bs-placement', 'top');
+                // ✅ FIXED: Recreate tooltip instead of setContent
+                if (clearCallTooltip) {
+                    clearCallTooltip.dispose();
+                }
+                clearCallTooltip = new bootstrap.Tooltip(label);
 
-                    if (!clearCallTooltip) {
-                        clearCallTooltip = new bootstrap.Tooltip(label);
-                    } else {
-                        clearCallTooltip.setContent({ '.tooltip-inner': message });
-                    }
-                } else {
-                    hint.textContent = '';
-                    hint.classList.add('d-none');
+            } else {
+                hint.textContent = '';
+                hint.classList.add('d-none');
 
-                    label.removeAttribute('title');
-                    label.removeAttribute('data-bs-toggle');
-                    label.removeAttribute('data-bs-placement');
+                label.removeAttribute('title');
+                label.removeAttribute('data-bs-toggle');
+                label.removeAttribute('data-bs-placement');
 
-                    if (clearCallTooltip) {
-                        clearCallTooltip.dispose();
-                        clearCallTooltip = null;
-                    }
+                if (clearCallTooltip) {
+                    clearCallTooltip.dispose();
+                    clearCallTooltip = null;
                 }
             }
+        }
+            // function setClearCallHint(message) {
+            //     var hint = document.getElementById('clearCallHint');
+            //     var label = document.getElementById('clearCallLabel');
+
+            //     if (message) {
+            //         hint.textContent = message;
+            //         hint.classList.remove('d-none');
+
+            //         label.setAttribute('title', message);
+            //         label.setAttribute('data-bs-toggle', 'tooltip');
+            //         label.setAttribute('data-bs-placement', 'top');
+
+            //         if (!clearCallTooltip) {
+            //             clearCallTooltip = new bootstrap.Tooltip(label);
+            //         } else {
+            //             clearCallTooltip.setContent({ '.tooltip-inner': message });
+            //         }
+            //     } else {
+            //         hint.textContent = '';
+            //         hint.classList.add('d-none');
+
+            //         label.removeAttribute('title');
+            //         label.removeAttribute('data-bs-toggle');
+            //         label.removeAttribute('data-bs-placement');
+
+            //         if (clearCallTooltip) {
+            //             clearCallTooltip.dispose();
+            //             clearCallTooltip = null;
+            //         }
+            //     }
+            // }
 
             function updateClearCallState() {
                 var redirectNumber = document.getElementById('redirectNumber').value.trim();
@@ -417,6 +447,7 @@
                         modal.show();
                     },
 
+
                     eventClick: function(info) {
                         if (info.event.display === 'background') return;
 
@@ -441,15 +472,33 @@
                         document.getElementById('isRecurring').checked = event.extendedProps.isRecurring || false;
                         document.getElementById('recurrenceGroupId').value = event.extendedProps.recurrenceGroupId || '';
 
-                        if (event.extendedProps.isRecurring) {
+
+                       if (event.extendedProps.isRecurring) {
                             document.getElementById('recurrencePattern').value = event.extendedProps.recurrencePattern || '';
-                            document.getElementById('recurrenceEndDate').value = event.extendedProps.recurrenceEndDate
-                                ? event.extendedProps.recurrenceEndDate.split('T')[0]
-                                : '';
+
+                            // ✅ BULLETPROOF: Works for any format
+                            var endDateRaw = event.extendedProps.recurrenceEndDate;
+                            var endDate = '';
+                            if (endDateRaw) {
+                                // Take first 10 characters (YYYY-MM-DD)
+                                endDate = String(endDateRaw).substring(0, 10);
+                            }
+                            document.getElementById('recurrenceEndDate').value = endDate;
+
                             document.getElementById('recurringPanel').style.display = 'block';
                         } else {
                             document.getElementById('recurringPanel').style.display = 'none';
                         }
+                        // if (event.extendedProps.isRecurring) {
+                        //     document.getElementById('recurrencePattern').value = event.extendedProps.recurrencePattern || '';
+
+                        //     document.getElementById('recurrenceEndDate').value = event.extendedProps.recurrenceEndDate
+                        //         ? event.extendedProps.recurrenceEndDate.split('T')[0]
+                        //         : '';
+                        //     document.getElementById('recurringPanel').style.display = 'block';
+                        // } else {
+                        //     document.getElementById('recurringPanel').style.display = 'none';
+                        // }
 
                         updateClearCallState();
 
@@ -700,25 +749,37 @@
                 });
             }
 
-            function saveException() {
-                var exceptionId = parseInt(document.getElementById('exceptionId').value) || 0;
-                var isRecurring = document.getElementById('isRecurring').checked;
 
-                var data = {
-                    exceptionId: exceptionId,
-                    scheduleId: scheduleId,
-                    exceptionName: document.getElementById('exceptionName').value,
-                    startDateTime: document.getElementById('startDateTime').value,
-                    endDateTime: document.getElementById('endDateTime').value,
-                    exceptionTypeId: parseInt(document.getElementById('exceptionTypeId').value),
-                    status: document.getElementById('status').value,
-                    closedMessageAudioFile: document.getElementById('closedMessageAudio').value,
-                    redirectToNumber: document.getElementById('redirectNumber').value,
-                    clearCall: document.getElementById('clearCall').checked,
-                    isRecurring: isRecurring,
-                    recurrencePattern: isRecurring ? document.getElementById('recurrencePattern').value : null,
-                    recurrenceEndDate: isRecurring ? document.getElementById('recurrenceEndDate').value : null
-                };
+
+                function saveException() {
+        var exceptionId = parseInt(document.getElementById('exceptionId').value) || 0;
+        var isRecurring = document.getElementById('isRecurring').checked;
+
+        // ✅ DEBUG: Check date picker BEFORE reading
+        var endDateElement = document.getElementById('recurrenceEndDate');
+        // console.log('=== SAVE EXCEPTION DEBUG ===');
+        // console.log('Date picker value:', endDateElement ? endDateElement.value : 'NOT FOUND');
+        // console.log('isRecurring:', isRecurring);
+
+        var data = {
+            exceptionId: exceptionId,
+            scheduleId: scheduleId,
+            exceptionName: document.getElementById('exceptionName').value,
+            startDateTime: document.getElementById('startDateTime').value,
+            endDateTime: document.getElementById('endDateTime').value,
+            exceptionTypeId: parseInt(document.getElementById('exceptionTypeId').value),
+            status: document.getElementById('status').value,
+            closedMessageAudioFile: document.getElementById('closedMessageAudio').value,
+            redirectToNumber: document.getElementById('redirectNumber').value,
+            clearCall: document.getElementById('clearCall').checked,
+            isRecurring: isRecurring,
+            recurrencePattern: isRecurring ? document.getElementById('recurrencePattern').value : null,
+            recurrenceEndDate: isRecurring ? document.getElementById('recurrenceEndDate').value : null
+        };
+
+        // // ✅ DEBUG: Check what we got in data object
+        // console.log('recurrenceEndDate in data:', data.recurrenceEndDate);
+        // console.log('recurrencePattern in data:', data.recurrencePattern);
 
                 if (!data.exceptionName.trim()) {
                     alert('Vänligen ange ett undantagsnamn');
@@ -748,8 +809,16 @@
                     clearCall: data.clearCall,
                     isRecurring: data.isRecurring,
                     recurrencePattern: data.recurrencePattern,
-                    recurrenceEndDate: data.recurrenceEndDate ? data.recurrenceEndDate + 'T00:00:00' : null
+                    // recurrenceEndDate: data.recurrenceEndDate ? data.recurrenceEndDate + 'T00:00:00' : null
+                    recurrenceEndDate: (data.recurrenceEndDate && data.recurrenceEndDate.trim() !== '')
+                        ? data.recurrenceEndDate + 'T00:00:00'
+                        : null
                 };
+                        // console.log('Payload being sent:', payload);
+                        //  console.log('recurrenceEndDate in payload:', payload.recurrenceEndDate);
+                        //      // ✅ DEBUG: Check final payload
+                        // console.log('Payload recurrenceEndDate:', payload.recurrenceEndDate);
+
 
                 var url = exceptionId > 0
                     ? '@Url.Action("EditAjax", "Exception")'

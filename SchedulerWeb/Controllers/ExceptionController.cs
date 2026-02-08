@@ -332,6 +332,11 @@ namespace SchedulerWeb.Controllers
                     IsActive = true
                 };
 
+                //// ✅ ADD THIS
+                //_logger.LogInformation("=== CREATEAJAX DEBUG ===");
+                //_logger.LogInformation("Model.RecurrenceEndDate: {EndDate}", model.RecurrenceEndDate);
+                //_logger.LogInformation("Template.RecurrenceEndDate: {TemplateEndDate}", template.RecurrenceEndDate);
+
                 if (model.IsRecurring && !string.IsNullOrEmpty(model.RecurrencePattern))
                 {
                     // Generate recurring exceptions
