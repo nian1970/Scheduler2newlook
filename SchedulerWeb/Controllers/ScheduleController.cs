@@ -233,7 +233,7 @@ namespace SchedulerWeb.Controllers
             {
                 Schedule = schedule,
                 WeeklyHours = await _repository.GetOpeningHoursAsync(id),
-                UpcomingExceptions = await _repository.GetExceptionsAsync(id, DateTime.Now, DateTime.Now.AddMonths(3))
+                UpcomingExceptions = await _repository.GetExceptionsAsync(id, DateTime.Now, DateTime.Now.AddMonths(12))
             };
 
             //ViewBag.CanEdit = await EnsureTenantEditAsync(currentUser, schedule.TenantID);
