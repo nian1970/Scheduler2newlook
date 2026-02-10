@@ -189,8 +189,8 @@ namespace SchedulerWeb.Controllers
             );
 
             // Redirect to return URL or default
-            if (!string.IsNullOrWhiteSpace(vm.ReturnUrl) && Url.IsLocalUrl(vm.ReturnUrl))
-                return Redirect(vm.ReturnUrl);
+            //if (!string.IsNullOrWhiteSpace(vm.ReturnUrl) && Url.IsLocalUrl(vm.ReturnUrl))
+            //    return Redirect(vm.ReturnUrl);
 
             return RedirectToAction("Index", "Schedule", new { tenantId = vm.TenantId });
         }
