@@ -568,6 +568,7 @@ namespace SchedulerWeb.Controllers
             ViewBag.Schedule = schedule;
             //ViewBag.CanEdit = await EnsureTenantEditAsync(currentUser, schedule.TenantID);
             ViewBag.CanEdit = await CanUserEditScheduleAsync(currentUser, id);
+            ViewBag.PlayMessages = await _repository.GetPlayMessagesForTenantAsync(schedule.TenantID);  // ✅ ADD THIS
 
             HttpContext.Session.SetInt32("SelectedTenantID", schedule.TenantID);
 
@@ -637,6 +638,8 @@ namespace SchedulerWeb.Controllers
             ViewBag.Schedule = schedule;
             //ViewBag.CanEdit = await EnsureTenantEditAsync(currentUser, schedule.TenantID);
             ViewBag.CanEdit = await CanUserEditScheduleAsync(currentUser, id);
+
+            ViewBag.PlayMessages = await _repository.GetPlayMessagesForTenantAsync(schedule.TenantID);
 
             HttpContext.Session.SetInt32("SelectedTenantID", schedule.TenantID);
 

@@ -28,6 +28,7 @@
 
     public class Tenant
     {
+        public int ID { get; set; }
         public int TenantID { get; set; }
         public string TenantName { get; set; } = string.Empty;
         public string? TenantCode { get; set; }
@@ -35,6 +36,16 @@
         public DateTime CreatedDate { get; set; }
 
         public List<Schedule> Schedules { get; set; } = new();
+    }
+
+    public class PlayMessage
+    {
+        public int PlayMessageId { get; set; }
+        public string MessageName { get; set; } = string.Empty;
+        public string PlayMessageNum { get; set; } = string.Empty;
+        public string? AudioFiles { get; set; }
+
+        public string DisplayText => $"{MessageName} ({PlayMessageNum})";
     }
 
     public class OpeningHours

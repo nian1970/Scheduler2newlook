@@ -142,12 +142,23 @@
                                                     <div class="row g-2 mt-1">
                                                         <div class="col-6">
                                                             <label class="form-label small">Meddelande</label>
-                                                            <input type="text" class="form-control form-control-sm"
-                                                                   name="hours[@i].Closed1_MessageAudioFile"
-                                                                   value="@hour.Closed1_MessageAudioFile"
-                                                                   placeholder="Ljudfil"
-                                                                   id="closed1msg_@dayIndex" />
+                                                            <select class="form-select form-select-sm"
+                                                                    name="hours[@i].Closed1_MessageAudioFile"
+                                                                    id="closed1msg_@dayIndex">
+                                                                <option value="">-- Välj meddelande --</option>
+                                                                @if (ViewBag.PlayMessages != null)
+                                                                {
+                                                                    foreach (var msg in (List<SchedulerWeb.Models.PlayMessage>)ViewBag.PlayMessages)
+                                                                    {
+                                                                        var isSelected = hour.Closed1_MessageAudioFile == msg.PlayMessageNum;
+                                                                        <option value="@msg.PlayMessageNum" selected="@isSelected">
+                                                                            @msg.MessageName (@msg.PlayMessageNum)
+                                                                        </option>
+                                                                    }
+                                                                }
+                                                            </select>
                                                         </div>
+                                
                                                         <div class="col-6">
                                                             <label class="form-label small">Vidarebefordra</label>
                                                             <input type="text" class="form-control form-control-sm"
@@ -229,12 +240,30 @@
                                                     <div class="row g-2 mt-1">
                                                         <div class="col-6">
                                                             <label class="form-label small">Meddelande</label>
+                                                            <select class="form-select form-select-sm"
+                                                                    name="hours[@i].Closed2_MessageAudioFile"
+                                                                    id="closed2msg_@dayIndex">
+                                                                <option value="">-- Välj meddelande --</option>
+                                                                @if (ViewBag.PlayMessages != null)
+                                                                {
+                                                                    foreach (var msg in (List<SchedulerWeb.Models.PlayMessage>)ViewBag.PlayMessages)
+                                                                    {
+                                                                        var isSelected = hour.Closed2_MessageAudioFile == msg.PlayMessageNum;
+                                                                        <option value="@msg.PlayMessageNum" selected="@isSelected">
+                                                                            @msg.MessageName (@msg.PlayMessageNum)
+                                                                        </option>
+                                                                    }
+                                                                }
+                                                            </select>
+                                                        </div>
+                                                        @* <div class="col-6">
+                                                            <label class="form-label small">Meddelande</label>
                                                             <input type="text" class="form-control form-control-sm"
                                                                    name="hours[@i].Closed2_MessageAudioFile"
                                                                    value="@hour.Closed2_MessageAudioFile"
                                                                    placeholder="Ljudfil"
                                                                    id="closed2msg_@dayIndex" />
-                                                        </div>
+                                                        </div> *@
                                                         <div class="col-6">
                                                             <label class="form-label small">Vidarebefordra</label>
                                                             <input type="text" class="form-control form-control-sm"
@@ -318,14 +347,33 @@
                                                     </div>
 
                                                     <div class="row g-2 mt-1">
+
                                                         <div class="col-6">
+                                                            <label class="form-label small">Meddelande</label>
+                                                            <select class="form-select form-select-sm"
+                                                                    name="hours[@i].Closed3_MessageAudioFile"
+                                                                    id="closed3msg_@dayIndex">
+                                                                <option value="">-- Välj meddelande --</option>
+                                                                @if (ViewBag.PlayMessages != null)
+                                                                {
+                                                                    foreach (var msg in (List<SchedulerWeb.Models.PlayMessage>)ViewBag.PlayMessages)
+                                                                    {
+                                                                        var isSelected = hour.Closed3_MessageAudioFile == msg.PlayMessageNum;
+                                                                        <option value="@msg.PlayMessageNum" selected="@isSelected">
+                                                                            @msg.MessageName (@msg.PlayMessageNum)
+                                                                        </option>
+                                                                    }
+                                                                }
+                                                            </select>
+                                                        </div>
+                                                       @*  <div class="col-6">
                                                             <label class="form-label small">Meddelande</label>
                                                             <input type="text" class="form-control form-control-sm"
                                                                    name="hours[@i].Closed3_MessageAudioFile"
                                                                    value="@hour.Closed3_MessageAudioFile"
                                                                    placeholder="Ljudfil"
                                                                    id="closed3msg_@dayIndex" />
-                                                        </div>
+                                                        </div> *@
                                                         <div class="col-6">
                                                             <label class="form-label small">Vidarebefordra</label>
                                                             <input type="text" class="form-control form-control-sm"
@@ -422,14 +470,32 @@
                                         </div>
 
                                         <div class="row g-2">
-                                            <div class="col-md-6">
+                                            <div class="col-6">
+                                                <label class="form-label small">Meddelande</label>
+                                                <select class="form-select form-select-sm"
+                                                        name="hours[@i].ClosedMessageAudioFile">
+                                                    <option value="">-- Välj meddelande --</option>
+                                                    @if (ViewBag.PlayMessages != null)
+                                                    {
+                                                        foreach (var msg in (List<SchedulerWeb.Models.PlayMessage>)ViewBag.PlayMessages)
+                                                        {
+                                                            var isSelected = hour.ClosedMessageAudioFile == msg.PlayMessageNum;
+                                                            <option value="@msg.PlayMessageNum" selected="@isSelected">
+                                                                @msg.MessageName (@msg.PlayMessageNum)
+                                                            </option>
+                                                        }
+                                                    }
+                                                </select>
+                                                <small class="form-text text-muted">Inaktiverad när 'Avsluta samtal' är vald</small>
+                                            </div>
+                                           @*  <div class="col-md-6">
                                                 <label class="form-label small">Meddelande</label>
                                                 <input type="text" class="form-control"
                                                        name="hours[@i].ClosedMessageAudioFile"
                                                        value="@hour.ClosedMessageAudioFile"
                                                        placeholder="Default closed message"
                                                        id="defaultmsg_@dayIndex" />
-                                            </div>
+                                            </div> *@
                                             <div class="col-md-6">
                                                 <label class="form-label small">Vidarebefordra</label>
                                                 <input type="text" class="form-control"

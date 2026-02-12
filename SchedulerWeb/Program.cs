@@ -84,36 +84,7 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
-// Optional: Seed admin user (comment out after first run)
-/*
-using (var scope = app.Services.CreateScope())
-{
-    var db = scope.ServiceProvider.GetRequiredService<SchedulerDbContext>();
-    var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<AppUser>>();
 
-    var username = "admin";
-    var pin = "admin123";
-
-    var user = db.AppUsers.FirstOrDefault(u => u.Username == username);
-    if (user == null)
-    {
-        user = new AppUser
-        {
-            Username = username,
-            DisplayName = "Administrator",
-            IsAdmin = true,
-            IsActive = true,
-            CreatedDate = DateTime.Now
-        };
-
-        user.PinHash = hasher.HashPassword(user, pin);
-        db.AppUsers.Add(user);
-        db.SaveChanges();
-        
-        Console.WriteLine($"Admin user created: {username} / {pin}");
-    }
-}
-*/
 
 if (!app.Environment.IsDevelopment())
 {

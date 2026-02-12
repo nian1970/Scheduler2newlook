@@ -16,6 +16,8 @@ namespace SchedulerWeb.Data
 
         Task<bool> ScheduleNameExistsAsync(int tenantId, string name, int? excludeScheduleId = null);
 
+        Task<List<PlayMessage>> GetPlayMessagesForTenantAsync(int tenantId);
+
 
         Task<int> UpdateRecurringSeriesAsync(
              Guid recurrenceGroupId,

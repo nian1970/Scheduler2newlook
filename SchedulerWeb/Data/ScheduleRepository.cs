@@ -9,14 +9,18 @@ namespace SchedulerWeb.Data
     public class ScheduleRepository : IScheduleRepository
     {
         private readonly string _connectionString;
+        private readonly string _tenantConnectionString;
 
         public ScheduleRepository(IConfiguration configuration)
         {
             _connectionString = configuration.GetConnectionString("DefaultConnection")
                 ?? throw new ArgumentNullException("Connection string not found");
+            _tenantConnectionString = configuration.GetConnectionString("TenantConnection")
+                 ?? throw new ArgumentNullException("TenantConnection");
         }
 
         private IDbConnection CreateConnection() => new SqlConnection(_connectionString);
+        private IDbConnection CreateTenantConnection() => new SqlConnection(_tenantConnectionString);
 
         #region Schedules - Basic CRUD
 
@@ -43,6 +47,23 @@ namespace SchedulerWeb.Data
             );
 
             return schedules;
+        }
+
+
+        /// <summary>
+        /// Get available audio messages for a tenant from MiCC database
+        /// </summary>
+        public async Task<List<PlayMessage>> GetPlayMessagesForTenantAsync(int tenantId)
+        {
+            using var conn = CreateTenantConnection();  // ✅ Uses the new method you just added
+
+            var messages = await conn.QueryAsync<PlayMessage>(
+                "usp_GetPlayMessagesForTenant",
+                new { TenantId = tenantId },
+                commandType: CommandType.StoredProcedure
+            );
+
+            return messages.ToList();
         }
 
         public async Task<Schedule?> GetScheduleByIdAsync(int scheduleId)
