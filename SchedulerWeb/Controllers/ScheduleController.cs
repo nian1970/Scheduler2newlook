@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using SchedulerWeb.Data;
 using SchedulerWeb.Models;
 using SchedulerWeb.Models.ViewModels;
@@ -14,15 +15,15 @@ namespace SchedulerWeb.Controllers
         private readonly IUserService _userService;
         private readonly ILogger<ScheduleController> _logger;
 
-        public ScheduleController(
-            IScheduleRepository repository,
-            IUserService userService,
-            ILogger<ScheduleController> logger)
-        {
-            _repository = repository;
-            _userService = userService;
-            _logger = logger;
-        }
+        //public ScheduleController(
+        //    IScheduleRepository repository,
+        //    IUserService userService,
+        //    ILogger<ScheduleController> logger)
+        //{
+        //    _repository = repository;
+        //    _userService = userService;
+        //    _logger = logger;
+        //}
 
         // Helper: require that an authenticated cookie user also exists in your local DB
         private async Task<AppUser?> RequireCurrentUserAsync()
@@ -210,7 +211,20 @@ namespace SchedulerWeb.Controllers
             return View(viewModels);
         }
 
-      
+
+        private readonly IOptions<SystemSettings> _systemSettings;
+
+        public ScheduleController(
+            IScheduleRepository repository,
+            IUserService userService,
+            ILogger<ScheduleController> logger,
+            IOptions<SystemSettings> systemSettings)
+        {
+            _repository = repository;
+            _userService = userService;
+            _logger = logger;
+            _systemSettings = systemSettings;
+        }
 
         // GET: Schedule/Details/5
         public async Task<IActionResult> Details(int id)
@@ -568,7 +582,11 @@ namespace SchedulerWeb.Controllers
             ViewBag.Schedule = schedule;
             //ViewBag.CanEdit = await EnsureTenantEditAsync(currentUser, schedule.TenantID);
             ViewBag.CanEdit = await CanUserEditScheduleAsync(currentUser, id);
-            ViewBag.PlayMessages = await _repository.GetPlayMessagesForTenantAsync(schedule.TenantID);  // ✅ ADD THIS
+            //ViewBag.PlayMessages = await _repository.GetPlayMessagesForTenantAsync(schedule.TenantID);  // ✅ ADD THIS
+            if (!_systemSettings.Value.IsOAS)  // ✅ Only load for TAS
+            {
+                ViewBag.PlayMessages = await _repository.GetPlayMessagesForTenantAsync(schedule.TenantID);
+            }
 
             HttpContext.Session.SetInt32("SelectedTenantID", schedule.TenantID);
 
@@ -639,7 +657,11 @@ namespace SchedulerWeb.Controllers
             //ViewBag.CanEdit = await EnsureTenantEditAsync(currentUser, schedule.TenantID);
             ViewBag.CanEdit = await CanUserEditScheduleAsync(currentUser, id);
 
-            ViewBag.PlayMessages = await _repository.GetPlayMessagesForTenantAsync(schedule.TenantID);
+            if (!_systemSettings.Value.IsOAS)  // ✅ Only load for TAS
+            {
+                ViewBag.PlayMessages = await _repository.GetPlayMessagesForTenantAsync(schedule.TenantID);
+            }
+            //ViewBag.PlayMessages = await _repository.GetPlayMessagesForTenantAsync(schedule.TenantID);
 
             HttpContext.Session.SetInt32("SelectedTenantID", schedule.TenantID);
 

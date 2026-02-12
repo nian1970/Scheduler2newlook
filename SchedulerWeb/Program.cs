@@ -29,6 +29,10 @@ builder.Services.AddScoped<IScheduleRepository, ScheduleRepository>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<RecurrenceService>();
 
+
+builder.Services.Configure<SystemSettings>(builder.Configuration.GetSection("SystemSettings"));
+
+
 // Hashing for PINs
 builder.Services.AddScoped<IPasswordHasher<AppUser>, PasswordHasher<AppUser>>();
 

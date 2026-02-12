@@ -1,3 +1,5 @@
+@inject Microsoft.Extensions.Options.IOptions<SchedulerWeb.Models.SystemSettings> SystemSettings
+
 @{
     ViewData["Title"] = "Kalender - " + ViewBag.Schedule.ScheduleName;
     var schedule = (SchedulerWeb.Models.Schedule)ViewBag.Schedule;
@@ -86,6 +88,33 @@
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label for="closedMessageAudio" class="form-label">Meddelande (ljudfil)</label>
+
+                            @if (!SystemSettings.Value.IsOAS && ViewBag.PlayMessages != null)
+                            {
+                                <!-- TAS MODE: Dropdown -->
+                                <select class="form-select" id="closedMessageAudio">
+                                    <option value="">-- Välj meddelande --</option>
+                                    @foreach (var msg in (List<SchedulerWeb.Models.PlayMessage>)ViewBag.PlayMessages)
+                                    {
+                                        <option value="@msg.PlayMessageNum">
+                                            @msg.MessageName (@msg.PlayMessageNum)
+                                        </option>
+                                    }
+                                </select>
+                            }
+                            else
+                            {
+                                <!-- OAS MODE: Text input -->
+                                <input type="text" class="form-control" id="closedMessageAudio"
+                                       placeholder="ex. 12062">
+                            }
+
+                            <small class="form-text text-muted">
+                                Ljudfilsnamn utan filändelse
+                            </small>
+                        </div>
+                        @* <div class="col-md-6 mb-3">
+                            <label for="closedMessageAudio" class="form-label">Meddelande (ljudfil)</label>
                             <select class="form-select" id="closedMessageAudio">
                                 <option value="">-- Välj meddelande --</option>
                                 @if (ViewBag.PlayMessages != null)
@@ -101,7 +130,7 @@
                             <small class="form-text text-muted">
                                 Ljudfilsnamn utan filändelse
                             </small>
-                        </div>
+                        </div> *@
                         <div class="col-md-6 mb-3">
                             <label for="redirectNumber" class="form-label">Koppla till nummer</label>
                             <input type="text" class="form-control" id="redirectNumber"
