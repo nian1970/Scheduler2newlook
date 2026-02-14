@@ -227,7 +227,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                <div class="mb-3">
+               @*  <div class="mb-3">
                     <label for="holidayYear" class="form-label">Välj år</label>
                     <select class="form-select" id="holidayYear">
                         <option value="2025">2025</option>
@@ -238,6 +238,50 @@
                 </div>
                 <div class="alert alert-info small">
                     <i class="bi bi-info-circle"></i> Detta skapar undantag (stängt) för alla svenska helgdagar.
+                </div> *@
+                <div class="mb-3">
+                    <label for="holidayYear" class="form-label">Välj år</label>
+                    <select class="form-select" id="holidayYear">
+                        <option value="2025">2025</option>
+                        <option value="2026" selected>2026</option>
+                        <option value="2027">2027</option>
+                        <option value="2028">2028</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label for="holidayMessage" class="form-label">Meddelande (ljudfil)</label>
+                    <select class="form-select" id="holidayMessage">
+                        <option value="">-- Inget meddelande --</option>
+                    </select>
+                    <small class="form-text text-muted">Används för alla helgdagar</small>
+                </div>
+
+               @*  <div class="mb-3">
+                    <label for="holidayMessage" class="form-label">Meddelande (ljudfil)</label>
+                    @if (!SystemSettings.Value.IsOAS && ViewBag.PlayMessages != null)
+                    {
+                        <!-- TAS MODE: Dropdown -->
+                        <select class="form-select" id="holidayMessage">
+                            <option value="">-- Inget meddelande --</option>
+                            @foreach (var msg in (List<SchedulerWeb.Models.PlayMessage>)ViewBag.PlayMessages)
+                            {
+                                <option value="@msg.PlayMessageNum">
+                                    @msg.MessageName (@msg.PlayMessageNum)
+                                </option>
+                            }
+                        </select>
+                    }
+                    else
+                    {
+                        <!-- OAS MODE: Text input -->
+                        <input type="text" class="form-control" id="holidayMessage" placeholder="ex. helgdag_stängt">
+                    }
+                    <small class="form-text text-muted">Används för alla helgdagar</small>
+                </div> *@
+
+                <div class="alert alert-info small">
+                    <i class="bi bi-info-circle"></i> Detta skapar undantag (stängt) för alla svenska helgdagar. Du kan ändra varje helgdag individuellt efteråt genom att klicka på den i kalendern.
                 </div>
                 <div id="holidayPreview" class="mt-3" style="display:none;">
                     <h6>Förhandsgranskning:</h6>
@@ -347,6 +391,8 @@
             var modal = new bootstrap.Modal(document.getElementById('exceptionModal'));
             var scheduleId = parseInt('@schedule.ScheduleID');
             var calendar;
+            var urlParams = new URLSearchParams(window.location.search);
+            var exceptionIdToOpen = urlParams.get('exceptionId');
 
             // Fetch opening hours to create background events
             var openingHours = [];
@@ -444,7 +490,24 @@
                     // Holiday import functionality
         var holidayModal = new bootstrap.Modal(document.getElementById('holidayModal'));
 
-        document.getElementById('importHolidaysBtn').addEventListener('click', function() {
+        // document.getElementById('importHolidaysBtn').addEventListener('click', function() {
+        //     holidayModal.show();
+        //     loadHolidayPreview();
+        // });
+                document.getElementById('importHolidaysBtn').addEventListener('click', function() {
+            // Copy message options from exception modal
+            var exceptionMessages = document.getElementById('closedMessageAudio');
+            var holidayMessages = document.getElementById('holidayMessage');
+
+            holidayMessages.innerHTML = '<option value="">-- Inget meddelande --</option>';
+
+            if (exceptionMessages) {
+                for (var i = 1; i < exceptionMessages.options.length; i++) {
+                    var opt = exceptionMessages.options[i].cloneNode(true);
+                    holidayMessages.appendChild(opt);
+                }
+            }
+
             holidayModal.show();
             loadHolidayPreview();
         });
@@ -459,7 +522,8 @@
                 .then(data => {
                     listEl.innerHTML = '';
                     
-                    var holidays = data.dagar.filter(d => d['röd dag'] === 'Ja' && d.helgdag);
+                    //var holidays = data.dagar.filter(d => d['röd dag'] === 'Ja' && d.helgdag);
+                    var holidays = data.dagar.filter(d => d['arbetsfri dag'] === 'Ja' && d.helgdag);
 
                     holidays.forEach(h => {
                         var li = document.createElement('li');
@@ -493,22 +557,39 @@
             fetch(`https://sholiday.faboul.se/dagar/v2.1/${year}`)
                 .then(response => response.json())
                 .then(data => {
-                    var holidays = data.dagar.filter(d => d['röd dag'] === 'Ja' && d.helgdag);
+                    //var holidays = data.dagar.filter(d => d['röd dag'] === 'Ja' && d.helgdag);
+                    var holidays = data.dagar.filter(d => d['arbetsfri dag'] === 'Ja' && d.helgdag);
                     var promises = [];
 
-                    holidays.forEach(h => {
-                        var holidayData = {
-                            scheduleId: scheduleId,
-                            exceptionName: h.helgdag,
-                            startDateTime: h.datum + 'T00:00:00',
-                            endDateTime: h.datum + 'T23:59:00',
-                            exceptionTypeId: 15, // You'll need to set this to a valid type MANUALLY
-                            status: 'Closed',
-                            closedMessageAudioFile: '',
-                            redirectToNumber: '',
-                            clearCall: true,
-                            isRecurring: false
-                        };
+                    var selectedMessage = document.getElementById('holidayMessage').value;
+
+                          holidays.forEach(h => {
+                              var holidayData = {
+                                  scheduleId: scheduleId,
+                                  exceptionName: h.helgdag,
+                                  startDateTime: h.datum + 'T00:00:00',
+                                  endDateTime: h.datum + 'T23:59:00',
+                                  exceptionTypeId: 15,
+                                  status: 'Closed',
+                                  closedMessageAudioFile: selectedMessage,
+                                  redirectToNumber: '',
+                                  clearCall: true,
+                                  isRecurring: false
+                              };
+
+                    // holidays.forEach(h => {
+                    //     var holidayData = {
+                    //         scheduleId: scheduleId,
+                    //         exceptionName: h.helgdag,
+                    //         startDateTime: h.datum + 'T00:00:00',
+                    //         endDateTime: h.datum + 'T23:59:00',
+                    //         exceptionTypeId: 15, // You'll need to set this to a valid type MANUALLY
+                    //         status: 'Closed',
+                    //         closedMessageAudioFile: '',
+                    //         redirectToNumber: '',
+                    //         clearCall: true,
+                    //         isRecurring: false
+                    //     };
 
                         var promise = fetch('@Url.Action("CreateAjax", "Exception")', {
                             method: 'POST',
@@ -567,8 +648,14 @@
                         list: 'Lista'
                     },
                     initialView: 'timeGridWeek',
-                    eventOverlap: false,   // ✅ Prevents dragging events to overlap
-                    selectOverlap: false,  // ✅ Prevents selecting overlapping time ranges
+                    
+                      eventOverlap: false,   // ✅ Prevents dragging events to overlap
+                      selectOverlap: function(event) {
+                          // Allow selecting over background events (closed hours)
+                          // Block selecting over real exceptions
+                          return event.display === 'background';
+                      },
+                    
                     firstDay: 1,
                     headerToolbar: {
                         left: 'prev,next today',
@@ -767,7 +854,72 @@
                     }
                 });
 
-                calendar.render();
+                           calendar.render();
+
+        // ✅ Auto-open exception from URL - fetch directly from server
+        if (exceptionIdToOpen) {
+            console.log('Loading exception:', exceptionIdToOpen);
+
+            // Fetch the specific exception details
+            fetch('@Url.Action("Details", "Exception")/' + exceptionIdToOpen)
+                .then(response => response.json())
+                .then(exception => {
+                    console.log('Loaded exception:', exception);
+
+                    if (exception && exception.exceptionID) {
+                        // Navigate to the event's date
+                        var eventDate = new Date(exception.startDateTime);
+                        calendar.gotoDate(eventDate);
+
+                        // Wait for calendar to navigate, then open modal
+                        setTimeout(function() {
+                            // Populate modal with exception data
+                            document.getElementById('exceptionId').value = exception.exceptionID;
+                            document.getElementById('exceptionName').value = exception.exceptionName;
+                            document.getElementById('startDateTime').value = formatDateTimeLocal(new Date(exception.startDateTime));
+                            document.getElementById('endDateTime').value = formatDateTimeLocal(new Date(exception.endDateTime));
+
+                            var currentTypeId = exception.exceptionTypeID || null;
+                            loadExceptionTypes(currentTypeId);
+                            setTimeout(function() {
+                                if (currentTypeId) {
+                                    document.getElementById('exceptionTypeId').value = currentTypeId;
+                                }
+                            }, 150);
+
+                            document.getElementById('status').value = exception.status || 'Closed';
+                            document.getElementById('closedMessageAudio').value = exception.closedMessageAudioFile || '';
+                            document.getElementById('redirectNumber').value = exception.redirectToNumber || '';
+                            document.getElementById('clearCall').checked = exception.clearCall !== false;
+                            document.getElementById('isRecurring').checked = exception.isRecurring || false;
+                            document.getElementById('recurrenceGroupId').value = exception.recurrenceGroupID || '';
+
+                            if (exception.isRecurring) {
+                                document.getElementById('recurrencePattern').value = exception.recurrencePattern || '';
+                                var endDateRaw = exception.recurrenceEndDate;
+                                var endDate = '';
+                                if (endDateRaw) {
+                                    endDate = String(endDateRaw).substring(0, 10);
+                                }
+                                document.getElementById('recurrenceEndDate').value = endDate;
+                                document.getElementById('recurringPanel').style.display = 'block';
+                            } else {
+                                document.getElementById('recurringPanel').style.display = 'none';
+                            }
+
+                            updateClearCallState();
+                            document.getElementById('exceptionModalLabel').textContent = 'Redigera undantag';
+                            document.getElementById('deleteBtn').style.display = 'block';
+                            modal.show();
+                        }, 500);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading exception:', error);
+                    alert('Kunde inte ladda undantaget');
+                });
+        }
+
             }
 
             function generateClosedHoursEvents(start, end, hours) {

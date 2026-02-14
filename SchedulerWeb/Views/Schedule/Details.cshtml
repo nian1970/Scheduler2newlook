@@ -1,4 +1,5 @@
-﻿@model SchedulerWeb.Models.ViewModels.ScheduleViewModel
+﻿@inject Microsoft.Extensions.Options.IOptions<SchedulerWeb.Models.SystemSettings> SystemSettings
+@model SchedulerWeb.Models.ViewModels.ScheduleViewModel
 
 @{
     ViewData["Title"] = "Schedule Details - " + Model.Schedule.ScheduleName;
@@ -331,7 +332,33 @@
                                     @foreach (var exception in Model.UpcomingExceptions)
                                     {
                                         <tr>
-                                            <td><strong>@exception.ExceptionName</strong></td>
+                                            @* <td><strong>@exception.ExceptionName</strong></td> *@
+                                            <td>
+                                                <strong>
+                                                    @if (SystemSettings.Value.EnableQuickEditLinks)
+                                                    {
+                                                        <a asp-action="Calendar"
+                                                           asp-route-id="@Model.Schedule.ScheduleID"
+                                                           asp-route-exceptionId="@exception.ExceptionID">
+                                                            @exception.ExceptionName
+                                                        </a>
+                                                    }
+                                                    else
+                                                    {
+                                                        @exception.ExceptionName
+                                                    }
+                                                </strong>
+                                            </td>
+
+                                            @* <td>
+                                                <strong>
+                                                    <a asp-action="Calendar"
+                                                       asp-route-id="@Model.Schedule.ScheduleID"
+                                                       asp-route-exceptionId="@exception.ExceptionID">
+                                                        @exception.ExceptionName
+                                                    </a>
+                                                </strong>
+                                            </td> *@
                                             <td>@exception.StartDateTime.ToString("yyyy-MM-dd HH:mm")</td>
                                             <td>@exception.EndDateTime.ToString("yyyy-MM-dd HH:mm")</td>
                                             <td>
