@@ -17,6 +17,9 @@
             <p class="text-muted">@schedule.Description</p>
         </div>
         <div class="col-md-4 text-end">
+            <button type="button" class="btn btn-warning" id="importHolidaysBtn">
+                <i class="bi bi-calendar-plus"></i> Helgdagar
+            </button>
             <a asp-action="Details" asp-route-id="@schedule.ScheduleID" class="btn btn-info">
                 <i class="bi bi-info-circle"></i> Detaljer
             </a>
@@ -24,6 +27,15 @@
                 <i class="bi bi-clock"></i> Öppettider
             </a>
         </div>
+       @*  <div class="col-md-4 text-end">
+
+            <a asp-action="Details" asp-route-id="@schedule.ScheduleID" class="btn btn-info">
+                <i class="bi bi-info-circle"></i> Detaljer
+            </a>
+            <a asp-action="OpeningHours" asp-route-id="@schedule.ScheduleID" class="btn btn-secondary">
+                <i class="bi bi-clock"></i> Öppettider
+            </a>
+        </div> *@
     </div>
 
     <div class="row">
@@ -201,6 +213,45 @@
                 <button type="button" class="btn btn-danger" id="deleteBtn" style="display:none;">Ta bort</button>
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Avbryt</button>
                 <button type="button" class="btn btn-primary" id="saveBtn">Spara</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Holiday Import Modal -->
+<div class="modal fade" id="holidayModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Importera Svenska Helgdagar</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="holidayYear" class="form-label">Välj år</label>
+                    <select class="form-select" id="holidayYear">
+                        <option value="2025">2025</option>
+                        <option value="2026" selected>2026</option>
+                        <option value="2027">2027</option>
+                        <option value="2028">2028</option>
+                    </select>
+                </div>
+                <div class="alert alert-info small">
+                    <i class="bi bi-info-circle"></i> Detta skapar undantag (stängt) för alla svenska helgdagar.
+                </div>
+                <div id="holidayPreview" class="mt-3" style="display:none;">
+                    <h6>Förhandsgranskning:</h6>
+                    <ul id="holidayList" class="small"></ul>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-danger" id="removeHolidaysBtn">
+                    <i class="bi bi-trash"></i> Ta bort alla helgdagar
+                </button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Avbryt</button>
+                <button type="button" class="btn btn-primary" id="importHolidaysConfirmBtn">
+                    <i class="bi bi-download"></i> Importera
+                </button>
             </div>
         </div>
     </div>
@@ -390,6 +441,119 @@
             document.getElementById('redirectNumber').addEventListener('input', updateClearCallState);
             document.getElementById('status').addEventListener('change', updateClearCallState);
 
+                    // Holiday import functionality
+        var holidayModal = new bootstrap.Modal(document.getElementById('holidayModal'));
+
+        document.getElementById('importHolidaysBtn').addEventListener('click', function() {
+            holidayModal.show();
+            loadHolidayPreview();
+        });
+
+        function loadHolidayPreview() {
+            var year = document.getElementById('holidayYear').value;
+            var previewDiv = document.getElementById('holidayPreview');
+            var listEl = document.getElementById('holidayList');
+
+            fetch(`https://sholiday.faboul.se/dagar/v2.1/${year}`)
+                .then(response => response.json())
+                .then(data => {
+                    listEl.innerHTML = '';
+                    
+                    var holidays = data.dagar.filter(d => d['röd dag'] === 'Ja' && d.helgdag);
+
+                    holidays.forEach(h => {
+                        var li = document.createElement('li');
+                        li.textContent = `${h.datum} - ${h.helgdag}`;
+                        listEl.appendChild(li);
+                    });
+
+                    previewDiv.style.display = 'block';
+                })
+                .catch(error => {
+                    console.error('Error loading holidays:', error);
+                    alert('Kunde inte hämta helgdagar. Försök igen.');
+                });
+        }
+
+        document.getElementById('holidayYear').addEventListener('change', loadHolidayPreview);
+
+        document.getElementById('importHolidaysConfirmBtn').addEventListener('click', function() {
+            importHolidays();
+        });
+
+        document.getElementById('removeHolidaysBtn').addEventListener('click', function() {
+            if (confirm('Är du säker på att du vill ta bort ALLA helgdagar från schemat?')) {
+                removeAllHolidays();
+            }
+        });
+
+        function importHolidays() {
+            var year = document.getElementById('holidayYear').value;
+
+            fetch(`https://sholiday.faboul.se/dagar/v2.1/${year}`)
+                .then(response => response.json())
+                .then(data => {
+                    var holidays = data.dagar.filter(d => d['röd dag'] === 'Ja' && d.helgdag);
+                    var promises = [];
+
+                    holidays.forEach(h => {
+                        var holidayData = {
+                            scheduleId: scheduleId,
+                            exceptionName: h.helgdag,
+                            startDateTime: h.datum + 'T00:00:00',
+                            endDateTime: h.datum + 'T23:59:00',
+                            exceptionTypeId: 15, // You'll need to set this to a valid type MANUALLY
+                            status: 'Closed',
+                            closedMessageAudioFile: '',
+                            redirectToNumber: '',
+                            clearCall: true,
+                            isRecurring: false
+                        };
+
+                        var promise = fetch('@Url.Action("CreateAjax", "Exception")', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(holidayData)
+                        }).then(response => response.json());
+
+                        promises.push(promise);
+                    });
+
+                    Promise.all(promises).then(results => {
+                        var successCount = results.filter(r => r.success).length;
+                        alert(`Importerade ${successCount} av ${holidays.length} helgdagar!`);
+                        holidayModal.hide();
+                        calendar.refetchEvents();
+                    });
+                })
+                .catch(error => {
+                    console.error('Error importing holidays:', error);
+                    alert('Ett fel uppstod vid import av helgdagar.');
+                });
+        }
+
+        function removeAllHolidays() {
+            // This needs a backend endpoint - we'll create it next
+            fetch('@Url.Action("RemoveHolidays", "Exception")?scheduleId=' + scheduleId, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    alert(`Tog bort ${result.count} helgdagar!`);
+                    holidayModal.hide();
+                    calendar.refetchEvents();
+                } else {
+                    alert('Fel: ' + (result.message || 'Okänt fel'));
+                }
+            })
+            .catch(error => {
+                console.error('Error removing holidays:', error);
+                alert('Ett fel uppstod vid borttagning av helgdagar.');
+            });
+        }
+
             function initializeCalendar() {
                 loadExceptionTypes();
 
@@ -403,6 +567,8 @@
                         list: 'Lista'
                     },
                     initialView: 'timeGridWeek',
+                    eventOverlap: false,   // ✅ Prevents dragging events to overlap
+                    selectOverlap: false,  // ✅ Prevents selecting overlapping time ranges
                     firstDay: 1,
                     headerToolbar: {
                         left: 'prev,next today',
@@ -779,7 +945,7 @@
                         modal.hide();
                         calendar.refetchEvents();
                     } else {
-                        alert('Fel: ' + result.message);
+                        alert('Fel: ' + (result.message || 'Okänt fel'));
                     }
                 })
                 .catch(error => {
@@ -790,35 +956,35 @@
 
 
 
-                function saveException() {
-        var exceptionId = parseInt(document.getElementById('exceptionId').value) || 0;
-        var isRecurring = document.getElementById('isRecurring').checked;
+            function saveException() {
+                  var exceptionId = parseInt(document.getElementById('exceptionId').value) || 0;
+                  var isRecurring = document.getElementById('isRecurring').checked;
 
-        // ✅ DEBUG: Check date picker BEFORE reading
-        var endDateElement = document.getElementById('recurrenceEndDate');
-        // console.log('=== SAVE EXCEPTION DEBUG ===');
-        // console.log('Date picker value:', endDateElement ? endDateElement.value : 'NOT FOUND');
-        // console.log('isRecurring:', isRecurring);
+                  // ✅ DEBUG: Check date picker BEFORE reading
+                  var endDateElement = document.getElementById('recurrenceEndDate');
+                  // console.log('=== SAVE EXCEPTION DEBUG ===');
+                  // console.log('Date picker value:', endDateElement ? endDateElement.value : 'NOT FOUND');
+                  // console.log('isRecurring:', isRecurring);
 
-        var data = {
-            exceptionId: exceptionId,
-            scheduleId: scheduleId,
-            exceptionName: document.getElementById('exceptionName').value,
-            startDateTime: document.getElementById('startDateTime').value,
-            endDateTime: document.getElementById('endDateTime').value,
-            exceptionTypeId: parseInt(document.getElementById('exceptionTypeId').value),
-            status: document.getElementById('status').value,
-            closedMessageAudioFile: document.getElementById('closedMessageAudio').value,
-            redirectToNumber: document.getElementById('redirectNumber').value,
-            clearCall: document.getElementById('clearCall').checked,
-            isRecurring: isRecurring,
-            recurrencePattern: isRecurring ? document.getElementById('recurrencePattern').value : null,
-            recurrenceEndDate: isRecurring ? document.getElementById('recurrenceEndDate').value : null
-        };
+                  var data = {
+                      exceptionId: exceptionId,
+                      scheduleId: scheduleId,
+                      exceptionName: document.getElementById('exceptionName').value,
+                      startDateTime: document.getElementById('startDateTime').value,
+                      endDateTime: document.getElementById('endDateTime').value,
+                      exceptionTypeId: parseInt(document.getElementById('exceptionTypeId').value),
+                      status: document.getElementById('status').value,
+                      closedMessageAudioFile: document.getElementById('closedMessageAudio').value,
+                      redirectToNumber: document.getElementById('redirectNumber').value,
+                      clearCall: document.getElementById('clearCall').checked,
+                      isRecurring: isRecurring,
+                      recurrencePattern: isRecurring ? document.getElementById('recurrencePattern').value : null,
+                      recurrenceEndDate: isRecurring ? document.getElementById('recurrenceEndDate').value : null
+                  };
 
-        // // ✅ DEBUG: Check what we got in data object
-        // console.log('recurrenceEndDate in data:', data.recurrenceEndDate);
-        // console.log('recurrencePattern in data:', data.recurrencePattern);
+                  // // ✅ DEBUG: Check what we got in data object
+                  // console.log('recurrenceEndDate in data:', data.recurrenceEndDate);
+                  // console.log('recurrencePattern in data:', data.recurrencePattern);
 
                 if (!data.exceptionName.trim()) {
                     alert('Vänligen ange ett undantagsnamn');
@@ -872,14 +1038,53 @@
                     if (!response.ok) throw new Error('HTTP-fel! status: ' + response.status);
                     return response.json();
                 })
+                // .then(result => {
+                //     if (result.success) {
+                //         modal.hide();
+                //         calendar.refetchEvents();
+                //     } else {
+                //         alert('Fel: ' + (result.message || 'Okänt fel'));
+                //     }
+                // })
                 .then(result => {
-                    if (result.success) {
-                        modal.hide();
-                        calendar.refetchEvents();
-                    } else {
-                        alert('Fel: ' + (result.message || 'Okänt fel'));
-                    }
-                })
+                  if (result.success) {
+                      modal.hide();
+                      calendar.refetchEvents();
+                  } else {
+                      // ✅ BETTER ERROR DISPLAY
+                      var errorMessage = result.message || 'Okänt fel';
+
+                      // Check if it's an overlap error
+                      if (errorMessage.toLowerCase().includes('överlappar')) {
+                          // Highlight the error in the modal
+                          var nameInput = document.getElementById('exceptionName');
+                          if (nameInput) {
+                              nameInput.classList.add('is-invalid');
+
+                              // Remove existing error message
+                              var existingError = nameInput.parentElement.querySelector('.invalid-feedback');
+                              if (existingError) existingError.remove();
+
+                              // Add error message
+                              var errorDiv = document.createElement('div');
+                              errorDiv.className = 'invalid-feedback d-block';
+                              errorDiv.innerHTML = '<i class="bi bi-exclamation-triangle"></i> ' + errorMessage;
+                              nameInput.parentElement.appendChild(errorDiv);
+
+                              // Remove error after 5 seconds
+                              setTimeout(function() {
+                                  nameInput.classList.remove('is-invalid');
+                                  if (errorDiv && errorDiv.parentElement) {
+                                      errorDiv.remove();
+                                  }
+                              }, 5000);
+                          }
+                      } else {
+                          // Regular alert for other errors
+                          alert('Fel: ' + errorMessage);
+                      }
+            }
+        })
                 .catch(error => {
                     alert('Fel vid sparande av undantag: ' + error);
                     console.error('Fel vid sparande:', error);
@@ -896,14 +1101,14 @@
                     }
                 })
                 .then(response => response.json())
-                .then(result => {
-                    if (result.success) {
-                        modal.hide();
-                        calendar.refetchEvents();
-                    } else {
-                        alert('Fel: ' + result.message);
-                    }
-                })
+                 .then(result => {
+                     if (result.success) {
+                         modal.hide();
+                         calendar.refetchEvents();
+                     } else {
+                         alert('Fel: ' + (result.message || 'Okänt fel'));
+                     }
+                 })
                 .catch(error => {
                     alert('Fel vid radering av undantag: ' + error);
                 });
@@ -919,31 +1124,77 @@
                 return year + '-' + month + '-' + day + 'T' + hours + ':' + minutes + ':' + seconds;
             }
 
-            function updateEventDateTime(eventId, start, end) {
-                fetch('@Url.Action("UpdateAjax", "Exception")', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value
-                    },
-                    body: JSON.stringify({
-                        id: eventId,
-                        start: toLocalDateTime(start),
-                        end: end ? toLocalDateTime(end) : toLocalDateTime(start)
-                    })
+           function updateEventDateTime(eventId, start, end) {
+            fetch('@Url.Action("UpdateAjax", "Exception")', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value
+                },
+                body: JSON.stringify({
+                    id: eventId,
+                    start: toLocalDateTime(start),
+                    end: end ? toLocalDateTime(end) : toLocalDateTime(start)
                 })
-                .then(response => response.json())
-                .then(result => {
-                    if (!result.success) {
-                        alert('Fel vid uppdatering av händelse: ' + result.message);
-                        calendar.refetchEvents();
+            })
+            .then(response => {
+                if (!response.ok) throw new Error('HTTP-fel! status: ' + response.status);
+                return response.json();  // ✅ FIX: Parse JSON first!
+            })
+            .then(result => {  // ✅ NOW result has the data
+                if (result.success) {
+                    // Success - event already updated
+                    return;
+                } else {
+                    var errorMsg = result.message || 'Okänt fel';
+
+                    if (errorMsg.toLowerCase().includes('överlappar')) {
+                        alert('⚠️ Överlappning: ' + errorMsg + '\n\nHändelsen återställs till ursprunglig position.');
+                    } else {
+                        alert('Fel vid uppdatering av händelse: ' + errorMsg);
                     }
-                })
-                .catch(error => {
-                    alert('Fel: ' + error);
+
                     calendar.refetchEvents();
-                });
-            }
+                }
+            })
+            .catch(error => {
+                console.error('Update error:', error);
+                alert('Fel vid uppdatering: ' + (error.message || 'Okänt fel'));
+                calendar.refetchEvents();
+            });
+        }
+            // function updateEventDateTime(eventId, start, end) {
+            //     fetch('@Url.Action("UpdateAjax", "Exception")', {
+            //         method: 'POST',
+            //         headers: {
+            //             'Content-Type': 'application/json',
+            //             'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value
+            //         },
+            //         body: JSON.stringify({
+            //             id: eventId,
+            //             start: toLocalDateTime(start),
+            //             end: end ? toLocalDateTime(end) : toLocalDateTime(start)
+            //         })
+            //     })
+            //     .then(result => {
+            //         if (!result.success) {
+            //             var errorMsg = result.message || 'Okänt fel';
+
+            //             // Show error notification
+            //             if (errorMsg.toLowerCase().includes('överlappar')) {
+            //                 alert('⚠️ Överlappning: ' + errorMsg + '\n\nHändelsen återställs till ursprunglig position.');
+            //             } else {
+            //                 alert('Fel vid uppdatering av händelse: ' + errorMsg);
+            //             }
+
+            //             calendar.refetchEvents();
+            //         }
+            //     })
+            //     .catch(error => {
+            //         alert('Fel: ' + error);
+            //         calendar.refetchEvents();
+            //     });
+            // }
 
             function updateRecurringSeriesTime(event, newStart, newEnd) {
                 var data = {
@@ -964,10 +1215,23 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(data)
                 })
-                .then(response => {
-                    if (!response.ok) throw new Error('HTTP-fel! status: ' + response.status);
-                    return response.json();
-                })
+                // .then(response => {
+                //     if (!response.ok) throw new Error('HTTP-fel! status: ' + response.status);
+                //     return response.json();
+                // })
+
+                 .then(response => {
+                     if (!response.ok) {
+                           _logger.LogError('HTTP Status {Status} when updating exception {Id}', response.status, model.Id);
+                           throw new Error('HTTP-fel! status: ' + response.status);
+                       }
+                       return response.json();
+                   })
+                   .catch(error => {
+                       console.error('Update error details:', error); // ✅ ADD THIS
+                       alert('Fel vid uppdatering av händelse: ' + (error.message || 'Okänt fel'));
+                       calendar.refetchEvents();
+                   })
                 .then(result => {
                     if (result.success) {
                         calendar.refetchEvents();

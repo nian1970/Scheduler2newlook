@@ -308,7 +308,25 @@ namespace SchedulerWeb.Controllers
                 }
 
                 _logger.LogInformation("Received ExceptionTypeID: {TypeId}, ExceptionType: {Type}",
-    model.ExceptionTypeID, model.ExceptionType);
+                model.ExceptionTypeID, model.ExceptionType);
+
+                // ✅ CHECK FOR OVERLAPS
+                var hasOverlap = await _repository.CheckExceptionOverlapAsync(
+                    model.ScheduleID,
+                    model.StartDateTime,
+                    model.EndDateTime,
+                    null  // No exclusion for new exceptions
+                );
+
+                if (hasOverlap)
+                {
+                    _logger.LogWarning(
+                        "User {Username} attempted to create overlapping exception for schedule {ScheduleId}",
+                        user?.Username ?? "Unknown",
+                        model.ScheduleID
+                    );
+                    return Json(new { success = false, message = "Händelsen överlappar med en befintlig händelse" });
+                }
 
                 var template = new ScheduleException
                 {
@@ -539,6 +557,17 @@ namespace SchedulerWeb.Controllers
                     return Json(new { success = false, message = "Exception not found" });
                 }
 
+                //// Validate edit permission
+                //var (canEdit, user, schedule) = await ValidateTenantEditAsync(exception.ScheduleID);
+                //if (!canEdit)
+                //{
+                //    _logger.LogWarning(
+                //        "User {Username} attempted to update exception {ExceptionId} without permission",
+                //        user?.Username ?? "Unknown",
+                //        model.Id
+                //    );
+                //    return Json(new { success = false, message = "Access denied" });
+                //}
                 // Validate edit permission
                 var (canEdit, user, schedule) = await ValidateTenantEditAsync(exception.ScheduleID);
                 if (!canEdit)
@@ -551,25 +580,73 @@ namespace SchedulerWeb.Controllers
                     return Json(new { success = false, message = "Access denied" });
                 }
 
+                // ✅ CHECK FOR OVERLAPS (exclude current exception)
+                var hasOverlap = await _repository.CheckExceptionOverlapAsync(
+                    exception.ScheduleID,
+                    model.Start,
+                    model.End,
+                    model.Id  // Exclude self
+                );
+
+                if (hasOverlap)
+                {
+                    _logger.LogWarning(
+                        "User {Username} attempted to drag exception {ExceptionId} causing overlap",
+                        user?.Username ?? "Unknown",
+                        model.Id
+                    );
+                    return Json(new { success = false, message = "Händelsen överlappar med en befintlig händelse" });
+                }
                 exception.StartDateTime = model.Start;
                 exception.EndDateTime = model.End;
                 exception.ModifiedBy = user?.Username ?? "System";
                 exception.ModifiedDate = DateTime.Now;
 
-                await _repository.UpdateExceptionAsync(exception);
+                var result = await _repository.UpdateExceptionAsync(exception);
 
-                _logger.LogInformation(
-                    "User {Username} moved exception {ExceptionId} (drag/drop)",
-                    user?.Username,
-                    model.Id
-                );
+                if (result)
+                {
+                    _logger.LogInformation(
+                        "User {Username} moved exception {ExceptionId} (drag/drop)",
+                        user?.Username,
+                        model.Id
+                    );
 
-                return Json(new { success = true });
+                    return Json(new { success = true });
+                }
+                else
+                {
+                    return Json(new { success = false, message = "Kunde inte uppdatera händelsen" });
+                }
             }
+            //    exception.StartDateTime = model.Start;
+            //    exception.EndDateTime = model.End;
+            //    exception.ModifiedBy = user?.Username ?? "System";
+            //    exception.ModifiedDate = DateTime.Now;
+
+            //    await _repository.UpdateExceptionAsync(exception);
+
+            //    _logger.LogInformation(
+            //        "User {Username} moved exception {ExceptionId} (drag/drop)",
+            //        user?.Username,
+            //        model.Id
+            //    );
+
+            //    return Json(new { success = true });
+            //}
+            //catch (Exception ex)
+            //{
+            //    _logger.LogError(ex, "Error updating exception via drag/drop");
+            //    return Json(new { success = false, message = ex.Message });
+            //}
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error updating exception via drag/drop");
-                return Json(new { success = false, message = ex.Message });
+                _logger.LogError(ex, "Error updating exception via drag/drop. ExceptionId: {ExceptionId}, Message: {Message}", model.Id, ex.Message);
+                return Json(new
+                {
+                    success = false,
+                    message = !string.IsNullOrEmpty(ex.Message) ? ex.Message : "Ett oväntat fel uppstod vid uppdatering"
+                });
             }
         }
 
@@ -665,6 +742,25 @@ namespace SchedulerWeb.Controllers
                 else
                 {
                     // ✅ REGULAR EDIT (not converting to recurring)
+
+                    // ✅ CHECK FOR OVERLAPS (exclude current exception)
+                    var hasOverlap = await _repository.CheckExceptionOverlapAsync(
+                        model.ScheduleID,
+                        model.StartDateTime,
+                        model.EndDateTime,
+                        model.ExceptionID  // Exclude self when editing
+                    );
+
+                    if (hasOverlap)
+                    {
+                        _logger.LogWarning(
+                            "User {Username} attempted to edit exception {ExceptionId} causing overlap",
+                            user?.Username ?? "Unknown",
+                            model.ExceptionID
+                        );
+                        return Json(new { success = false, message = "Händelsen överlappar med en befintlig händelse" });
+                    }
+
                     var exception = new ScheduleException
                     {
                         ExceptionID = model.ExceptionID,
@@ -905,7 +1001,46 @@ namespace SchedulerWeb.Controllers
         }
 
 
-       
+        // POST: Exception/RemoveHolidays
+        [HttpPost]
+        public async Task<IActionResult> RemoveHolidays(int scheduleId)
+        {
+            try
+            {
+                var currentUser = await _userService.GetCurrentUserAsync();
+                if (currentUser == null)
+                    return Json(new { success = false, message = "Unauthorized" });
+
+                var schedule = await _repository.GetScheduleByIdAsync(scheduleId);
+                if (schedule == null)
+                    return Json(new { success = false, message = "Schedule not found" });
+
+                // Validate edit permission
+                var (canEdit, user, _) = await ValidateTenantEditAsync(scheduleId);
+                if (!canEdit)
+                {
+                    return Json(new { success = false, message = "Access denied" });
+                }
+
+                var count = await _repository.RemoveHolidaysAsync(scheduleId);
+
+                _logger.LogInformation(
+                    "User {Username} removed {Count} holidays from schedule {ScheduleId}",
+                    user?.Username,
+                    count,
+                    scheduleId
+                );
+
+                return Json(new { success = true, count = count });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error removing holidays from schedule {ScheduleId}", scheduleId);
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
+
+
 
         #endregion
     }
@@ -956,6 +1091,7 @@ namespace SchedulerWeb.Controllers
 
      
     }
+
 }
 
 

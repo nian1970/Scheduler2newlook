@@ -18,6 +18,7 @@ namespace SchedulerWeb.Data
 
         Task<List<PlayMessage>> GetPlayMessagesForTenantAsync(int tenantId);
 
+        Task<bool> CheckExceptionOverlapAsync(int scheduleId, DateTime startDateTime, DateTime endDateTime, int? excludeExceptionId = null);
 
         Task<int> UpdateRecurringSeriesAsync(
              Guid recurrenceGroupId,
@@ -47,6 +48,8 @@ namespace SchedulerWeb.Data
         Task<bool> UpdateExceptionAsync(ScheduleException exception);
         Task<bool> DeleteExceptionAsync(int exceptionId);
         Task<bool> DeleteRecurringSeriesAsync(Guid recurrenceGroupId);
+        //Task<bool> CheckExceptionOverlapAsync(int scheduleId, DateTime startDateTime, DateTime endDateTime, int? excludeExceptionId = null);
+        Task<int> RemoveHolidaysAsync(int scheduleId);
         Task<int> GetRecurringSeriesCountAsync(Guid recurrenceGroupId);
         Task DeleteRecurringExceptionsAsync(Guid recurrenceGroupId);
 

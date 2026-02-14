@@ -699,6 +699,352 @@
             var startInput = document.getElementById(`p${periodNum}start_${dayIndex}`);
             var endInput = document.getElementById(`p${periodNum}end_${dayIndex}`);
 
+            // ✅ ADD THIS: Find our new redirect input
+            var openRedirectInput = document.getElementById(`p${periodNum}redirect_${dayIndex}`);
+
+            if (!periodBody) return;
+
+            if (enabled) {
+                periodBody.classList.remove('disabled');
+                if (startInput) startInput.disabled = false;
+                if (endInput) endInput.disabled = false;
+            } else {
+                periodBody.classList.add('disabled');
+                if (startInput) {
+                    startInput.disabled = true;
+                    startInput.value = ''; // Clear value when disabled
+                }
+                if (endInput) {
+                    endInput.disabled = true;
+                    endInput.value = ''; // Clear value when disabled
+                }
+
+                // Also disable any gap fields for this period
+                var gapFields = [
+                    `closed${periodNum}_clearcall_${dayIndex}`,
+                    `closed${periodNum}msg_${dayIndex}`,
+                    `closed${periodNum}redirect_${dayIndex}`
+                ];
+
+                gapFields.forEach(function(fieldId) {
+                    var field = document.getElementById(fieldId);
+                    if (field) {
+                        field.disabled = true;
+                        if (field.type !== 'checkbox') {
+                            field.value = '';
+                        }
+                    }
+                });
+            }
+        }
+
+        // ✅ CORRECTED: Update gap settings visibility
+        // Rule: Show gap settings for ALL periods that have a NEXT period
+        // The LAST active period should NOT have gap settings (uses Standardinställningar)
+        function updateGapSettingsVisibility(dayIndex) {
+            // Check which periods are complete
+            var hasPeriod1 = isPeriodComplete(dayIndex, 1);
+            var hasPeriod2 = isPeriodComplete(dayIndex, 2);
+            var hasPeriod3 = isPeriodComplete(dayIndex, 3);
+            var hasPeriod4 = isPeriodComplete(dayIndex, 4);
+
+            // Closed1 (gap after Period 1):
+            // Show if Period 2 exists (because there's a period after P1)
+            var closed1Gap = document.querySelector(`.closed1-gap-settings[data-day="${dayIndex}"]`);
+            if (closed1Gap) {
+                var showClosed1 = hasPeriod2;
+                closed1Gap.style.display = showClosed1 ? 'block' : 'none';
+
+                closed1Gap.querySelectorAll('input').forEach(inp => {
+                    if (inp.type !== 'hidden') {
+                        inp.disabled = !showClosed1;
+                    }
+                });
+            }
+
+            // Closed2 (gap after Period 2):
+            // Show if Period 3 exists (because there's a period after P2)
+            var closed2Gap = document.querySelector(`.closed2-gap-settings[data-day="${dayIndex}"]`);
+            if (closed2Gap) {
+                var showClosed2 = hasPeriod3;
+                closed2Gap.style.display = showClosed2 ? 'block' : 'none';
+
+                closed2Gap.querySelectorAll('input').forEach(inp => {
+                    if (inp.type !== 'hidden') {
+                        inp.disabled = !showClosed2;
+                    }
+                });
+            }
+
+            // Closed3 (gap after Period 3):
+            // Show if Period 4 exists (because there's a period after P3)
+            var closed3Gap = document.querySelector(`.closed3-gap-settings[data-day="${dayIndex}"]`);
+            if (closed3Gap) {
+                var showClosed3 = hasPeriod4;
+                closed3Gap.style.display = showClosed3 ? 'block' : 'none';
+
+                closed3Gap.querySelectorAll('input').forEach(inp => {
+                    if (inp.type !== 'hidden') {
+                        inp.disabled = !showClosed3;
+                    }
+                });
+            }
+
+            // Note: There is no Closed4 - Period 4 is always the last period
+            // After Period 4, it always uses Standardinställningar
+        }
+
+        // ✅ NEW: Update all period availability for a day
+        function updateAllPeriodsForDay(dayIndex) {
+            // Check periods 2, 3, 4 in sequence
+            updatePeriodAvailability(dayIndex, 2);
+            updatePeriodAvailability(dayIndex, 3);
+            updatePeriodAvailability(dayIndex, 4);
+
+            // ✅ FIX: Update gap settings visibility
+            updateGapSettingsVisibility(dayIndex);
+        }
+
+        // ✅ NEW: Validate period overlaps (FRIDAY ADDITION!)
+        function validatePeriodOverlaps(dayIndex) {
+            // Get all 8 time inputs for this day
+            const p1Start = document.getElementById(`p1start_${dayIndex}`);
+            const p1End = document.getElementById(`p1end_${dayIndex}`);
+            const p2Start = document.getElementById(`p2start_${dayIndex}`);
+            const p2End = document.getElementById(`p2end_${dayIndex}`);
+            const p3Start = document.getElementById(`p3start_${dayIndex}`);
+            const p3End = document.getElementById(`p3end_${dayIndex}`);
+            const p4Start = document.getElementById(`p4start_${dayIndex}`);
+            const p4End = document.getElementById(`p4end_${dayIndex}`);
+
+            // Build periods array
+            const periods = [];
+            if (p1Start?.value && p1End?.value) {
+                periods.push({ name: 'Period 1', start: p1Start.value, end: p1End.value, inputs: [p1Start, p1End] });
+            }
+            if (p2Start?.value && p2End?.value) {
+                periods.push({ name: 'Period 2', start: p2Start.value, end: p2End.value, inputs: [p2Start, p2End] });
+            }
+            if (p3Start?.value && p3End?.value) {
+                periods.push({ name: 'Period 3', start: p3Start.value, end: p3End.value, inputs: [p3Start, p3End] });
+            }
+            if (p4Start?.value && p4End?.value) {
+                periods.push({ name: 'Period 4', start: p4Start.value, end: p4End.value, inputs: [p4Start, p4End] });
+            }
+
+            // Clear previous errors
+            [p1Start, p1End, p2Start, p2End, p3Start, p3End, p4Start, p4End].forEach(input => {
+                if (input) {
+                    input.classList.remove('is-invalid');
+                    const feedback = input.parentElement.querySelector('.invalid-feedback');
+                    if (feedback) feedback.remove();
+                }
+            });
+
+            // Check for overlaps
+            for (let i = 0; i < periods.length; i++) {
+                for (let j = i + 1; j < periods.length; j++) {
+                    if (periods[i].start < periods[j].end && periods[j].start < periods[i].end) {
+                        // Overlap detected!
+                        periods[i].inputs.forEach(input => {
+                            input.classList.add('is-invalid');
+                            if (!input.parentElement.querySelector('.invalid-feedback')) {
+                                const error = document.createElement('div');
+                                error.className = 'invalid-feedback d-block';
+                                error.textContent = `⚠️ Överlappar med ${periods[j].name}`;
+                                input.parentElement.appendChild(error);
+                            }
+                        });
+                        periods[j].inputs.forEach(input => {
+                            input.classList.add('is-invalid');
+                            if (!input.parentElement.querySelector('.invalid-feedback')) {
+                                const error = document.createElement('div');
+                                error.className = 'invalid-feedback d-block';
+                                error.textContent = `⚠️ Överlappar med ${periods[i].name}`;
+                                input.parentElement.appendChild(error);
+                            }
+                        });
+                    }
+                }
+            }
+        }
+
+        // Initialize ClearCall toggle logic
+        function initClearCallToggle(clearCallId, redirectId) {
+            var clearCallCheckbox = document.getElementById(clearCallId);
+            var redirectInput = document.getElementById(redirectId);
+
+            if (!clearCallCheckbox || !redirectInput) return;
+
+            clearCallCheckbox.addEventListener('change', function() {
+                if (this.checked) {
+                    redirectInput.disabled = true;
+                    redirectInput.classList.add('bg-light', 'text-muted');
+                    redirectInput.placeholder = 'Inaktiverad när -Avsluta samtal- är vald';
+                } else {
+                    redirectInput.disabled = false;
+                    redirectInput.classList.remove('bg-light', 'text-muted');
+                    redirectInput.placeholder = '+46...';
+                }
+            });
+
+            redirectInput.addEventListener('input', function() {
+                if (this.value.trim() !== '') {
+                    clearCallCheckbox.checked = false;
+                    redirectInput.disabled = false;
+                    redirectInput.classList.remove('bg-light', 'text-muted');
+                }
+            });
+
+            if (clearCallCheckbox.checked) {
+                redirectInput.disabled = true;
+                redirectInput.classList.add('bg-light', 'text-muted');
+                redirectInput.placeholder = 'Inaktiverad när -Avsluta samtal- är vald';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+
+            // Initialize day closed/open toggles
+            @for (int i = 0; i < Model.Count; i++)
+            {
+                    <text>
+                    toggleDayInputs(@i);
+                    </text>
+            }
+
+            // ✅ NEW: Hook up period enable checkboxes
+            @for (int i = 0; i < Model.Count; i++)
+            {
+                    <text>
+                    // Period enable checkbox listeners
+                    ['enable_p2_@i', 'enable_p3_@i', 'enable_p4_@i'].forEach(function(id) {
+                        var checkbox = document.getElementById(id);
+                        if (checkbox) {
+                            checkbox.addEventListener('change', function() {
+                                var dayIndex = this.dataset.day;
+                                var periodNum = this.dataset.period;
+                                togglePeriodInputs(dayIndex, periodNum, this.checked);
+                                // Re-check subsequent periods
+                                updateAllPeriodsForDay(dayIndex);
+                            });
+                        }
+                    });
+
+                    // Period time input listeners - validate on change AND blur
+                    document.querySelectorAll(`[data-day="@i"].period-time`).forEach(function(input) {
+                        input.addEventListener('change', function() {
+                            updateAllPeriodsForDay(@i);
+                            validatePeriodOverlaps(@i); // ✅ FRIDAY FIX: Check overlaps!
+                        });
+                        input.addEventListener('blur', function() {
+                            validatePeriodOverlaps(@i); // ✅ FRIDAY FIX: Check on blur too!
+                        });
+                    });
+
+                    // Initialize period states
+                    updateAllPeriodsForDay(@i);
+
+                    // Initialize which periods are shown/hidden
+                    [2, 3, 4].forEach(function(periodNum) {
+                        var enableCheckbox = document.getElementById(`enable_p${periodNum}_@i`);
+                        if (enableCheckbox) {
+                            togglePeriodInputs(@i, periodNum, enableCheckbox.checked);
+                        }
+                    });
+                    </text>
+            }
+
+            // Initialize ClearCall toggles
+            @for (int i = 0; i < Model.Count; i++)
+            {
+                    <text>
+                    initClearCallToggle('default_clearcall_@i', 'defaultredirect_@i');
+                    initClearCallToggle('closed1_clearcall_@i', 'closed1redirect_@i');
+                    initClearCallToggle('closed2_clearcall_@i', 'closed2redirect_@i');
+                    initClearCallToggle('closed3_clearcall_@i', 'closed3redirect_@i');
+                    </text>
+            }
+        });
+    </script>
+
+@* @section Scripts {
+    <script>
+        function toggleDayInputs(dayIndex) {
+            var isClosed = document.getElementById('closed_' + dayIndex).checked;
+            var periodsDiv = document.getElementById('periods_' + dayIndex);
+
+            if (isClosed) {
+                periodsDiv.classList.add('d-none');
+            } else {
+                periodsDiv.classList.remove('d-none');
+            }
+        }
+
+
+        // ✅ NEW: Check if a period has complete times (both start and end)
+        function isPeriodComplete(dayIndex, periodNum) {
+            var startInput = document.getElementById(`p${periodNum}start_${dayIndex}`);
+            var endInput = document.getElementById(`p${periodNum}end_${dayIndex}`);
+
+            return startInput && endInput &&
+                   startInput.value.trim() !== '' &&
+                   endInput.value.trim() !== '';
+        }
+
+        // ✅ NEW: Enable/disable period based on prerequisites
+        function updatePeriodAvailability(dayIndex, periodNum) {
+            var enableCheckbox = document.getElementById(`enable_p${periodNum}_${dayIndex}`);
+            var periodBody = document.getElementById(`period${periodNum}_body_${dayIndex}`);
+            var hintElement = document.getElementById(`hint_p${periodNum}_${dayIndex}`);
+
+            if (!enableCheckbox || !periodBody) return;
+
+            var canEnable = false;
+            var hintText = '';
+
+            // Check prerequisites based on period number
+            switch(periodNum) {
+                case 2:
+                    canEnable = isPeriodComplete(dayIndex, 1);
+                    hintText = 'Period 1 måste fyllas i först';
+                    break;
+                case 3:
+                    canEnable = isPeriodComplete(dayIndex, 1) && isPeriodComplete(dayIndex, 2);
+                    hintText = 'Period 1 och 2 måste fyllas i först';
+                    break;
+                case 4:
+                    canEnable = isPeriodComplete(dayIndex, 1) && isPeriodComplete(dayIndex, 2) && isPeriodComplete(dayIndex, 3);
+                    hintText = 'Period 1, 2 och 3 måste fyllas i först';
+                    break;
+            }
+
+            // Update checkbox availability
+            enableCheckbox.disabled = !canEnable;
+
+            // Show/hide hint
+            if (hintElement) {
+                if (!canEnable && !enableCheckbox.checked) {
+                    hintElement.style.display = 'block';
+                    hintElement.textContent = '⚠️ ' + hintText;
+                } else {
+                    hintElement.style.display = 'none';
+                }
+            }
+
+            // If can't enable and is currently checked, uncheck it
+            if (!canEnable && enableCheckbox.checked) {
+                enableCheckbox.checked = false;
+                togglePeriodInputs(dayIndex, periodNum, false);
+            }
+        }
+
+        // ✅ NEW: Show/hide period inputs based on checkbox
+        function togglePeriodInputs(dayIndex, periodNum, enabled) {
+            var periodBody = document.getElementById(`period${periodNum}_body_${dayIndex}`);
+            var startInput = document.getElementById(`p${periodNum}start_${dayIndex}`);
+            var endInput = document.getElementById(`p${periodNum}end_${dayIndex}`);
+
                 // ✅ ADD THIS: Find our new redirect input
             var openRedirectInput = document.getElementById(`p${periodNum}redirect_${dayIndex}`);
 
@@ -900,6 +1246,6 @@
                         </text>
             }
         });
-    </script>
+    </script> *@
 }
 

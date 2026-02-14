@@ -172,7 +172,49 @@ namespace SchedulerWeb.Data
         {
             using var conn = CreateConnection();
 
+           
+
+            // ✅ ADD THIS FIX BEFORE INSERT:
+            foreach (var hour in hours)
+            {
+                if (hour.Period1_EndTime == new TimeSpan(23, 59, 0)) hour.Period1_EndTime = new TimeSpan(23, 59, 59);
+                if (hour.Period2_EndTime == new TimeSpan(23, 59, 0)) hour.Period2_EndTime = new TimeSpan(23, 59, 59);
+                if (hour.Period3_EndTime == new TimeSpan(23, 59, 0)) hour.Period3_EndTime = new TimeSpan(23, 59, 59);
+                if (hour.Period4_EndTime == new TimeSpan(23, 59, 0)) hour.Period4_EndTime = new TimeSpan(23, 59, 59);
+            }
+
+
+            foreach (var hour in hours)
+            {
+                            var periods = new List<(TimeSpan? start, TimeSpan? end, string name)>
+                  {
+                    (hour.Period1_StartTime, hour.Period1_EndTime, "Period 1"),
+                    (hour.Period2_StartTime, hour.Period2_EndTime, "Period 2"),
+                    (hour.Period3_StartTime, hour.Period3_EndTime, "Period 3"),
+                    (hour.Period4_StartTime, hour.Period4_EndTime, "Period 4")
+                }.Where(p => p.start.HasValue && p.end.HasValue).ToList();
+
+                            for (int i = 0; i < periods.Count; i++)
+                {
+                    for (int j = i + 1; j < periods.Count; j++)
+                    {
+                        if (periods[i].start < periods[j].end && periods[j].start < periods[i].end)
+                        {
+                            return false; // Indicate validation failed
+                        }
+                        //if (periods[i].start < periods[j].end && periods[j].start < periods[i].end)
+                        //{
+                        //    throw new InvalidOperationException(
+                        //        $"{periods[i].name} overlaps with {periods[j].name}"
+                        //    );
+                        //}
+                    }
+                }
+            }
+
+            // ✅ ONLY DELETE IF VALIDATION PASSED
             await conn.ExecuteAsync("DELETE FROM OpeningHours WHERE ScheduleID = @ScheduleID", new { ScheduleID = scheduleId });
+
 
 
             var sql = @"
@@ -247,6 +289,80 @@ namespace SchedulerWeb.Data
 
             return exceptions.ToList();
         }
+
+        public async Task<bool> CheckExceptionOverlapAsync(int scheduleId, DateTime startDateTime, DateTime endDateTime, int? excludeExceptionId = null)
+        {
+            using var conn = CreateConnection();
+
+            var sql = @"
+        SELECT COUNT(*)
+        FROM ScheduleExceptions
+        WHERE ScheduleID = @ScheduleID
+          AND IsActive = 1
+          AND (@ExcludeId IS NULL OR ExceptionID != @ExcludeId)
+          AND (
+              (@StartDateTime >= StartDateTime AND @StartDateTime < EndDateTime)
+              OR (@EndDateTime > StartDateTime AND @EndDateTime <= EndDateTime)
+              OR (@StartDateTime <= StartDateTime AND @EndDateTime >= EndDateTime)
+          )";
+
+            var count = await conn.ExecuteScalarAsync<int>(sql, new
+            {
+                ScheduleID = scheduleId,
+                StartDateTime = startDateTime,
+                EndDateTime = endDateTime,
+                ExcludeId = excludeExceptionId
+            });
+
+            return count > 0;
+        }
+
+        public async Task<int> RemoveHolidaysAsync(int scheduleId)
+        {
+            using var conn = CreateConnection();
+
+            var sql = @"
+        DELETE FROM ScheduleExceptions
+        WHERE ScheduleID = @ScheduleID
+          AND ExceptionTypeID = 15  -- System holiday type
+          AND IsActive = 1";
+
+            var rowsAffected = await conn.ExecuteAsync(sql, new { ScheduleID = scheduleId });
+
+            return rowsAffected;
+        }
+
+        //public async Task<bool> CheckExceptionOverlapAsync(int scheduleId, DateTime startDateTime, DateTime endDateTime, int? excludeExceptionId = null)
+        //{
+        //    using var conn = CreateConnection();
+
+        //    var sql = @"
+        //SELECT COUNT(*)
+        //FROM ScheduleExceptions
+        //WHERE ScheduleID = @ScheduleID
+        //  AND IsActive = 1
+        //  AND (@ExcludeId IS NULL OR ExceptionID != @ExcludeId)
+        //  AND (
+        //      -- New exception starts during existing exception
+        //      (@StartDateTime >= StartDateTime AND @StartDateTime < EndDateTime)
+        //      OR
+        //      -- New exception ends during existing exception
+        //      (@EndDateTime > StartDateTime AND @EndDateTime <= EndDateTime)
+        //      OR
+        //      -- New exception completely contains existing exception
+        //      (@StartDateTime <= StartDateTime AND @EndDateTime >= EndDateTime)
+        //  )";
+
+        //    var count = await conn.ExecuteScalarAsync<int>(sql, new
+        //    {
+        //        ScheduleID = scheduleId,
+        //        StartDateTime = startDateTime,
+        //        EndDateTime = endDateTime,
+        //        ExcludeId = excludeExceptionId
+        //    });
+
+        //    return count > 0; // Returns true if overlap exists
+        //}
 
 
 
