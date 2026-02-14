@@ -529,14 +529,15 @@ namespace SchedulerWeb.Data
             using var conn = CreateConnection();
 
             var sql = @"
-                SELECT et.*, COUNT(se.ExceptionID) as ExceptionCount
-                FROM ExceptionTypes et
-                LEFT JOIN ScheduleExceptions se ON et.ExceptionTypeID = se.ExceptionTypeID
-                WHERE et.TenantID = @TenantID
-                GROUP BY et.ExceptionTypeID, et.TenantID, et.TypeName, et.Description, 
-                         et.IsActive, et.SortOrder, et.CreatedDate, et.CreatedBy, 
-                         et.ModifiedDate, et.ModifiedBy
-                ORDER BY et.SortOrder, et.TypeName";
+    SELECT et.*, COUNT(se.ExceptionID) as ExceptionCount
+    FROM ExceptionTypes et
+    LEFT JOIN ScheduleExceptions se ON et.ExceptionTypeID = se.ExceptionTypeID
+    WHERE et.TenantID = @TenantID
+        AND (et.IsSystem = 0 OR et.IsSystem IS NULL)
+    GROUP BY et.ExceptionTypeID, et.TenantID, et.TypeName, et.Description, 
+             et.IsActive, et.SortOrder, et.CreatedDate, et.CreatedBy, 
+             et.ModifiedDate, et.ModifiedBy, et.IsSystem
+    ORDER BY et.SortOrder, et.TypeName";
 
             var types = await conn.QueryAsync<ExceptionType>(sql, new { TenantID = tenantId });
             return types.ToList();
