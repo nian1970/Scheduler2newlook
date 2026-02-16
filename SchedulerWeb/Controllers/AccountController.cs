@@ -88,7 +88,8 @@ namespace SchedulerWeb.Controllers
             if (!ModelState.IsValid)
                 return View(vm);
 
-            if (vm.TenantId <= 0)
+            //if (vm.TenantId <= 0)
+            if (vm.TenantId == 0)  // Only block "-- Välj Tenant --", allow -1
             {
                 vm.ErrorMessage = "Please select a tenant.";
                 return View(vm);
