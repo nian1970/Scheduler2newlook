@@ -66,7 +66,11 @@ namespace SchedulerWeb.Controllers
         [HttpGet]
         public async Task<IActionResult> CreateUser()
         {
-            var tenants = await _db.Tenants.OrderBy(t => t.TenantName).ToListAsync();
+            //var tenants = await _db.Tenants.OrderBy(t => t.TenantName).ToListAsync();
+            var tenants = await _db.Tenants
+                 .Where(t => t.TenantID > 0 || !_db.Tenants.Any(x => x.TenantID > 0 && x.IsActive))
+                 .OrderBy(t => t.TenantName)
+                 .ToListAsync();
 
             var vm = new CreateUserViewModel
             {
@@ -85,7 +89,12 @@ namespace SchedulerWeb.Controllers
         public async Task<IActionResult> CreateUser(CreateUserViewModel vm)
         {
             // repopulate dropdown
-            var tenants = await _db.Tenants.OrderBy(t => t.TenantName).ToListAsync();
+            //var tenants = await _db.Tenants.OrderBy(t => t.TenantName).ToListAsync();
+            var tenants = await _db.Tenants
+                .Where(t => t.TenantID > 0 || !_db.Tenants.Any(x => x.TenantID > 0 && x.IsActive))
+                .OrderBy(t => t.TenantName)
+                .ToListAsync();
+
             vm.Tenants = tenants.Select(t => new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem
             {
                 Value = t.TenantID.ToString(),
@@ -153,10 +162,15 @@ namespace SchedulerWeb.Controllers
 
             if (user == null) return NotFound();
 
+            //var allTenants = await _db.Tenants
+            //    .AsNoTracking()
+            //    .OrderBy(t => t.TenantName)
+            //    .ToListAsync();
             var allTenants = await _db.Tenants
-                .AsNoTracking()
-                .OrderBy(t => t.TenantName)
-                .ToListAsync();
+                 .AsNoTracking()
+                 .Where(t => t.TenantID > 0 || !_db.Tenants.Any(x => x.TenantID > 0 && x.IsActive))
+                 .OrderBy(t => t.TenantName)
+                 .ToListAsync();
 
             var assignedTenantIds = user.TenantAccess.Select(a => a.TenantID).ToHashSet();
 

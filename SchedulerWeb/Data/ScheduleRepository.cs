@@ -732,10 +732,22 @@ namespace SchedulerWeb.Data
         #region Tenants
 
         public async Task<List<Tenant>> GetAllTenantsAsync()
+        //{
+        //    using var conn = CreateConnection();
+
+        //    var sql = "SELECT * FROM Tenants WHERE IsActive = 1 ORDER BY TenantName";
+        //    var tenants = await conn.QueryAsync<Tenant>(sql);
+        //    return tenants.ToList();
+        //}
         {
             using var conn = CreateConnection();
 
-            var sql = "SELECT * FROM Tenants WHERE IsActive = 1 ORDER BY TenantName";
+            // Hide tenant -1 if other tenants exist (multi-tenant system)
+            var sql = @"SELECT * FROM Tenants 
+                WHERE IsActive = 1 
+                  AND (TenantID > 0 OR NOT EXISTS (SELECT 1 FROM Tenants WHERE TenantID > 0 AND IsActive = 1))
+                ORDER BY TenantName";
+
             var tenants = await conn.QueryAsync<Tenant>(sql);
             return tenants.ToList();
         }
