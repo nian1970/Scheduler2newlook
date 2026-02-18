@@ -29,6 +29,7 @@ namespace SchedulerWeb.Controllers
         {
             var users = await _db.AppUsers
                 .AsNoTracking()
+                 .Where(u => u.IsActive)
                 .OrderBy(u => u.Username)
                 .ToListAsync();
 
@@ -219,12 +220,34 @@ namespace SchedulerWeb.Controllers
             user.DisplayName = string.IsNullOrWhiteSpace(vm.DisplayName) ? user.Username : vm.DisplayName.Trim();
             user.Email = string.IsNullOrWhiteSpace(vm.Email) ? null : vm.Email.Trim();
             user.IsAdmin = vm.IsAdmin;
-            user.IsActive = vm.IsActive;
+            //user.IsActive = vm.IsActive;
 
             await _db.SaveChangesAsync();
             TempData["Success"] = "User updated.";
             return RedirectToAction(nameof(EditUser), new { id = vm.UserID });
         }
+
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteUser(int id)
+        {
+            var user = await _db.AppUsers.FirstOrDefaultAsync(u => u.UserID == id);
+            if (user == null) return NotFound();
+
+            if (user.Username == User.Identity?.Name)
+            {
+                TempData["Error"] = "You cannot delete your own account.";
+                return RedirectToAction(nameof(EditUser), new { id });
+            }
+
+            user.IsActive = false;
+            await _db.SaveChangesAsync();
+
+            TempData["Success"] = $"User '{user.Username}' has been deleted.";
+            return RedirectToAction(nameof(Users));
+        }
+
 
         // ----------------------------
         // TENANT ACCESS MANAGEMENT

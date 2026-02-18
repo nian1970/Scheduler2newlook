@@ -31,7 +31,8 @@ namespace SchedulerWeb.Models.ViewModels
         // Important: int is never null; Required won't reliably catch "0" (placeholder).
         // Use Range so "0" is invalid and the user must pick a real tenant.
         [Display(Name = "Tenant")]
-        [Range(1, int.MaxValue, ErrorMessage = "Välj tenant.")]
+        //[Range(1, int.MaxValue, ErrorMessage = "Välj tenant.")]
+        [ValidTenantId(ErrorMessage = "Välj tenant.")]
         [Required(ErrorMessage = "Giltig tenant måste vara vald.")]
         //public int? TenantId { get; set; }
         public int TenantId { get; set; }
@@ -41,6 +42,15 @@ namespace SchedulerWeb.Models.ViewModels
         public List<SelectListItem> Tenants { get; set; } = new();
 
         public string? ErrorMessage { get; set; }
+        public class ValidTenantIdAttribute : ValidationAttribute
+        {
+            protected override ValidationResult? IsValid(object? value, ValidationContext context)
+            {
+                if (value is int id && id != 0)
+                    return ValidationResult.Success;
+                return new ValidationResult(ErrorMessage ?? "Välj tenant.");
+            }
+        }
     }
 }
 
