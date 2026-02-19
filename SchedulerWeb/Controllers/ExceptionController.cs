@@ -53,6 +53,8 @@ namespace SchedulerWeb.Controllers
         /// <summary>
         /// Validates if current user can edit the schedule (via tenant OR group access)
         /// </summary>
+        /// 
+
         private async Task<(bool canEdit, AppUser? user, Schedule? schedule)> ValidateTenantEditAsync(int scheduleId)
         {
             var schedule = await _repository.GetScheduleByIdAsync(scheduleId);
@@ -63,28 +65,81 @@ namespace SchedulerWeb.Controllers
             if (currentUser == null)
                 return (false, null, schedule);
 
+            // Admin can do everything
             if (currentUser.IsAdmin)
                 return (true, currentUser, schedule);
 
-            // Check tenant-level edit permission
-            var canEditTenant = await _userService.CanUserEditTenantAsync(
-                //currentUser.Username,
-                currentUser.UserID,
-                schedule.TenantID
-            );
+            // Ungrouped schedule — any tenant CanEdit user has full access
+            var isGrouped = await _repository.IsScheduleInAnyGroupAsync(scheduleId);
+            if (!isGrouped)
+                return (await _userService.CanUserEditTenantAsync(currentUser.UserID, schedule.TenantID), currentUser, schedule);
 
-            if (!canEditTenant)
-                return (false, currentUser, schedule);
-
-            // Check group-level edit permission (NEW!)
-            var canEditViaGroup = await _repository.CanUserEditScheduleViaGroupAsync(
-                //currentUser.Username,
-                currentUser.UserID,
-                scheduleId
-            );
-
+            // Grouped schedule — must have Edit or Admin level on the group
+            var canEditViaGroup = await _repository.CanUserEditScheduleViaGroupAsync(currentUser.UserID, scheduleId);
             return (canEditViaGroup, currentUser, schedule);
         }
+        //private async Task<(bool canEdit, AppUser? user, Schedule? schedule)> ValidateTenantEditAsync(int scheduleId)
+        //{
+        //    var schedule = await _repository.GetScheduleByIdAsync(scheduleId);
+        //    if (schedule == null)
+        //        return (false, null, null);
+
+        //    var currentUser = await _userService.GetCurrentUserAsync();
+        //    if (currentUser == null)
+        //        return (false, null, schedule);
+
+        //    if (currentUser.IsAdmin)
+        //        return (true, currentUser, schedule);
+
+        //    // Check 1: tenant-level CanEdit — if yes, full access
+        //    var canEditTenant = await _userService.CanUserEditTenantAsync(
+        //        currentUser.UserID,
+        //        schedule.TenantID
+        //    );
+
+        //    if (canEditTenant)
+        //        return (true, currentUser, schedule);
+
+        //    // Check 2: group-level edit permission — fallback for non-CanEdit tenant users
+        //    var canEditViaGroup = await _repository.CanUserEditScheduleViaGroupAsync(
+        //        currentUser.UserID,
+        //        scheduleId
+        //    );
+
+        //    return (canEditViaGroup, currentUser, schedule);
+        //}
+        //private async Task<(bool canEdit, AppUser? user, Schedule? schedule)> ValidateTenantEditAsync(int scheduleId)
+        //{
+        //    var schedule = await _repository.GetScheduleByIdAsync(scheduleId);
+        //    if (schedule == null)
+        //        return (false, null, null);
+
+        //    var currentUser = await _userService.GetCurrentUserAsync();
+        //    if (currentUser == null)
+        //        return (false, null, schedule);
+
+        //    if (currentUser.IsAdmin)
+        //        return (true, currentUser, schedule);
+
+        //    // Check tenant-level edit permission
+        //    var canEditTenant = await _userService.CanUserEditTenantAsync(
+        //        //currentUser.Username,
+        //        currentUser.UserID,
+        //        schedule.TenantID
+        //    );
+
+        //    if (!canEditTenant)
+        //        return (false, currentUser, schedule);
+
+        //    // Check group-level edit permission (NEW!)
+        //    var canEditViaGroup = await _repository.CanUserEditScheduleViaGroupAsync(
+        //        //currentUser.Username,
+        //        currentUser.UserID,
+        //        scheduleId
+        //    );
+
+        //    return (canEditViaGroup, currentUser, schedule);
+        //}
 
         #endregion
 

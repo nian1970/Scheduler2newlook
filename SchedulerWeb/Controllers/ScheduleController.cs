@@ -261,25 +261,41 @@ namespace SchedulerWeb.Controllers
 
         /// Check if user can edit a specific schedule (either via tenant edit rights OR group access)
         /// </summary>
+        /// 
         private async Task<bool> CanUserEditScheduleAsync(AppUser currentUser, int scheduleId)
         {
-            // Admins can edit everything
             if (currentUser.IsAdmin)
                 return true;
 
-            // Get the schedule to check tenant
             var schedule = await _repository.GetScheduleByIdAsync(scheduleId);
             if (schedule == null)
                 return false;
 
-            // Check if user can edit this tenant (CanEdit flag)
-            var canEditTenant = await _userService.CanUserEditTenantAsync(currentUser.UserID, schedule.TenantID);
-            if (!canEditTenant)
-                return false;  // User doesn't have CanEdit for this tenant
+            var isGrouped = await _repository.IsScheduleInAnyGroupAsync(scheduleId);
+            if (!isGrouped)
+                return await _userService.CanUserEditTenantAsync(currentUser.UserID, schedule.TenantID);
 
-            // Check if user can edit via group access
             return await _repository.CanUserEditScheduleViaGroupAsync(currentUser.UserID, scheduleId);
         }
+        //private async Task<bool> CanUserEditScheduleAsync(AppUser currentUser, int scheduleId)
+        //{
+        //    // Admins can edit everything
+        //    if (currentUser.IsAdmin)
+        //        return true;
+
+        //    // Get the schedule to check tenant
+        //    var schedule = await _repository.GetScheduleByIdAsync(scheduleId);
+        //    if (schedule == null)
+        //        return false;
+
+        //    // Check if user can edit this tenant (CanEdit flag)
+        //    var canEditTenant = await _userService.CanUserEditTenantAsync(currentUser.UserID, schedule.TenantID);
+        //    if (!canEditTenant)
+        //        return false;  // User doesn't have CanEdit for this tenant
+
+        //    // Check if user can edit via group access
+        //    return await _repository.CanUserEditScheduleViaGroupAsync(currentUser.UserID, scheduleId);
+        //}
 
         // GET: Schedule/Create
         public async Task<IActionResult> Create()
@@ -301,7 +317,12 @@ namespace SchedulerWeb.Controllers
                     .ToList();
             }
 
-            if (!editableTenants.Any())
+            //if (!editableTenants.Any())
+            //{
+            //    TempData["Error"] = "Du har inte behörighet att skapa scheman.";
+            //    return RedirectToAction(nameof(Index));
+            //}
+            if (!currentUser.IsAdmin)
             {
                 TempData["Error"] = "Du har inte behörighet att skapa scheman.";
                 return RedirectToAction(nameof(Index));
@@ -543,9 +564,14 @@ namespace SchedulerWeb.Controllers
             var schedule = await _repository.GetScheduleByIdAsync(id);
             if (schedule == null) return NotFound();
 
-            if (!await CanUserEditScheduleAsync(currentUser, id))
+            //if (!await CanUserEditScheduleAsync(currentUser, id))
+            //{
+            //    TempData["Error"] = "Du har inte behörighet att ta bort det här schemat.";
+            //    return RedirectToAction(nameof(Details), new { id });
+            //}
+            if (!currentUser.IsAdmin)
             {
-                TempData["Error"] = "Du har inte behörighet att ta bort det här schemat.";
+                TempData["Error"] = "Du har inte behörighet att ta bort scheman.";
                 return RedirectToAction(nameof(Details), new { id });
             }
 
@@ -554,6 +580,7 @@ namespace SchedulerWeb.Controllers
             //    TempData["Error"] = "You do not have permission to delete this schedule.";
             //    return RedirectToAction(nameof(Details), new { id });
             //}
+            ViewBag.CurrentUser = currentUser;  // ← ADD THIS
 
             return View(schedule);
         }

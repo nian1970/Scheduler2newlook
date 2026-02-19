@@ -53,7 +53,7 @@
                         </ul>
                     </div>
 
-                    <form asp-action="Delete" method="post">
+                    @* <form asp-action="Delete" method="post">
                         <input type="hidden" asp-for="ScheduleID" />
 
                         <div class="d-flex justify-content-between mt-4">
@@ -64,7 +64,28 @@
                                 <i class="bi bi-trash"></i> Ta bort schema
                             </button>
                         </div>
+                    </form> *@
+                    <form asp-action="Delete" method="post">
+                        <input type="hidden" asp-for="ScheduleID" />
+                        <div class="d-flex justify-content-between mt-4">
+                            <a asp-action="Details" asp-route-id="@Model.ScheduleID" class="btn btn-secondary">
+                                <i class="bi bi-x-circle"></i> Avbryt
+                            </a>
+                            @if (ViewBag.CurrentUser?.IsAdmin == true)
+                            {
+                                <button type="submit" class="btn btn-danger">
+                                    <i class="bi bi-trash"></i> Ta bort schema
+                                </button>
+                            }
+                            else
+                            {
+                                <a asp-action="Details" asp-route-id="@Model.ScheduleID" class="btn btn-secondary">
+                                    <i class="bi bi-x-circle"></i> Ingen behörighet
+                                </a>
+                            }
+                        </div>
                     </form>
+
                 </div>
             </div>
         </div>

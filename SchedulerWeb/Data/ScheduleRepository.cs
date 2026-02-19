@@ -49,6 +49,16 @@ namespace SchedulerWeb.Data
             return schedules;
         }
 
+        public async Task<bool> IsScheduleInAnyGroupAsync(int scheduleId)
+        {
+            using var conn = CreateConnection();
+            var sql = @"
+        SELECT COUNT(1) 
+        FROM ScheduleGroupMembers 
+        WHERE ScheduleID = @ScheduleID";
+            var count = await conn.ExecuteScalarAsync<int>(sql, new { ScheduleID = scheduleId });
+            return count > 0;
+        }
 
         /// <summary>
         /// Get available audio messages for a tenant from MiCC database
@@ -317,20 +327,36 @@ namespace SchedulerWeb.Data
             return count > 0;
         }
 
+
         public async Task<int> RemoveHolidaysAsync(int scheduleId)
         {
             using var conn = CreateConnection();
 
             var sql = @"
-        DELETE FROM ScheduleExceptions
-        WHERE ScheduleID = @ScheduleID
-          AND ExceptionTypeID = 15  -- System holiday type
-          AND IsActive = 1";
+        DELETE se
+        FROM ScheduleExceptions se
+        INNER JOIN ExceptionTypes et ON se.ExceptionTypeID = et.ExceptionTypeID
+        WHERE se.ScheduleID = @ScheduleID
+          AND et.ExceptionTypeID = 1
+          AND et.IsSystem = 1";
 
             var rowsAffected = await conn.ExecuteAsync(sql, new { ScheduleID = scheduleId });
-
             return rowsAffected;
         }
+        //public async Task<int> RemoveHolidaysAsync(int scheduleId)
+        //{
+        //    using var conn = CreateConnection();
+
+        //    var sql = @"
+        //DELETE FROM ScheduleExceptions
+        //WHERE ScheduleID = @ScheduleID
+        //  AND ExceptionTypeID = 15  -- System holiday type
+        //  AND IsActive = 1";
+
+        //    var rowsAffected = await conn.ExecuteAsync(sql, new { ScheduleID = scheduleId });
+
+        //    return rowsAffected;
+        //}
 
         //public async Task<bool> CheckExceptionOverlapAsync(int scheduleId, DateTime startDateTime, DateTime endDateTime, int? excludeExceptionId = null)
         //{

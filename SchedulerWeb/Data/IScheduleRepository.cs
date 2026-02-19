@@ -56,6 +56,8 @@ namespace SchedulerWeb.Data
         // Schedule Status
         Task<ScheduleStatusResult> GetScheduleStatusAsync(int scheduleId, DateTime? checkDateTime = null);
 
+        Task<bool> IsScheduleInAnyGroupAsync(int scheduleId);
+
         // Tenants
         Task<List<Tenant>> GetAllTenantsAsync();
         Task<Tenant?> GetTenantByIdAsync(int tenantId);
