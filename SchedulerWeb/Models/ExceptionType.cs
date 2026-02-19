@@ -7,6 +7,7 @@
         public string TypeName { get; set; } = string.Empty;
         public string? Description { get; set; }
         public bool IsActive { get; set; } = true;
+        public bool IsSystem { get; set; } = false;  // ← ADD THIS
         public int SortOrder { get; set; } = 0;
         public DateTime CreatedDate { get; set; } = DateTime.Now;
         public string? CreatedBy { get; set; }

@@ -365,27 +365,58 @@
             }
 
             // Populate the dropdown
-            function populateExceptionTypeDropdown(selectedId = null) {
-                var dropdown = document.getElementById('exceptionTypeId');
-                dropdown.innerHTML = '<option value="">-- Välj typ --</option>';
+                    function populateExceptionTypeDropdown(selectedId = null) {
+            var dropdown = document.getElementById('exceptionTypeId');
+            dropdown.innerHTML = '<option value="">-- Välj typ --</option>';
 
-                exceptionTypes.forEach(function(type) {
-                    var option = document.createElement('option');
-                    option.value = type.id;
-                    option.textContent = type.name;
+            exceptionTypes.forEach(function(type) {
+                var option = document.createElement('option');
+                option.value = type.id;
+                option.textContent = type.name;
 
-                    if (!type.isActive) {
-                        option.style.color = '#999';
-                        option.style.fontStyle = 'italic';
-                    }
+                if (!type.isActive) {
+                    option.style.color = '#999';
+                    option.style.fontStyle = 'italic';
+                }
 
-                    if (selectedId && type.id == selectedId) {
-                        option.selected = true;
-                    }
+                if (selectedId && type.id == selectedId) {
+                    option.selected = true;
+                }
 
-                    dropdown.appendChild(option);
-                });
+                dropdown.appendChild(option);
+            });
+
+            // Lock dropdown if selected type is a system type
+            var selectedType = selectedId ? exceptionTypes.find(t => t.id == selectedId) : null;
+            if (selectedType && selectedType.isSystem) {
+                dropdown.disabled = true;
+                dropdown.title = 'Systemtyp kan inte ändras';
+            } else {
+                dropdown.disabled = false;
+                dropdown.title = '';
             }
+        }
+            // function populateExceptionTypeDropdown(selectedId = null) {
+            //     var dropdown = document.getElementById('exceptionTypeId');
+            //     dropdown.innerHTML = '<option value="">-- Välj typ --</option>';
+
+            //     exceptionTypes.forEach(function(type) {
+            //         var option = document.createElement('option');
+            //         option.value = type.id;
+            //         option.textContent = type.name;
+
+            //         if (!type.isActive) {
+            //             option.style.color = '#999';
+            //             option.style.fontStyle = 'italic';
+            //         }
+
+            //         if (selectedId && type.id == selectedId) {
+            //             option.selected = true;
+            //         }
+
+            //         dropdown.appendChild(option);
+            //     });
+            // }
 
             var calendarEl = document.getElementById('calendar');
             var modal = new bootstrap.Modal(document.getElementById('exceptionModal'));

@@ -694,12 +694,17 @@ namespace SchedulerWeb.Data
             using var conn = CreateConnection();
 
             var sql = @"
-        SELECT *
-        FROM ExceptionTypes
-        WHERE TenantID = @TenantID 
-          AND (IsSystem = 0 OR IsSystem IS NULL)  -- ✅ Hide system types
-          AND (IsActive = 1 OR (@CurrentExceptionTypeID IS NOT NULL AND ExceptionTypeID = @CurrentExceptionTypeID))
-        ORDER BY SortOrder, TypeName";
+    SELECT *
+    FROM ExceptionTypes
+    WHERE TenantID = @TenantID 
+      AND (
+          -- Always include the current type even if system or inactive
+          (@CurrentExceptionTypeID IS NOT NULL AND ExceptionTypeID = @CurrentExceptionTypeID)
+          OR
+          -- Normal active non-system types
+          (IsActive = 1 AND (IsSystem = 0 OR IsSystem IS NULL))
+      )
+    ORDER BY SortOrder, TypeName";
 
             var types = await conn.QueryAsync<ExceptionType>(sql, new
             {

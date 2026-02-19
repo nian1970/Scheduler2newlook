@@ -216,7 +216,8 @@ namespace SchedulerWeb.Controllers
                 {
                     id = t.ExceptionTypeID,
                     name = t.DisplayName,  // Uses "TypeName -Deleted-" for inactive types
-                    isActive = t.IsActive
+                    isActive = t.IsActive,
+                    isSystem = t.IsSystem  // ← add this
                 }).ToList();
 
                 return new JsonResult(new { success = true, types = dropdownItems });
