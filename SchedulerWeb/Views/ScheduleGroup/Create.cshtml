@@ -1,21 +1,59 @@
-﻿@model SchedulerWeb.Models.ScheduleGroup
-
+@using SchedulerWeb.Models
+@model SchedulerWeb.Models.ScheduleGroup
 @{
-    ViewData["Title"] = "Skapa Schema Grupp";
+    ViewData["Title"] = "Skapa schemagrupp";
+    var tenants = ViewBag.Tenants as List<Tenant> ?? new List<Tenant>();
+    var selectedTenantId = (int?)ViewBag.SelectedTenantId ?? Model.TenantID;
+    var roleStr = User.FindFirst("UserRole")?.Value ?? "3";
+    var roleInt = int.TryParse(roleStr, out var ri) ? ri : 3;
+    bool isGlobalAdmin = roleInt <= 1;
 }
 
 <div class="container mt-4" style="max-width: 720px;">
     <div class="card shadow-sm">
         <div class="card-header bg-primary text-white">
-            <h4 class="mb-0">Skapa Schema Grupp</h4>
+            <h4 class="mb-0">Skapa schemagrupp</h4>
         </div>
         <div class="card-body">
             <form asp-action="Create" method="post">
                 @Html.AntiForgeryToken()
 
+                @if (tenants.Count > 1)
+                {
+                    <div class="mb-3">
+                        <label class="form-label">Tenant <span class="text-danger">*</span></label>
+                        <select asp-for="TenantID" class="form-select" required>
+                            <option value="0">-- Välj Tenant --</option>
+                            @foreach (var t in tenants)
+                            {
+                                if (t.TenantID == selectedTenantId)
+                                {
+                                    <option value="@t.TenantID" selected>@t.TenantName</option>
+                                }
+                                else
+                                {
+                                    <option value="@t.TenantID">@t.TenantName</option>
+                                }
+                            }
+                        </select>
+                        <span asp-validation-for="TenantID" class="text-danger"></span>
+                    </div>
+                }
+                else
+                {
+                    <input type="hidden" asp-for="TenantID" value="@selectedTenantId" />
+                    @if (tenants.Any())
+                    {
+                        <div class="mb-3">
+                            <label class="form-label">Tenant</label>
+                            <input class="form-control" value="@tenants.First(t => t.TenantID == selectedTenantId).TenantName" disabled />
+                        </div>
+                    }
+                }
+
                 <div class="mb-3">
-                    <label asp-for="GroupName" class="form-label">Grupp Namn <span class="text-danger">*</span></label>
-                    <input asp-for="GroupName" class="form-control" placeholder="e.g., Sales Department Schedules" required />
+                    <label asp-for="GroupName" class="form-label">Gruppnamn <span class="text-danger">*</span></label>
+                    <input asp-for="GroupName" class="form-control" placeholder="t.ex. Säljavdelningens scheman" required />
                     <span asp-validation-for="GroupName" class="text-danger"></span>
                 </div>
 
@@ -27,7 +65,7 @@
                 </div>
 
                 <div class="alert alert-info">
-                    <strong>Obs!</strong> När gruppen har skapats kommer du att kunna:
+                    <strong>Obs!</strong> När gruppen har skapats kan du:
                     <ul class="mb-0">
                         <li>Lägga till scheman i gruppen</li>
                         <li>Ge användare åtkomst för att visa/ändra scheman i gruppen</li>
@@ -35,11 +73,11 @@
                 </div>
 
                 <div class="d-flex justify-content-between mt-4">
-                    <a asp-action="Index" class="btn btn-secondary">
+                    <a asp-action="Index" asp-route-tenantId="@selectedTenantId" class="btn btn-secondary">
                         <i class="bi bi-x-circle"></i> Avbryt
                     </a>
                     <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-plus-circle"></i> Skapa Grupp
+                        <i class="bi bi-plus-circle"></i> Skapa grupp
                     </button>
                 </div>
             </form>

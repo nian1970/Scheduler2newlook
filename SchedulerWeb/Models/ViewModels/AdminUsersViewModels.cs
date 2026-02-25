@@ -1,5 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using System.ComponentModel.DataAnnotations;
+using SchedulerWeb.Models;
 
 namespace SchedulerWeb.Models.ViewModels
 {
@@ -8,7 +9,7 @@ namespace SchedulerWeb.Models.ViewModels
         public int UserID { get; set; }
         public string Username { get; set; } = "";
         public string? DisplayName { get; set; }
-        public bool IsAdmin { get; set; }
+        public UserRole UserRole { get; set; }
         public bool IsActive { get; set; }
         public DateTime CreatedDate { get; set; }
         public DateTime? LastLoginDate { get; set; }
@@ -28,7 +29,7 @@ namespace SchedulerWeb.Models.ViewModels
         [StringLength(200)]
         public string? Email { get; set; }
 
-        public bool IsAdmin { get; set; }
+        public UserRole UserRole { get; set; }
         public bool IsActive { get; set; }
 
         public DateTime CreatedDate { get; set; }
@@ -41,6 +42,9 @@ namespace SchedulerWeb.Models.ViewModels
         public bool AddCanEdit { get; set; } = true;
         public bool AddIsDefault { get; set; } = false;
         public List<SelectListItem> AvailableTenants { get; set; } = new();
+
+        // Roles the current editor is allowed to assign (populated by controller)
+        public List<SelectListItem> AssignableRoles { get; set; } = new();
     }
 
     public class UserTenantAccessItem

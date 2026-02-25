@@ -120,6 +120,7 @@ namespace SchedulerWeb.Data
 
         // Schedule Groups
         Task<List<ScheduleGroup>> GetAllGroupsAsync();
+        Task<List<ScheduleGroup>> GetGroupsByTenantAsync(int tenantId);
         Task<ScheduleGroup?> GetGroupByIdAsync(int groupId);
         Task<int> CreateGroupAsync(ScheduleGroup group);
         Task<bool> UpdateGroupAsync(ScheduleGroup group);

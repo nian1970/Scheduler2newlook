@@ -1,0 +1,198 @@
+﻿@model SchedulerWeb.Models.ViewModels.EditUserViewModel
+@{
+    ViewData["Title"] = "Ändra användare";
+}
+
+<div class="container mt-4" style="max-width: 920px;">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="mb-0">Ändra: @Model.Username</h3>
+        <a class="btn btn-outline-secondary" asp-action="Users">Tillbaka</a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    <!--User details card-->
+    <div class="card mb-3">
+        <div class="card-header">Användar detaljer</div>
+        <div class="card-body">
+            <form asp-action="UpdateUser" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="UserID" />
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Visnings namn</label>
+                        <input asp-for="DisplayName" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Email</label>
+                        <input asp-for="Email" class="form-control" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="form-check mt-4">
+                            <input asp-for="IsAdmin" class="form-check-input" />
+                            <label asp-for="IsAdmin" class="form-check-label">Admin</label>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 text-end">
+                        <div class="mt-3">
+                            <a class="btn btn-outline-warning"
+                               asp-action="ResetPin" asp-route-id="@Model.UserID">
+                                Återställ PIN
+                            </a>
+                            <button class="btn btn-primary" type="submit">Spara</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-muted small mt-2">
+                    Created: @Model.CreatedDate.ToString("yyyy-MM-dd HH:mm") |
+                    Last login: @(Model.LastLoginDate?.ToString("yyyy-MM-dd HH:mm") ?? "-")
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!--Tenant access card-->
+    <div class="card mb-3">
+        <div class="card-header">Tenant access</div>
+        <div class="card-body">
+
+            @if (Model.TenantAccess.Count == 0)
+            {
+                <div class="alert alert-warning mb-3">
+                    Användaren har ingen access till någon tenant.
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle">
+                        <thead>
+                            <tr>
+                                <th>Tenant</th>
+                                <th class="text-center">Default</th>
+                                <th class="text-center">Kan ändra</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var a in Model.TenantAccess)
+                            {
+                                <tr>
+                                    <td>@a.TenantName</td>
+
+                                    <td class="text-center">
+                                        <form asp-action="UpdateTenantAccess" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="userId" value="@Model.UserID" />
+                                            <input type="hidden" name="accessId" value="@a.AccessID" />
+                                            <input type="hidden" name="canEdit" value="@a.CanEdit.ToString().ToLower()" />
+                                            <input class="form-check-input" type="checkbox"
+                                                   name="isDefault" value="true"
+                                                   onchange="this.form.submit()"
+                                                   @(a.IsDefault ? "checked" : "") />
+                                            <input type="hidden" name="isDefault" value="false" />
+                                        </form>
+                                    </td>
+
+                                    <td class="text-center">
+                                        <form asp-action="UpdateTenantAccess" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="userId" value="@Model.UserID" />
+                                            <input type="hidden" name="accessId" value="@a.AccessID" />
+                                            <input type="hidden" name="isDefault" value="@a.IsDefault.ToString().ToLower()" />
+                                            <input class="form-check-input" type="checkbox"
+                                                   name="canEdit" value="true"
+                                                   onchange="this.form.submit()"
+                                                   @(a.CanEdit ? "checked" : "") />
+                                            <input type="hidden" name="canEdit" value="false" />
+                                        </form>
+                                    </td>
+
+                                    <td class="text-end">
+                                        <form asp-action="RemoveTenantAccess" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="userId" value="@Model.UserID" />
+                                            <input type="hidden" name="accessId" value="@a.AccessID" />
+                                            <button class="btn btn-sm btn-outline-danger"
+                                                    type="submit"
+                                                    onclick="return confirm('Remove access for @a.TenantName?');">
+                                                Ta bort access
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+
+            <hr />
+
+            <h6 class="mb-3">Lägg till tenant access</h6>
+
+            <form asp-action="AddTenantAccess" method="post" class="row g-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="userId" value="@Model.UserID" />
+
+                <div class="col-md-6">
+                    <select class="form-select" name="tenantId" required>
+                        <option value="">Välj tenant</option>
+                        @foreach (var t in Model.AvailableTenants)
+                        {
+                            <option value="@t.Value">@t.Text</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <div class="form-check mt-2">
+                        <input class="form-check-input" type="checkbox" name="canEdit" value="true" checked />
+                        <label class="form-check-label">Kan ändra</label>
+                    </div>
+                    <input type="hidden" name="canEdit" value="false" />
+                </div>
+
+                <div class="col-md-2">
+                    <div class="form-check mt-2">
+                        <input class="form-check-input" type="checkbox" name="isDefault" value="true" />
+                        <label class="form-check-label">Default</label>
+                    </div>
+                    <input type="hidden" name="isDefault" value="false" />
+                </div>
+
+                <div class="col-md-2 text-end">
+                    <button class="btn btn-primary" type="submit">Lägg till</button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+
+    <!--Danger zone card-->
+    <div class="card border-danger mb-3">
+        <div class="card-header text-danger">Obs!</div>
+        <div class="card-body d-flex justify-content-between align-items-center">
+            <span class="text-muted">Användaren tas bort permanent.</span>
+            <form asp-action="DeleteUser" asp-route-id="@Model.UserID" method="post"
+                  onsubmit="return confirm('Ta bort @Model.Username permanent ?.');">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-danger">
+                    <i class="bi bi-trash"></i> Delete User
+                </button>
+            </form>
+        </div>
+    </div>
+
+</div>

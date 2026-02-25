@@ -8,14 +8,21 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
-
-    <!-- Bootstrap Icons (needed for bi- icons used in navbar) -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" />
-
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body>
+    @{
+        // Parse UserRole claim once for the whole layout
+        var roleStr = User.FindFirst("UserRole")?.Value ?? "3";
+        var roleInt = int.TryParse(roleStr, out var ri) ? ri : 3;
+        bool isSysadmin = roleInt == 0;
+        bool isITAdmin = roleInt <= 1;
+        bool isTenantAdmin = roleInt <= 2;
+        bool isAnyAdmin = roleInt <= 2;
+    }
+
     <header>
         <nav class="navbar navbar-expand-sm navbar-dark bg-dark mb-3">
             <div class="container-fluid">
@@ -44,8 +51,7 @@
                                 </a>
                             </li>
 
-                            @* ✅ ADD Schedule Groups for Admins *@
-                            @if (User?.IsInRole("Admin") == true)
+                            @if (isAnyAdmin)
                             {
                                 <li class="nav-item">
                                     <a class="nav-link" asp-area="" asp-controller="ScheduleGroup" asp-action="Index">
@@ -54,8 +60,7 @@
                                 </li>
                             }
 
-                            @* Admin menu *@
-                            @if (User?.IsInRole("Admin") == true)
+                            @if (isAnyAdmin)
                             {
                                 <li class="nav-item">
                                     <a class="nav-link" asp-area="" asp-controller="Admin" asp-action="Users">
@@ -64,8 +69,7 @@
                                 </li>
                             }
 
-                            @* ✅ ADD Schedule Groups for Admins *@
-                            @if (User?.IsInRole("Admin") == true)
+                            @if (isAnyAdmin)
                             {
                                 <li class="nav-item">
                                     <a class="nav-link" asp-area="" asp-controller="ExceptionType" asp-action="Index">
@@ -85,9 +89,17 @@
                                    data-bs-toggle="dropdown" aria-expanded="false">
                                     <i class="bi bi-person-circle"></i>
                                     @(User.FindFirst("DisplayName")?.Value ?? User.Identity?.Name ?? "User")
-                                    @if (User?.IsInRole("Admin") == true)
+                                    @if (isSysadmin)
                                     {
-                                        <span class="badge bg-warning text-dark ms-1">Admin</span>
+                                        <span class="badge bg-danger ms-1">Sysadmin</span>
+                                    }
+                                    else if (isITAdmin)
+                                    {
+                                        <span class="badge bg-warning text-dark ms-1">IT Admin</span>
+                                    }
+                                    else if (isTenantAdmin)
+                                    {
+                                        <span class="badge bg-info text-dark ms-1">Tenant Admin</span>
                                     }
                                 </a>
                                 <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
@@ -97,7 +109,6 @@
                                         </h6>
                                     </li>
                                     <li><hr class="dropdown-divider"></li>
-                                    <!-- REMOVED: Show Inactive Schedules checkbox -->
                                     <li>
                                         <form asp-controller="Account" asp-action="Logout" method="post" id="logoutForm">
                                             @Html.AntiForgeryToken()
@@ -167,8 +178,6 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
-
-    
 
     @await RenderSectionAsync("Scripts", required: false)
 </body>

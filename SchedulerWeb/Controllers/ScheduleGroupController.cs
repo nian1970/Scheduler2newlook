@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SchedulerWeb.Data;
 using SchedulerWeb.Models;
@@ -7,7 +7,7 @@ using SchedulerWeb.Services;
 
 namespace SchedulerWeb.Controllers
 {
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = "TenantAdmin")]
     public class ScheduleGroupController : Controller
     {
         private readonly IScheduleRepository _repository;
@@ -27,23 +27,90 @@ namespace SchedulerWeb.Controllers
             _logger = logger;
         }
 
-        #region Group Management
+        // ── Helpers ──────────────────────────────────────────────────────────
 
-        // GET: ScheduleGroup
-        public async Task<IActionResult> Index()
+        private UserRole CurrentUserRole =>
+            Enum.TryParse<UserRole>(User.FindFirst("UserRole")?.Value ?? "3", out var r) ? r : UserRole.BasicUser;
+
+        private int CurrentTenantId =>
+            int.TryParse(User.FindFirst("SelectedTenantID")?.Value, out var t) ? t : 0;
+
+        /// <summary>Builds the tenant select list for ViewBag.</summary>
+        private async Task PopulateTenantViewBagAsync(int? selectedTenantId = null)
         {
-            var groups = await _repository.GetAllGroupsAsync();
-            var ungroupedSchedules = await _repository.GetUngroupedSchedulesAsync();
+            var role = CurrentUserRole;
+            List<Tenant> tenants;
 
+            if (role.IsGlobalAdmin())
+            {
+                tenants = await _repository.GetAllTenantsAsync();
+            }
+            else
+            {
+                // TenantAdmin: load all tenants they have access to (not just login tenant)
+                var currentUser = await _userService.GetCurrentUserAsync();
+                var accessibleTenantIds = currentUser?.TenantAccess
+                    .Select(a => a.TenantID)
+                    .ToHashSet() ?? new HashSet<int>();
+
+                tenants = (await _repository.GetAllTenantsAsync())
+                    .Where(t => accessibleTenantIds.Contains(t.TenantID))
+                    .ToList();
+            }
+
+            ViewBag.Tenants = tenants;
+            ViewBag.SelectedTenantId = selectedTenantId ?? CurrentTenantId;
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // INDEX
+        // ─────────────────────────────────────────────────────────────────────
+        [HttpGet]
+        public async Task<IActionResult> Index(int? tenantId)
+        {
+            var role = CurrentUserRole;
+            var myTenantId = CurrentTenantId;
+
+            // Default to login tenant if none selected
+            tenantId ??= myTenantId;
+
+            // For non-global admins, verify they have access to the requested tenant
+            if (!role.IsGlobalAdmin())
+            {
+                var currentUser = await _userService.GetCurrentUserAsync();
+                var accessibleTenantIds = currentUser?.TenantAccess
+                    .Select(a => a.TenantID)
+                    .ToHashSet() ?? new HashSet<int>();
+
+                // If requested tenant not accessible, fall back to login tenant
+                if (!accessibleTenantIds.Contains(tenantId.Value))
+                    tenantId = myTenantId;
+            }
+
+            await PopulateTenantViewBagAsync(tenantId);
+
+            var groups = tenantId.HasValue && tenantId.Value > 0
+                ? await _repository.GetGroupsByTenantAsync(tenantId.Value)
+                : await _repository.GetAllGroupsAsync();
+
+            var ungroupedSchedules = await _repository.GetUngroupedSchedulesAsync(tenantId);
             ViewBag.UngroupedCount = ungroupedSchedules.Count;
+            ViewBag.SelectedTenantId = tenantId;
 
             return View(groups);
         }
 
-        // GET: ScheduleGroup/Ungrouped
-        public async Task<IActionResult> Ungrouped()
+        // ─────────────────────────────────────────────────────────────────────
+        // UNGROUPED
+        // ─────────────────────────────────────────────────────────────────────
+        public async Task<IActionResult> Ungrouped(int? tenantId)
         {
-            // Create virtual group for ungrouped schedules
+            var role = CurrentUserRole;
+            if (!role.IsGlobalAdmin())
+                tenantId = CurrentTenantId;
+            else
+                tenantId ??= CurrentTenantId;
+
             var virtualGroup = new ScheduleGroup
             {
                 GroupID = UNGROUPED_GROUP_ID,
@@ -54,187 +121,148 @@ namespace SchedulerWeb.Controllers
                 CreatedBy = "System"
             };
 
-            // Get ungrouped schedules
-            var ungroupedSchedules = await _repository.GetUngroupedSchedulesAsync();
+            var ungroupedSchedules = await _repository.GetUngroupedSchedulesAsync(tenantId);
             virtualGroup.Schedules = ungroupedSchedules;
             virtualGroup.ScheduleCount = ungroupedSchedules.Count;
 
-            // For "available schedules" - these are schedules already in groups (NOT available to add)
-            var allSchedules = await _repository.GetAllSchedulesAsync();
+            var allSchedules = await _repository.GetAllSchedulesAsync(tenantId);
             var schedulesInGroups = (await _repository.GetAllGroupsAsync())
                 .SelectMany(g => g.Schedules.Select(s => s.ScheduleID))
                 .ToHashSet();
 
-            var availableSchedules = allSchedules
+            ViewBag.AvailableSchedules = allSchedules
                 .Where(s => schedulesInGroups.Contains(s.ScheduleID))
                 .ToList();
-
-            ViewBag.AvailableSchedules = availableSchedules;
             ViewBag.IsVirtualGroup = true;
 
             return View("Details", virtualGroup);
         }
 
-        // GET: ScheduleGroup/Details/5
+        // ─────────────────────────────────────────────────────────────────────
+        // DETAILS
+        // ─────────────────────────────────────────────────────────────────────
         public async Task<IActionResult> Details(int id)
         {
             var group = await _repository.GetGroupByIdAsync(id);
-            if (group == null)
-            {
-                return NotFound();
-            }
+            if (group == null) return NotFound();
 
-            // Get ONLY ungrouped schedules (schedules not in ANY group)
-            var ungroupedSchedules = await _repository.GetUngroupedSchedulesAsync();
-
+            // Scope ungrouped schedule list to the group's tenant
+            var ungroupedSchedules = await _repository.GetUngroupedSchedulesAsync(group.TenantID);
             ViewBag.AvailableSchedules = ungroupedSchedules;
+
             return View(group);
         }
 
-        // GET: ScheduleGroup/Create
-        public IActionResult Create()
+        // ─────────────────────────────────────────────────────────────────────
+        // CREATE
+        // ─────────────────────────────────────────────────────────────────────
+        [HttpGet]
+        public async Task<IActionResult> Create(int? tenantId)
         {
-            return View();
-        }
+            var role = CurrentUserRole;
+            if (!role.IsGlobalAdmin())
+                tenantId = CurrentTenantId;
+            else
+                tenantId ??= CurrentTenantId;
 
-        // POST: ScheduleGroup/Create
+            await PopulateTenantViewBagAsync(tenantId);
+
+            var group = new ScheduleGroup { TenantID = tenantId ?? 0 };
+            return View(group);
+        }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(ScheduleGroup group)
         {
-            if (ModelState.IsValid)
+            var role = CurrentUserRole;
+            var currentUser = await _userService.GetCurrentUserAsync();
+            if (currentUser == null) return RedirectToAction("Login", "Account");
+
+            // TenantAdmin locked to their own tenant regardless of POST data
+            if (!role.IsGlobalAdmin())
+                group.TenantID = CurrentTenantId;
+
+            if (group.TenantID <= 0)
+                ModelState.AddModelError("TenantID", "Välj en tenant.");
+
+            if (!ModelState.IsValid)
             {
-                // Get current user to determine tenant
-                var currentUser = await _userService.GetCurrentUserAsync();
-                if (currentUser == null)
-                    return RedirectToAction("Login", "Account");
-
-                group.TenantID = currentUser.TenantID;  // ← ADD THIS LINE
-                group.CreatedBy = User.Identity?.Name ?? "Admin";
-                group.CreatedDate = DateTime.Now;
-                group.IsActive = true;
-
-                var groupId = await _repository.CreateGroupAsync(group);
-
-                _logger.LogInformation(
-                    "User {Username} created schedule group {GroupId} ({GroupName})",
-                    User.Identity?.Name,
-                    groupId,
-                    group.GroupName
-                );
-
-                TempData["Success"] = $"Schedule group '{group.GroupName}' created successfully.";
-                return RedirectToAction(nameof(Details), new { id = groupId });
+                await PopulateTenantViewBagAsync(group.TenantID);
+                return View(group);
             }
 
-            return View(group);
+            group.CreatedBy = User.Identity?.Name ?? "Admin";
+            group.CreatedDate = DateTime.Now;
+            group.IsActive = true;
+
+            var groupId = await _repository.CreateGroupAsync(group);
+
+            _logger.LogInformation("User {Username} created group {GroupId} ({GroupName}) in tenant {TenantId}",
+                User.Identity?.Name, groupId, group.GroupName, group.TenantID);
+
+            TempData["Success"] = $"Schemagruppen '{group.GroupName}' skapades.";
+            return RedirectToAction(nameof(Details), new { id = groupId });
         }
-        //[HttpPost]
-        //[ValidateAntiForgeryToken]
-        //public async Task<IActionResult> Create(ScheduleGroup group)
-        //{
-        //    if (ModelState.IsValid)
-        //    {
-        //        group.TenantID = currentUser.TenantID;
-        //        group.CreatedBy = User.Identity?.Name ?? "Admin";
-        //        group.CreatedDate = DateTime.Now;
-        //        group.IsActive = true;
 
-        //        var groupId = await _repository.CreateGroupAsync(group);
-
-        //        _logger.LogInformation(
-        //            "User {Username} created schedule group {GroupId} ({GroupName})",
-        //            User.Identity?.Name,
-        //            groupId,
-        //            group.GroupName
-        //        );
-
-        //        TempData["Success"] = $"Schedule group '{group.GroupName}' created successfully.";
-        //        return RedirectToAction(nameof(Details), new { id = groupId });
-        //    }
-
-        //    return View(group);
-        //}
-
-        // GET: ScheduleGroup/Edit/5
+        // ─────────────────────────────────────────────────────────────────────
+        // EDIT
+        // ─────────────────────────────────────────────────────────────────────
+        [HttpGet]
         public async Task<IActionResult> Edit(int id)
         {
             var group = await _repository.GetGroupByIdAsync(id);
-            if (group == null)
-            {
-                return NotFound();
-            }
-
+            if (group == null) return NotFound();
             return View(group);
         }
 
-        // POST: ScheduleGroup/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, ScheduleGroup group)
         {
-            if (id != group.GroupID)
-            {
-                return NotFound();
-            }
+            if (id != group.GroupID) return NotFound();
 
             if (ModelState.IsValid)
             {
                 await _repository.UpdateGroupAsync(group);
-
-                _logger.LogInformation(
-                    "User {Username} updated schedule group {GroupId} ({GroupName})",
-                    User.Identity?.Name,
-                    id,
-                    group.GroupName
-                );
-
-                TempData["Success"] = $"Schedule group '{group.GroupName}' updated successfully.";
+                _logger.LogInformation("User {Username} updated group {GroupId} ({GroupName})",
+                    User.Identity?.Name, id, group.GroupName);
+                TempData["Success"] = $"Schemagruppen '{group.GroupName}' uppdaterades.";
                 return RedirectToAction(nameof(Details), new { id = group.GroupID });
             }
 
             return View(group);
         }
 
-        // POST: ScheduleGroup/Delete/5
+        // ─────────────────────────────────────────────────────────────────────
+        // DELETE
+        // ─────────────────────────────────────────────────────────────────────
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(int id)
         {
             var group = await _repository.GetGroupByIdAsync(id);
-            if (group == null)
-            {
-                return NotFound();
-            }
+            if (group == null) return NotFound();
 
+            var tenantId = group.TenantID;
             await _repository.DeleteGroupAsync(id);
 
-            _logger.LogInformation(
-                "User {Username} deleted schedule group {GroupId} ({GroupName})",
-                User.Identity?.Name,
-                id,
-                group.GroupName
-            );
+            _logger.LogInformation("User {Username} deleted group {GroupId} ({GroupName})",
+                User.Identity?.Name, id, group.GroupName);
 
-            TempData["Success"] = $"Schedule group '{group.GroupName}' deleted successfully. Schedules moved to 'Ungrouped'.";
-            return RedirectToAction(nameof(Index));
+            TempData["Success"] = $"Schemagruppen '{group.GroupName}' togs bort.";
+            return RedirectToAction(nameof(Index), new { tenantId });
         }
 
-        #endregion
-
-        #region Schedule Membership
-
-        // POST: ScheduleGroup/AddSchedule
+        // ─────────────────────────────────────────────────────────────────────
+        // SCHEDULE MEMBERSHIP
+        // ─────────────────────────────────────────────────────────────────────
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> AddSchedule(int groupId, int scheduleId)
         {
             var group = await _repository.GetGroupByIdAsync(groupId);
-            if (group == null)
-            {
-                return NotFound();
-            }
+            if (group == null) return NotFound();
 
             var schedule = await _repository.GetScheduleByIdAsync(scheduleId);
             if (schedule == null)
@@ -243,65 +271,39 @@ namespace SchedulerWeb.Controllers
                 return RedirectToAction(nameof(Details), new { id = groupId });
             }
 
-            // ✅ CHECK: Ensure schedule is not already in ANY group
             var allGroups = await _repository.GetAllGroupsAsync();
             foreach (var existingGroup in allGroups)
             {
                 var schedulesInGroup = await _repository.GetSchedulesInGroupAsync(existingGroup.GroupID);
                 if (schedulesInGroup.Any(s => s.ScheduleID == scheduleId))
                 {
-                    TempData["Error"] = $"Schedule '{schedule.ScheduleName}' is already in group '{existingGroup.GroupName}'. A schedule can only belong to one group. Remove it from '{existingGroup.GroupName}' first if you want to move it.";
+                    TempData["Error"] = $"Schemat '{schedule.ScheduleName}' finns redan i gruppen '{existingGroup.GroupName}'.";
                     return RedirectToAction(nameof(Details), new { id = groupId });
                 }
             }
 
             await _repository.AddScheduleToGroupAsync(groupId, scheduleId, User.Identity?.Name ?? "Admin");
-
-            _logger.LogInformation(
-                "User {Username} added schedule {ScheduleId} ({ScheduleName}) to group {GroupId} ({GroupName})",
-                User.Identity?.Name,
-                scheduleId,
-                schedule.ScheduleName,
-                groupId,
-                group.GroupName
-            );
-
-            TempData["Success"] = $"Schedule '{schedule.ScheduleName}' added to group '{group.GroupName}'.";
+            TempData["Success"] = $"Schemat '{schedule.ScheduleName}' lades till i gruppen '{group.GroupName}'.";
             return RedirectToAction(nameof(Details), new { id = groupId });
         }
 
-        // POST: ScheduleGroup/RemoveSchedule
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> RemoveSchedule(int groupId, int scheduleId)
         {
             var group = await _repository.GetGroupByIdAsync(groupId);
-            if (group == null)
-            {
-                return NotFound();
-            }
+            if (group == null) return NotFound();
 
             var schedule = await _repository.GetScheduleByIdAsync(scheduleId);
-
             await _repository.RemoveScheduleFromGroupAsync(groupId, scheduleId);
 
-            _logger.LogInformation(
-                "User {Username} removed schedule {ScheduleId} from group {GroupId} ({GroupName})",
-                User.Identity?.Name,
-                scheduleId,
-                groupId,
-                group.GroupName
-            );
-
-            TempData["Success"] = $"Schedule '{schedule?.ScheduleName}' removed from group. It's now in 'Ungrouped'.";
+            TempData["Success"] = $"Schemat '{schedule?.ScheduleName}' togs bort från gruppen.";
             return RedirectToAction(nameof(Details), new { id = groupId });
         }
 
-        #endregion
-
-        #region User Access Management
-
-        // GET: ScheduleGroup/ManageAccess/5
+        // ─────────────────────────────────────────────────────────────────────
+        // USER ACCESS MANAGEMENT
+        // ─────────────────────────────────────────────────────────────────────
         public async Task<IActionResult> ManageAccess(int id)
         {
             ScheduleGroup group;
@@ -309,7 +311,6 @@ namespace SchedulerWeb.Controllers
 
             if (isUngrouped)
             {
-                // Virtual ungrouped group
                 group = new ScheduleGroup
                 {
                     GroupID = UNGROUPED_GROUP_ID,
@@ -319,7 +320,6 @@ namespace SchedulerWeb.Controllers
                     CreatedDate = DateTime.Now,
                     CreatedBy = "System"
                 };
-
                 var ungroupedSchedules = await _repository.GetUngroupedSchedulesAsync();
                 group.Schedules = ungroupedSchedules;
                 group.ScheduleCount = ungroupedSchedules.Count;
@@ -327,19 +327,11 @@ namespace SchedulerWeb.Controllers
             else
             {
                 group = await _repository.GetGroupByIdAsync(id);
-                if (group == null)
-                {
-                    return NotFound();
-                }
+                if (group == null) return NotFound();
             }
 
-            // Get existing user access for this group
             var userAccess = await _repository.GetGroupUserAccessAsync(id);
-
-            // Get all users (for dropdown)
             var allUsers = await _userService.GetAllUsersAsync();
-
-            // Filter out users who already have access
             var usersWithAccess = userAccess.Select(ua => ua.UserID).ToHashSet();
             var availableUsers = allUsers.Where(u => !usersWithAccess.Contains(u.UserID)).ToList();
 
@@ -351,237 +343,66 @@ namespace SchedulerWeb.Controllers
             };
 
             ViewBag.IsVirtualGroup = isUngrouped;
-
             return View(viewModel);
         }
 
-        // POST: ScheduleGroup/GrantAccess
         [HttpPost]
         [ValidateAntiForgeryToken]
-
         public async Task<IActionResult> GrantAccess(int groupId, int userId, string accessLevel)
         {
             if (userId <= 0)
             {
-                TempData["Error"] = "User is required.";
+                TempData["Error"] = "Användare krävs.";
                 return RedirectToAction(nameof(ManageAccess), new { id = groupId });
             }
 
             var user = await _userService.GetUserByIdAsync(userId);
             if (user == null)
             {
-                TempData["Error"] = "User not found.";
+                TempData["Error"] = "Användaren hittades inte.";
                 return RedirectToAction(nameof(ManageAccess), new { id = groupId });
             }
 
             var hasAccess = await _repository.HasUserGroupAccessAsync(userId, groupId);
             if (hasAccess)
             {
-                TempData["Error"] = $"User '{user.DisplayName ?? user.Username}' already has access to this group.";
+                TempData["Error"] = $"'{user.DisplayName ?? user.Username}' har redan åtkomst till denna grupp.";
                 return RedirectToAction(nameof(ManageAccess), new { id = groupId });
             }
 
-            await _repository.GrantUserAccessAsync(
-                userId,
-                groupId,
-                accessLevel,
-                User.Identity?.Name ?? "Admin"
-            );
-
-            _logger.LogInformation(
-                "User {AdminUsername} granted {AccessLevel} access to user {UserId} ({Username}) for group {GroupId}",
-                User.Identity?.Name,
-                accessLevel,
-                userId,
-                user.Username,
-                groupId
-            );
-
-            TempData["Success"] = $"Access granted to '{user.DisplayName ?? user.Username}' with {accessLevel} permissions.";
+            await _repository.GrantUserAccessAsync(userId, groupId, accessLevel, User.Identity?.Name ?? "Admin");
+            TempData["Success"] = $"Åtkomst beviljad till '{user.DisplayName ?? user.Username}'.";
             return RedirectToAction(nameof(ManageAccess), new { id = groupId });
         }
-        //public async Task<IActionResult> GrantAccess(int groupId, int userId, string accessLevel)
-        //{
-        //    if (userId <= 0)
-        //    {
-        //        TempData["Error"] = "Username is required.";
-        //        return RedirectToAction(nameof(ManageAccess), new { id = groupId });
-        //    }
-
-        //    // Validate user exists
-        //    var user = await _userService.GetUserByIdAsync(userId);
-        //    if (user == null)
-        //    {
-        //        TempData["Error"] = $"User '{userId}' not found.";
-        //        return RedirectToAction(nameof(ManageAccess), new { id = groupId });
-        //    }
-
-        //    // Check if user already has access
-        //    var hasAccess = await _repository.HasUserGroupAccessAsync(userId, groupId);
-        //    if (hasAccess)
-        //    {
-        //        TempData["Error"] = $"User '{user.DisplayName ?? user.Username}' already has access to this group.";
-        //        return RedirectToAction(nameof(ManageAccess), new { id = groupId });
-        //    }
-
-        //    await _repository.GrantUserAccessAsync(
-        //        userId,
-        //        groupId,
-        //        accessLevel,
-        //        User.Identity?.Name ?? "Admin"
-        //    );
-
-        //    _logger.LogInformation(
-        //        "User {AdminUsername} granted {AccessLevel} access to user {Username} for group {GroupId}",
-        //        User.Identity?.Name,
-        //        accessLevel,
-        //        userId,
-        //        groupId
-        //    );
-
-        //    TempData["Success"] = $"Access granted to '{user.DisplayName ?? user.Username}' with {accessLevel} permissions.";
-        //    return RedirectToAction(nameof(ManageAccess), new { id = groupId });
-        //}
-
-        // POST: ScheduleGroup/UpdateAccess
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-
         public async Task<IActionResult> UpdateAccess(int groupId, int userId, string accessLevel)
         {
             var user = await _userService.GetUserByIdAsync(userId);
 
             if (string.IsNullOrWhiteSpace(accessLevel))
             {
-                // Revoke access
                 await _repository.RevokeUserAccessAsync(userId, groupId);
-
-                _logger.LogInformation(
-                    "User {AdminUsername} revoked access from user {UserId} for group {GroupId}",
-                    User.Identity?.Name,
-                    userId,
-                    groupId
-                );
-
-                TempData["Success"] = $"Access revoked from '{user?.DisplayName ?? user?.Username ?? "user"}'.";
+                TempData["Success"] = $"Åtkomst borttagen från '{user?.DisplayName ?? user?.Username ?? "användare"}'.";
             }
             else
             {
-                // Update access level
                 await _repository.GrantUserAccessAsync(userId, groupId, accessLevel, User.Identity?.Name ?? "Admin");
-
-                _logger.LogInformation(
-                    "User {AdminUsername} updated access level to {AccessLevel} for user {UserId} in group {GroupId}",
-                    User.Identity?.Name,
-                    accessLevel,
-                    userId,
-                    groupId
-                );
-
-                TempData["Success"] = $"Access level updated to {accessLevel}.";
+                TempData["Success"] = $"Åtkomstnivå uppdaterad till {accessLevel}.";
             }
 
             return RedirectToAction(nameof(ManageAccess), new { id = groupId });
         }
-        //public async Task<IActionResult> UpdateAccess(int groupId, int userId, string accessLevel)
-        //{
-        //    // FIX: Check if accessLevel is empty/null - this means REMOVE access
-        //    if (string.IsNullOrWhiteSpace(accessLevel))
-        //    {
-        //        // Remove access
-        //        await _repository.RevokeUserAccessAsync(userId, groupId);
 
-        //        _logger.LogInformation(
-        //            "User {AdminUsername} revoked access from user {Username} for group {GroupId}",
-        //            User.Identity?.Name,
-        //            userId,
-        //            groupId
-        //        );
-
-        //        TempData["Success"] = $"Access revoked from '{userId}'.";
-        //    }
-        //    else
-        //    {
-        //        // Update access level
-        //        await _repository.GrantUserAccessAsync(
-        //            userId,
-        //            groupId,
-        //            accessLevel,
-        //            User.Identity?.Name ?? "Admin"
-        //        );
-
-        //        _logger.LogInformation(
-        //            "User {AdminUsername} updated access level to {AccessLevel} for user {Username} in group {GroupId}",
-        //            User.Identity?.Name,
-        //            accessLevel,
-        //            userId,
-        //            groupId
-        //        );
-
-        //        TempData["Success"] = $"Access level updated to {accessLevel}.";
-        //    }
-
-        //    return RedirectToAction(nameof(ManageAccess), new { id = groupId });
-        //}
-        //[HttpPost]
-        //[ValidateAntiForgeryToken]
-        //public async Task<IActionResult> UpdateAccess(int groupId, string username, string accessLevel)
-        //{
-        //    await _repository.GrantUserAccessAsync(
-        //        username,
-        //        groupId,
-        //        accessLevel,
-        //        User.Identity?.Name ?? "Admin"
-        //    );
-
-        //    _logger.LogInformation(
-        //        "User {AdminUsername} updated access level to {AccessLevel} for user {Username} in group {GroupId}",
-        //        User.Identity?.Name,
-        //        accessLevel,
-        //        username,
-        //        groupId
-        //    );
-
-        //    TempData["Success"] = $"Access level updated to {accessLevel}.";
-        //    return RedirectToAction(nameof(ManageAccess), new { id = groupId });
-        //}
-
-        // POST: ScheduleGroup/RevokeAccess
         [HttpPost]
         [ValidateAntiForgeryToken]
-
         public async Task<IActionResult> RevokeAccess(int groupId, int userId)
         {
             var user = await _userService.GetUserByIdAsync(userId);
-
             await _repository.RevokeUserAccessAsync(userId, groupId);
-
-            _logger.LogInformation(
-                "User {AdminUsername} revoked access from user {UserId} for group {GroupId}",
-                User.Identity?.Name,
-                userId,
-                groupId
-            );
-
-            TempData["Success"] = $"Access revoked from '{user?.DisplayName ?? user?.Username ?? "user"}'.";
+            TempData["Success"] = $"Åtkomst borttagen från '{user?.DisplayName ?? user?.Username ?? "användare"}'.";
             return RedirectToAction(nameof(ManageAccess), new { id = groupId });
         }
-        //public async Task<IActionResult> RevokeAccess(int groupId, int userId)
-        //{
-        //    await _repository.RevokeUserAccessAsync(userId, groupId);
-
-        //    _logger.LogInformation(
-        //        "User {AdminUsername} revoked access from user {Username} for group {GroupId}",
-        //        User.Identity?.Name,
-        //        userId,
-        //        groupId
-        //    );
-
-        //    TempData["Success"] = $"Access revoked from '{userId}'.";
-        //    return RedirectToAction(nameof(ManageAccess), new { id = groupId });
-        //}
-
-        #endregion
     }
 }

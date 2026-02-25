@@ -1,0 +1,186 @@
+@model SchedulerWeb.Models.ViewModels.ImportCcUserViewModel
+@{
+    ViewData["Title"] = "Importera CC-användare";
+}
+
+<div class="container mt-4" style="max-width:860px;">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="mb-0">Importera användare från CC</h3>
+        <a class="btn btn-outline-secondary btn-sm" asp-action="Users">← Tillbaka</a>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger">@Model.ErrorMessage</div>
+    }
+    @if (!string.IsNullOrEmpty(Model.InfoMessage))
+    {
+        <div class="alert alert-info">@Model.InfoMessage</div>
+    }
+
+    @* ── Step 1: Select tenant ── *@
+    <div class="card mb-3">
+        <div class="card-header fw-semibold">Steg 1 – Välj tenant</div>
+        <div class="card-body">
+            <form method="post" asp-action="ImportCcUser">
+                @Html.AntiForgeryToken()
+                <div class="row g-2 align-items-end">
+                    <div class="col-auto">
+                        <label class="form-label mb-1">Tenant</label>
+                        <select name="tenantId" class="form-select form-select-sm" style="min-width:220px;">
+                            @foreach (var t in Model.Tenants)
+                            {
+                                if (t.Selected)
+                                {
+                                    <option value="@t.Value" selected>@t.Text</option>
+                                }
+                                else
+                                {
+                                    <option value="@t.Value">@t.Text</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    <div class="col-auto">
+                        <button type="submit" class="btn btn-primary btn-sm">Hämta användare</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @* ── Step 2: Pick a user + options + save ── *@
+    @if (Model.CcUsers.Any())
+    {
+        <form method="post" asp-action="SaveImportedCcUser">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="TenantId" value="@Model.TenantId" />
+
+            <div class="card mb-3">
+                <div class="card-header fw-semibold">
+                    Steg 2 – Välj användare
+                    <span class="badge bg-secondary ms-2">@Model.CcUsers.Count st</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive" style="max-height:380px; overflow-y:auto;">
+                        <table class="table table-sm table-hover table-striped mb-0">
+                            <thead class="table-light sticky-top">
+                                <tr>
+                                    <th style="width:40px;"></th>
+                                    <th>Logon ID</th>
+                                    <th>Förnamn</th>
+                                    <th>Mellannamn</th>
+                                    <th>Efternamn</th>
+                                    <th>Visningsnamn</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var u in Model.CcUsers)
+                                {
+                                    <tr class="cc-user-row"
+                                        style="cursor:pointer;"
+                                        onclick="selectCcUser(this, '@u.LogonId')">
+                                        <td class="text-center align-middle">
+                                            <input type="radio"
+                                                   name="SelectedLogonId"
+                                                   value="@u.LogonId"
+                                                   class="form-check-input"
+                                                   @(Model.SelectedLogonId == u.LogonId ? "checked" : "") />
+                                        </td>
+                                        <td class="align-middle"><code>@u.LogonId</code></td>
+                                        <td class="align-middle">@u.FirstName</td>
+                                        <td class="align-middle text-muted">@u.MiddleName</td>
+                                        <td class="align-middle">@u.LastName</td>
+                                        <td class="align-middle fw-semibold">@u.DisplayName</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-3">
+                <div class="card-header fw-semibold">Steg 3 – Inställningar för ny användare</div>
+                @* PIN is auto-generated server-side and shown in the success message *@
+                <div class="card-body">
+                    <div class="alert alert-info py-2 mb-3 small">
+                        <i class="bi bi-info-circle"></i>
+                        En slumpmässig 6-siffrig PIN genereras automatiskt och visas efter att användaren sparats.
+                    </div>
+                    <div class="row g-3 align-items-start">
+
+                        @* Checkboxes *@
+                        <div class="col-md-12">
+                            <label class="form-label d-block">&nbsp;</label>
+                            <div class="d-flex flex-wrap gap-4 pt-1">
+                                <div class="form-check">
+                                    <input asp-for="CanEdit"
+                                           type="checkbox"
+                                           class="form-check-input"
+                                           id="chkCanEdit" />
+                                    <label class="form-check-label" for="chkCanEdit">Kan redigera</label>
+                                </div>
+                                <div class="form-check">
+                                    <input asp-for="IsDefault"
+                                           type="checkbox"
+                                           class="form-check-input"
+                                           id="chkIsDefault" />
+                                    <label class="form-check-label" for="chkIsDefault">Standard-tenant</label>
+                                </div>
+                                <div class="form-check">
+                                    <input asp-for="IsAdmin"
+                                           type="checkbox"
+                                           class="form-check-input"
+                                           id="chkIsAdmin" />
+                                    <label class="form-check-label" for="chkIsAdmin">
+                                        Admin <span class="text-danger">⚠</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-success">
+                    💾 Importera &amp; spara användare
+                </button>
+                <a class="btn btn-outline-secondary" asp-action="Users">Avbryt</a>
+            </div>
+
+        </form>
+    }
+    else if (Model.TenantId > 0)
+    {
+        <div class="alert alert-warning">
+            Inga aktiva CC-användare hittades för vald tenant (<strong>@Model.TenantName</strong>).
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        function selectCcUser(row, logonId) {
+            // Highlight row
+            document.querySelectorAll('.cc-user-row').forEach(r => r.classList.remove('table-primary'));
+            row.classList.add('table-primary');
+
+            // Check the radio button in that row
+            const radio = row.querySelector('input[type=radio]');
+            if (radio) radio.checked = true;
+        }
+
+        // On page load — highlight already-checked row (e.g. after validation failure)
+        document.addEventListener('DOMContentLoaded', function () {
+            const checked = document.querySelector('input[name="SelectedLogonId"]:checked');
+            if (checked) {
+                const row = checked.closest('tr');
+                if (row) row.classList.add('table-primary');
+            }
+        });
+    </script>
+}

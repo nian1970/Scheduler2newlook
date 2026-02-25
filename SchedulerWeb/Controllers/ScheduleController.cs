@@ -40,7 +40,7 @@ namespace SchedulerWeb.Controllers
 
         private async Task<bool> EnsureTenantAccessAsync(AppUser currentUser, int tenantId)
         {
-            if (currentUser.IsAdmin) return true;
+            if (currentUser.UserRole != UserRole.BasicUser) return true;
             //return await _userService.CanUserAccessTenantAsync(currentUser.Username, tenantId);
             return await _userService.CanUserAccessTenantAsync(currentUser.UserID, tenantId);
         }
@@ -48,7 +48,7 @@ namespace SchedulerWeb.Controllers
 
         private async Task<bool> EnsureTenantEditAsync(AppUser currentUser, int tenantId)
         {
-            if (currentUser.IsAdmin) return true;
+            if (currentUser.UserRole != UserRole.BasicUser) return true;
             return await _userService.CanUserEditTenantAsync(currentUser.UserID, tenantId);
         }
 
@@ -67,7 +67,7 @@ namespace SchedulerWeb.Controllers
                 .Select(ta => ta.Tenant!)
                 .ToList();
 
-            if (!userTenants.Any() && !currentUser.IsAdmin)
+            if (!userTenants.Any() && currentUser.UserRole == UserRole.BasicUser)
             {
                 TempData["Error"] = "Du har inte åtkomst till några tenants. Vänligen kontakta en administratör.";
                 ViewBag.Tenants = new List<Tenant>();
@@ -98,7 +98,7 @@ namespace SchedulerWeb.Controllers
                 }
 
                 // If admin and no tenant selected, get first tenant from all tenants
-                if (!tenantId.HasValue && currentUser.IsAdmin)
+                if (!tenantId.HasValue && currentUser.UserRole != UserRole.BasicUser)
                 {
                     var allTenants = await _repository.GetAllTenantsAsync();
                     if (allTenants.Any())
@@ -109,7 +109,7 @@ namespace SchedulerWeb.Controllers
             }
 
             // Validate selected tenant against permissions
-            if (!currentUser.IsAdmin && tenantId.HasValue && !userTenants.Any(t => t.TenantID == tenantId.Value))
+            if (currentUser.UserRole == UserRole.BasicUser && tenantId.HasValue && !userTenants.Any(t => t.TenantID == tenantId.Value))
             {
                 TempData["Error"] = "Du saknar behörighet för denna tenant.";
                 tenantId = currentUser.DefaultTenantID;
@@ -122,7 +122,7 @@ namespace SchedulerWeb.Controllers
             if (!tenantId.HasValue)
             {
                 TempData["Info"] = "Vänligen välj en tenant för att visa scheman.";
-                ViewBag.Tenants = currentUser.IsAdmin
+                ViewBag.Tenants = currentUser.UserRole.IsGlobalAdmin()
                     ? await _repository.GetAllTenantsAsync()
                     : userTenants;
                 ViewBag.SelectedTenantId = null;
@@ -141,7 +141,7 @@ namespace SchedulerWeb.Controllers
             // Get schedules filtered by user's group access
             List<Schedule> schedules;
 
-            if (currentUser.IsAdmin)
+            if (currentUser.UserRole != UserRole.BasicUser)
             {
                 // Admins see ALL schedules for the tenant
                 schedules = (await _repository.GetAllSchedulesAsync(tenantId)).ToList();
@@ -200,7 +200,7 @@ namespace SchedulerWeb.Controllers
                 _ => viewModels.OrderBy(s => s.Schedule.ScheduleName).ToList()
             };
 
-            ViewBag.Tenants = currentUser.IsAdmin
+            ViewBag.Tenants = currentUser.UserRole.IsGlobalAdmin()
                 ? await _repository.GetAllTenantsAsync()
                 : userTenants;
             ViewBag.SelectedTenantId = tenantId;
@@ -264,7 +264,7 @@ namespace SchedulerWeb.Controllers
         /// 
         private async Task<bool> CanUserEditScheduleAsync(AppUser currentUser, int scheduleId)
         {
-            if (currentUser.IsAdmin)
+            if (currentUser.UserRole != UserRole.BasicUser)
                 return true;
 
             var schedule = await _repository.GetScheduleByIdAsync(scheduleId);
@@ -280,7 +280,7 @@ namespace SchedulerWeb.Controllers
         //private async Task<bool> CanUserEditScheduleAsync(AppUser currentUser, int scheduleId)
         //{
         //    // Admins can edit everything
-        //    if (currentUser.IsAdmin)
+        //    if (currentUser.UserRole != UserRole.BasicUser)
         //        return true;
 
         //    // Get the schedule to check tenant
@@ -305,7 +305,7 @@ namespace SchedulerWeb.Controllers
                 return RedirectToAction("Login", "Account");
 
             List<Tenant> editableTenants;
-            if (currentUser.IsAdmin)
+            if (currentUser.UserRole != UserRole.BasicUser)
             {
                 editableTenants = await _repository.GetAllTenantsAsync();
             }
@@ -322,7 +322,7 @@ namespace SchedulerWeb.Controllers
             //    TempData["Error"] = "Du har inte behörighet att skapa scheman.";
             //    return RedirectToAction(nameof(Index));
             //}
-            if (!currentUser.IsAdmin)
+            if (currentUser.UserRole == UserRole.BasicUser)
             {
                 TempData["Error"] = "Du har inte behörighet att skapa scheman.";
                 return RedirectToAction(nameof(Index));
@@ -432,14 +432,14 @@ namespace SchedulerWeb.Controllers
             }
 
             // Validation failed: Reload view data
-            ViewBag.Tenants = currentUser.IsAdmin
+            ViewBag.Tenants = currentUser.UserRole.IsGlobalAdmin()
                 ? await _repository.GetAllTenantsAsync()
                 : currentUser.TenantAccess.Where(ta => ta.CanEdit && ta.Tenant != null).Select(ta => ta.Tenant!).ToList();
 
             ViewBag.CurrentUser = currentUser;
             return View(schedule);
         }
-        
+
 
         // GET: Schedule/GetOpeningHoursJson/5
         [HttpGet]
@@ -495,7 +495,9 @@ namespace SchedulerWeb.Controllers
             //    return RedirectToAction(nameof(Details), new { id });
             //}
 
-            ViewBag.Tenants = await _repository.GetAllTenantsAsync();
+            ViewBag.Tenants = currentUser.UserRole.IsGlobalAdmin()
+                ? await _repository.GetAllTenantsAsync()
+                : currentUser.TenantAccess.Where(ta => ta.Tenant != null).Select(ta => ta.Tenant!).ToList();
             ViewBag.CurrentUser = currentUser;
 
             return View(schedule);
@@ -548,11 +550,13 @@ namespace SchedulerWeb.Controllers
             }
 
             // Validation failed: Reload view data
-            ViewBag.Tenants = await _repository.GetAllTenantsAsync();
+            ViewBag.Tenants = currentUser.UserRole.IsGlobalAdmin()
+                ? await _repository.GetAllTenantsAsync()
+                : currentUser.TenantAccess.Where(ta => ta.Tenant != null).Select(ta => ta.Tenant!).ToList();
             ViewBag.CurrentUser = currentUser;
             return View(schedule);
         }
-       
+
 
         // GET: Schedule/Delete/5
         public async Task<IActionResult> Delete(int id)
@@ -569,7 +573,7 @@ namespace SchedulerWeb.Controllers
             //    TempData["Error"] = "Du har inte behörighet att ta bort det här schemat.";
             //    return RedirectToAction(nameof(Details), new { id });
             //}
-            if (!currentUser.IsAdmin)
+            if (currentUser.UserRole == UserRole.BasicUser)
             {
                 TempData["Error"] = "Du har inte behörighet att ta bort scheman.";
                 return RedirectToAction(nameof(Details), new { id });

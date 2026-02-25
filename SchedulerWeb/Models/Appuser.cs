@@ -1,33 +1,41 @@
-﻿namespace SchedulerWeb.Models
+namespace SchedulerWeb.Models
 {
     /// <summary>
-    /// Application user with permission settings.
-    /// PHASE 2 UPDATE: Added TenantID property and Tenant navigation
+    /// Application user with role-based privilege levels.
     /// </summary>
     public class AppUser
     {
         public int UserID { get; set; }
-        public int TenantID { get; set; }  // ← NEW: User now belongs to a specific tenant
+        public int TenantID { get; set; }
         public string Username { get; set; } = string.Empty;
         public string? DisplayName { get; set; }
         public string? Email { get; set; }
-        public bool IsAdmin { get; set; }
+
+        /// <summary>
+        /// Role-based privilege level. Replaces the old IsAdmin bool for access control.
+        /// Default: BasicUser (3)
+        /// </summary>
+        public UserRole UserRole { get; set; } = UserRole.BasicUser;
+
+        /// <summary>
+        /// Kept for backward compatibility — derived from UserRole.
+        /// Use UserRole for all new access control logic.
+        /// </summary>
+        public bool IsAdmin => UserRole == UserRole.Sysadmin || UserRole == UserRole.ITAdmin;
+
         public bool IsActive { get; set; } = true;
-
         public DateTime CreatedDate { get; set; } = DateTime.Now;
-
         public int FailedLoginAttempts { get; set; } = 0;
         public DateTime? LockoutEnd { get; set; }
         public string? PinHash { get; set; }
-
         public DateTime? LastLoginDate { get; set; }
 
         // Navigation properties
-        public Tenant? Tenant { get; set; }  // ← NEW: Direct tenant relationship
-        public List<UserTenantAccess> TenantAccess { get; set; } = new();  // ← KEEP: Multi-tenant access
+        public Tenant? Tenant { get; set; }
+        public List<UserTenantAccess> TenantAccess { get; set; } = new();
 
-        // Computed properties for UI logic
-        public bool CanSelectTenant => IsAdmin || TenantAccess.Count > 1;
+        // Computed helpers
+        public bool CanSelectTenant => UserRole.IsGlobalAdmin() || TenantAccess.Count > 1;
 
         public int? DefaultTenantID => TenantAccess
             .FirstOrDefault(t => t.IsDefault)?.TenantID

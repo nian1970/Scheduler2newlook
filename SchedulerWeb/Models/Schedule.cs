@@ -1,4 +1,4 @@
-﻿namespace SchedulerWeb.Models
+namespace SchedulerWeb.Models
 
 {
     public class Schedule
@@ -137,7 +137,7 @@
     public class ScheduleGroup
     {
         public int GroupID { get; set; }
-        public int TenantID { get; set; }  // ← ADD THIS LINE
+        public int TenantID { get; set; }
         public string GroupName { get; set; } = string.Empty;
         public string? Description { get; set; }
         public bool IsActive { get; set; } = true;
@@ -146,6 +146,10 @@
 
         public List<Schedule> Schedules { get; set; } = new();
         public int ScheduleCount { get; set; }
+
+        // Navigation
+        public Tenant? Tenant { get; set; }
+        public string TenantName => Tenant?.TenantName ?? string.Empty;
     }
 
     /// <summary>

@@ -1,17 +1,26 @@
-﻿@model List<SchedulerWeb.Models.ViewModels.AdminUserListItem>
+@using SchedulerWeb.Models
+@model List<SchedulerWeb.Models.ViewModels.AdminUserListItem>
 @{
     ViewData["Title"] = "Användare";
+    var myRoleValue = User.FindFirst("UserRole")?.Value ?? "3";
+    var myRole = Enum.TryParse<UserRole>(myRoleValue, out var r) ? r : UserRole.BasicUser;
 }
 
 <div class="container mt-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h3 class="mb-0">Användare</h3>
-        <a class="btn btn-primary" asp-action="CreateUser">Skapa användare</a>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-primary" asp-action="ImportCcUser">⬇ Importera CC-användare</a>
+            <a class="btn btn-primary" asp-action="CreateUser">Skapa användare</a>
+        </div>
     </div>
 
     @if (TempData["Success"] != null)
     {
-        <div class="alert alert-success">@TempData["Success"]</div>
+        <div class="alert alert-success d-flex align-items-center gap-2">
+            <i class="bi bi-check-circle-fill"></i>
+            <span>@TempData["Success"]</span>
+        </div>
     }
     @if (TempData["Error"] != null)
     {
@@ -24,6 +33,7 @@
                 <tr>
                     <th>Login ID</th>
                     <th>Namn</th>
+                    <th>Roll</th>
                     <th>Status</th>
                     <th>Tenants</th>
                     <th>Default tenant</th>
@@ -35,14 +45,13 @@
                 @foreach (var u in Model)
                 {
                     <tr>
-                        <td>
-                            <div class="fw-semibold">@u.Username</div>
-                            @if (u.IsAdmin)
-                            {
-                                <span class="badge bg-warning text-dark">Admin</span>
-                            }
-                        </td>
+                        <td class="fw-semibold">@u.Username</td>
                         <td>@u.DisplayName</td>
+                        <td>
+                            <span class="badge @u.UserRole.BadgeClass()">
+                                @u.UserRole.DisplayName()
+                            </span>
+                        </td>
                         <td>
                             @if (u.IsActive)
                             {
@@ -50,7 +59,6 @@
                             }
                             else
                             {
-
                                 <span class="badge bg-secondary">Inaktivt</span>
                             }
                         </td>

@@ -1,0 +1,18 @@
+@{
+    ViewData["Title"] = "Åtkomst nekad";
+}
+
+<div class="container mt-5" style="max-width:560px;">
+    <div class="card border-danger">
+        <div class="card-header bg-danger text-white">
+            <i class="bi bi-shield-x"></i> Åtkomst nekad
+        </div>
+        <div class="card-body">
+            <p class="mb-3">Du har inte behörighet att visa den sidan.</p>
+            <div class="d-flex gap-2">
+                <a class="btn btn-outline-secondary btn-sm" href="javascript:history.back()">← Tillbaka</a>
+                <a class="btn btn-primary btn-sm" asp-controller="Schedule" asp-action="Index">Till startsidan</a>
+            </div>
+        </div>
+    </div>
+</div>

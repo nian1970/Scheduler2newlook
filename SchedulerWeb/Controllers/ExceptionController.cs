@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SchedulerWeb.Data;
 using SchedulerWeb.Models;
@@ -38,7 +38,7 @@ namespace SchedulerWeb.Controllers
             if (currentUser == null)
                 return (false, null, schedule);
 
-            if (currentUser.IsAdmin)
+            if (currentUser.UserRole != UserRole.BasicUser)
                 return (true, currentUser, schedule);
 
             var canAccess = await _userService.CanUserAccessTenantAsync(
@@ -66,7 +66,7 @@ namespace SchedulerWeb.Controllers
                 return (false, null, schedule);
 
             // Admin can do everything
-            if (currentUser.IsAdmin)
+            if (currentUser.UserRole != UserRole.BasicUser)
                 return (true, currentUser, schedule);
 
             // Ungrouped schedule — any tenant CanEdit user has full access
@@ -88,7 +88,7 @@ namespace SchedulerWeb.Controllers
         //    if (currentUser == null)
         //        return (false, null, schedule);
 
-        //    if (currentUser.IsAdmin)
+        //    if (currentUser.UserRole != UserRole.BasicUser)
         //        return (true, currentUser, schedule);
 
         //    // Check 1: tenant-level CanEdit — if yes, full access
@@ -118,7 +118,7 @@ namespace SchedulerWeb.Controllers
         //    if (currentUser == null)
         //        return (false, null, schedule);
 
-        //    if (currentUser.IsAdmin)
+        //    if (currentUser.UserRole != UserRole.BasicUser)
         //        return (true, currentUser, schedule);
 
         //    // Check tenant-level edit permission

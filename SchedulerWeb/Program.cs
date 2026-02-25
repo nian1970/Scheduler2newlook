@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using SchedulerWeb.Data;
@@ -14,7 +14,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
 {
-    options.IdleTimeout = TimeSpan.FromHours(8); // Match cookie timeout
+    options.IdleTimeout = TimeSpan.FromHours(8);
     options.Cookie.HttpOnly = true;
     options.Cookie.IsEssential = true;
     options.Cookie.Name = "SchedulerWeb.Session";
@@ -29,11 +29,9 @@ builder.Services.AddScoped<IScheduleRepository, ScheduleRepository>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<RecurrenceService>();
 
-
 builder.Services.Configure<SystemSettings>(builder.Configuration.GetSection("SystemSettings"));
 
-
-// Hashing for PINs
+// PIN hashing
 builder.Services.AddScoped<IPasswordHasher<AppUser>, PasswordHasher<AppUser>>();
 
 // Cookie auth
@@ -43,17 +41,14 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.LoginPath = "/Account/Login";
         options.LogoutPath = "/Account/Logout";
         options.AccessDeniedPath = "/Account/AccessDenied";
-
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.SlidingExpiration = true;
-
         options.Cookie.Name = "SchedulerWeb.Auth";
         options.Cookie.HttpOnly = true;
         options.Cookie.IsEssential = true;
         options.Cookie.SameSite = SameSiteMode.Lax;
         options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
 
-        // ✅ FIXED: Activity tracking for session refresh
         options.Events.OnValidatePrincipal = async context =>
         {
             var userService = context.HttpContext.RequestServices
@@ -62,18 +57,12 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 
             if (user != null)
             {
-                // Update last activity every 5 minutes
-                var lastUpdateKey = "LastUpdate";
-
-                // ✅ CORRECT WAY: Use TryGetValue instead of GetValueOrDefault
-                string? lastUpdateStr = null;
-                context.Properties.Items.TryGetValue(lastUpdateKey, out lastUpdateStr);
+                const string lastUpdateKey = "LastUpdate";
+                context.Properties.Items.TryGetValue(lastUpdateKey, out var lastUpdateStr);
 
                 DateTime lastUpdate = DateTime.MinValue;
                 if (!string.IsNullOrEmpty(lastUpdateStr))
-                {
                     DateTime.TryParse(lastUpdateStr, out lastUpdate);
-                }
 
                 if (DateTime.UtcNow - lastUpdate > TimeSpan.FromMinutes(5))
                 {
@@ -84,11 +73,27 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         };
     });
 
-builder.Services.AddAuthorization();
+// ── Authorization policies ────────────────────────────────────────────────────
+builder.Services.AddAuthorization(options =>
+{
+    // Sysadmin only
+    options.AddPolicy("Sysadmin", policy =>
+        policy.RequireClaim("UserRole", "0"));
+
+    // ITAdmin or above (Sysadmin=0, ITAdmin=1)
+    options.AddPolicy("ITAdmin", policy =>
+        policy.RequireClaim("UserRole", "0", "1"));
+
+    // TenantAdmin or above (Sysadmin=0, ITAdmin=1, TenantAdmin=2)
+    options.AddPolicy("TenantAdmin", policy =>
+        policy.RequireClaim("UserRole", "0", "1", "2"));
+
+    // Any authenticated user (all roles)
+    options.AddPolicy("AnyUser", policy =>
+        policy.RequireAuthenticatedUser());
+});
 
 var app = builder.Build();
-
-
 
 if (!app.Environment.IsDevelopment())
 {
@@ -98,12 +103,8 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
-
 app.UseRouting();
-
 app.UseSession();
-
-// IMPORTANT order
 app.UseAuthentication();
 app.UseAuthorization();
 

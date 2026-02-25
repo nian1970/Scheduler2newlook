@@ -1,0 +1,76 @@
+@model List<SchedulerWeb.Models.ViewModels.AdminUserListItem>
+@{
+    ViewData["Title"] = "Användare";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="mb-0">Användare</h3>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-primary" asp-action="ImportCcUser">⬇ Importera CC-användare</a>
+            <a class="btn btn-primary" asp-action="CreateUser">Skapa användare</a>
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success d-flex align-items-center gap-2 fs-6">
+            <i class="bi bi-check-circle-fill"></i>
+            <span>@TempData["Success"]</span>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Login ID</th>
+                    <th>Namn</th>
+                    <th>Status</th>
+                    <th>Tenants</th>
+                    <th>Default tenant</th>
+                    <th>Senaste login</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in Model)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@u.Username</div>
+                            @if (u.IsAdmin)
+                            {
+                                <span class="badge bg-warning text-dark">Admin</span>
+                            }
+                        </td>
+                        <td>@u.DisplayName</td>
+                        <td>
+                            @if (u.IsActive)
+                            {
+                                <span class="badge bg-success">Aktivt</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Inaktivt</span>
+                            }
+                        </td>
+                        <td>@u.TenantCount</td>
+                        <td>@u.DefaultTenantName</td>
+                        <td>@(u.LastLoginDate?.ToString("yyyy-MM-dd HH:mm") ?? "-")</td>
+                        <td class="text-end">
+                            <a class="btn btn-sm btn-outline-primary"
+                               asp-action="EditUser" asp-route-id="@u.UserID">
+                                Ändra
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

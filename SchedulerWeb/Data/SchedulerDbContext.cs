@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using SchedulerWeb.Models;
 
 namespace SchedulerWeb.Data
@@ -15,57 +15,67 @@ namespace SchedulerWeb.Data
         public DbSet<OpeningHours> OpeningHours { get; set; }
         public DbSet<ScheduleException> ScheduleExceptions { get; set; }
         public DbSet<AudioMessage> AudioMessages { get; set; }
-
         public DbSet<AppUser> AppUsers { get; set; }
         public DbSet<UserTenantAccess> UserTenantAccess { get; set; }
-
         public DbSet<ExceptionType> ExceptionTypes { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
 
-            // ✅ AppUsers + UserTenantAccess mapping
+            // ── AppUser ──────────────────────────────────────────────────────────
             modelBuilder.Entity<AppUser>().ToTable("Users");
-            modelBuilder.Entity<UserTenantAccess>().ToTable("UserTenantAccess");
-
             modelBuilder.Entity<AppUser>().HasKey(u => u.UserID);
+
+            // Store UserRole enum as int
+            modelBuilder.Entity<AppUser>()
+                .Property(u => u.UserRole)
+                .HasConversion<int>()
+                .HasDefaultValue(UserRole.BasicUser);
+
+            // IsAdmin is a computed property — ignore it for EF mapping
+            modelBuilder.Entity<AppUser>()
+                .Ignore(u => u.IsAdmin);
+
+            // ── UserTenantAccess ─────────────────────────────────────────────────
+            modelBuilder.Entity<UserTenantAccess>().ToTable("UserTenantAccess");
             modelBuilder.Entity<UserTenantAccess>().HasKey(a => a.AccessID);
 
             // AppUser -> UserTenantAccess (one-to-many)
             modelBuilder.Entity<AppUser>()
                 .HasMany(u => u.TenantAccess)
-                .WithOne() // no navigation property back to AppUser in UserTenantAccess
+                .WithOne()
                 .HasForeignKey(a => a.UserID)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // UserTenantAccess -> Tenant (many-to-one)
+            // UserTenantAccess -> Tenant
             modelBuilder.Entity<UserTenantAccess>()
                 .HasOne(a => a.Tenant)
-                .WithMany() // Tenant doesn't have a collection for access in your model
+                .WithMany()
                 .HasForeignKey(a => a.TenantID)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            modelBuilder.Entity<UserTenantAccess>()
+                .HasOne<AppUser>()
+                .WithMany(u => u.TenantAccess)
+                .HasForeignKey(a => a.UserID);
 
-            // Configure table names to match your database
+            // ── Other tables ─────────────────────────────────────────────────────
             modelBuilder.Entity<Tenant>().ToTable("Tenants");
-            modelBuilder.Entity<Schedule>().ToTable("Schedules");
-            modelBuilder.Entity<OpeningHours>().ToTable("OpeningHours");
-            modelBuilder.Entity<ScheduleException>().ToTable("ScheduleExceptions");
-            modelBuilder.Entity<AudioMessage>().ToTable("AudioMessages");
-
-            // Configure primary keys
             modelBuilder.Entity<Tenant>().HasKey(t => t.TenantID);
+
+            modelBuilder.Entity<Schedule>().ToTable("Schedules");
             modelBuilder.Entity<Schedule>().HasKey(s => s.ScheduleID);
+
+            modelBuilder.Entity<OpeningHours>().ToTable("OpeningHours");
             modelBuilder.Entity<OpeningHours>().HasKey(o => o.OpeningHoursID);
+
+            modelBuilder.Entity<ScheduleException>().ToTable("ScheduleExceptions");
             modelBuilder.Entity<ScheduleException>().HasKey(e => e.ExceptionID);
+
+            modelBuilder.Entity<AudioMessage>().ToTable("AudioMessages");
             modelBuilder.Entity<AudioMessage>().HasKey(a => a.MessageID);
 
-
-            modelBuilder.Entity<AppUser>().HasKey(u => u.UserID);
-            modelBuilder.Entity<UserTenantAccess>().HasKey(a => a.AccessID);
-
-            // Configure relationships
             modelBuilder.Entity<Schedule>()
                 .HasOne(s => s.Tenant)
                 .WithMany(t => t.Schedules)
@@ -81,34 +91,14 @@ namespace SchedulerWeb.Data
                 .WithMany(s => s.Exceptions)
                 .HasForeignKey(e => e.ScheduleID);
 
-            // ✅ OPTIONAL BUT RECOMMENDED (UserTenantAccess -> Tenant + User)
-            modelBuilder.Entity<UserTenantAccess>()
-                .HasOne(a => a.Tenant)
-                .WithMany()
-                .HasForeignKey(a => a.TenantID);
-
-            modelBuilder.Entity<UserTenantAccess>()
-                .HasOne<AppUser>()
-                .WithMany(u => u.TenantAccess)
-                .HasForeignKey(a => a.UserID);
-
-            // ExceptionType configuration
+            // ── ExceptionType ────────────────────────────────────────────────────
             modelBuilder.Entity<ExceptionType>(entity =>
             {
                 entity.HasKey(e => e.ExceptionTypeID);
-
-                entity.Property(e => e.TypeName)
-                    .IsRequired()
-                    .HasMaxLength(100);
-
-                entity.Property(e => e.Description)
-                    .HasMaxLength(500);
-
-                entity.Property(e => e.CreatedBy)
-                    .HasMaxLength(100);
-
-                entity.Property(e => e.ModifiedBy)
-                    .HasMaxLength(100);
+                entity.Property(e => e.TypeName).IsRequired().HasMaxLength(100);
+                entity.Property(e => e.Description).HasMaxLength(500);
+                entity.Property(e => e.CreatedBy).HasMaxLength(100);
+                entity.Property(e => e.ModifiedBy).HasMaxLength(100);
 
                 entity.HasOne(e => e.Tenant)
                     .WithMany()
@@ -123,6 +113,5 @@ namespace SchedulerWeb.Data
                     .HasDatabaseName("IX_ExceptionTypes_TenantID");
             });
         }
-
     }
 }

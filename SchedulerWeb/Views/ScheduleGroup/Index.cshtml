@@ -1,27 +1,76 @@
-﻿@model List<SchedulerWeb.Models.ScheduleGroup>
-
+@using SchedulerWeb.Models
+@model List<SchedulerWeb.Models.ScheduleGroup>
 @{
-    ViewData["Title"] = "Schema Grupper";
+    ViewData["Title"] = "Schemagrupper";
+    var tenants = ViewBag.Tenants as List<Tenant> ?? new List<Tenant>();
+    var selectedTenantId = (int?)ViewBag.SelectedTenantId ?? 0;
+    var selectedTenant = tenants.FirstOrDefault(t => t.TenantID == selectedTenantId);
+    var roleStr = User.FindFirst("UserRole")?.Value ?? "3";
+    var roleInt = int.TryParse(roleStr, out var ri) ? ri : 3;
+    bool isGlobalAdmin = roleInt <= 1;
 }
 
 <div class="container-fluid mt-4">
-    <div class="row mb-3">
-        <div class="col-md-6">
-            <h2>Schemagrupper</h2>
-            <p class="text-muted">Hantera scheman och användarbehörigheter</p>
+    <div class="row mb-3 align-items-center">
+        <div class="col-md-4">
+            <h2 class="mb-0">Schemagrupper</h2>
+            <p class="text-muted mb-0">Hantera scheman och användarbehörigheter</p>
         </div>
-        <div class="col-md-6 text-end">
-            <a asp-action="Create" class="btn btn-primary">
+
+        <div class="col-md-4 text-center">
+            @if (tenants.Count > 1)
+            {
+                <form method="get" asp-action="Index" class="d-inline-flex align-items-center gap-2">
+                    <label class="form-label mb-0 fw-semibold">Tenant:</label>
+                    <select name="tenantId" class="form-select form-select-sm" style="min-width:180px;"
+                            onchange="this.form.submit()">
+                        @foreach (var t in tenants)
+                        {
+                            if (t.TenantID == selectedTenantId)
+                            {
+                                <option value="@t.TenantID" selected>@t.TenantName</option>
+                            }
+                            else
+                            {
+                                <option value="@t.TenantID">@t.TenantName</option>
+                            }
+                        }
+                    </select>
+                </form>
+            }
+            else if (selectedTenant != null)
+            {
+                <span class="badge bg-info fs-6">@selectedTenant.TenantName</span>
+            }
+        </div>
+
+        <div class="col-md-4 text-end">
+            <a asp-action="Create" asp-route-tenantId="@selectedTenantId" class="btn btn-primary">
                 <i class="bi bi-plus-circle"></i> Skapa ny grupp
             </a>
         </div>
     </div>
 
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            <i class="bi bi-check-circle"></i> @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
     @if (Model.Count == 0)
     {
         <div class="alert alert-info">
             <i class="bi bi-info-circle"></i>
-            Inga schemagrupper har skapats än. Skapa din första grupp för att organisera scheman och hantera åtkomst.
+            Inga schemagrupper hittades för vald tenant. Skapa en ny grupp för att komma igång.
         </div>
     }
     else
@@ -31,10 +80,14 @@
             {
                 <div class="col-md-6 col-lg-4 mb-3">
                     <div class="card h-100">
-                        <div class="card-header bg-primary text-white">
+                        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
                             <h5 class="mb-0">
                                 <i class="bi bi-folder"></i> @group.GroupName
                             </h5>
+                            @if (isGlobalAdmin && !string.IsNullOrEmpty(group.TenantName))
+                            {
+                                <span class="badge bg-light text-dark small">@group.TenantName</span>
+                            }
                         </div>
                         <div class="card-body">
                             @if (!string.IsNullOrEmpty(group.Description))
@@ -43,39 +96,25 @@
                             }
                             else
                             {
-                                <p class="card-text text-muted">No description</p>
+                                <p class="card-text text-muted">Ingen beskrivning</p>
                             }
-
                             <hr />
-
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <span class="badge bg-info">
-                                        <i class="bi bi-calendar-check"></i> @group.ScheduleCount schema(n)
-                                    </span>
-                       @*     Tog bort status som inte fyller nån funktion         @if (group.IsActive)
-                                    {
-                                        <span class="badge bg-success">Aktiv</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-secondary">Inaktiv</span>
-                                    } *@
-                                </div>
-                            </div>
+                            <span class="badge bg-info">
+                                <i class="bi bi-calendar-check"></i> @group.ScheduleCount schema(n)
+                            </span>
                         </div>
                         <div class="card-footer">
                             <div class="btn-group w-100" role="group">
                                 <a asp-action="Details" asp-route-id="@group.GroupID"
-                                   class="btn btn-sm btn-info" title="View Details">
+                                   class="btn btn-sm btn-info" title="Detaljer">
                                     <i class="bi bi-eye"></i> Detaljer
                                 </a>
                                 <a asp-action="Edit" asp-route-id="@group.GroupID"
-                                   class="btn btn-sm btn-warning" title="Edit">
+                                   class="btn btn-sm btn-warning" title="Ändra">
                                     <i class="bi bi-pencil"></i> Ändra
                                 </a>
                                 <a asp-action="ManageAccess" asp-route-id="@group.GroupID"
-                                   class="btn btn-sm btn-success" title="Manage Access">
+                                   class="btn btn-sm btn-success" title="Behörighet">
                                     <i class="bi bi-person-lock"></i> Behörighet
                                 </a>
                             </div>

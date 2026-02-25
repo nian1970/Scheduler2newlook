@@ -1082,15 +1082,49 @@ namespace SchedulerWeb.Data
             using var conn = CreateConnection();
 
             var sql = @"
-                SELECT g.*, COUNT(DISTINCT s.ScheduleID) AS ScheduleCount
+                SELECT g.GroupID, g.TenantID, g.GroupName, g.Description, g.IsActive,
+                       g.CreatedDate, g.CreatedBy,
+                       COUNT(DISTINCT s.ScheduleID) AS ScheduleCount,
+                       t.TenantID, t.TenantName, t.TenantCode, t.IsActive
                 FROM ScheduleGroups g
+                INNER JOIN Tenants t ON g.TenantID = t.TenantID
                 LEFT JOIN ScheduleGroupMembers m ON g.GroupID = m.GroupID
                 LEFT JOIN Schedules s ON m.ScheduleID = s.ScheduleID AND s.IsActive = 1
                 WHERE g.IsActive = 1
-                GROUP BY g.GroupID, g.GroupName, g.Description, g.TenantID, g.IsActive, g.CreatedDate, g.CreatedBy
+                GROUP BY g.GroupID, g.TenantID, g.GroupName, g.Description, g.IsActive,
+                         g.CreatedDate, g.CreatedBy, t.TenantID, t.TenantName, t.TenantCode, t.IsActive
+                ORDER BY t.TenantName, g.GroupName";
+
+            var groups = await conn.QueryAsync<ScheduleGroup, Tenant, ScheduleGroup>(
+                sql,
+                (group, tenant) => { group.Tenant = tenant; return group; },
+                splitOn: "TenantID");
+            return groups.ToList();
+        }
+
+        public async Task<List<ScheduleGroup>> GetGroupsByTenantAsync(int tenantId)
+        {
+            using var conn = CreateConnection();
+
+            var sql = @"
+                SELECT g.GroupID, g.TenantID, g.GroupName, g.Description, g.IsActive,
+                       g.CreatedDate, g.CreatedBy,
+                       COUNT(DISTINCT s.ScheduleID) AS ScheduleCount,
+                       t.TenantID, t.TenantName, t.TenantCode, t.IsActive
+                FROM ScheduleGroups g
+                INNER JOIN Tenants t ON g.TenantID = t.TenantID
+                LEFT JOIN ScheduleGroupMembers m ON g.GroupID = m.GroupID
+                LEFT JOIN Schedules s ON m.ScheduleID = s.ScheduleID AND s.IsActive = 1
+                WHERE g.IsActive = 1 AND g.TenantID = @TenantID
+                GROUP BY g.GroupID, g.TenantID, g.GroupName, g.Description, g.IsActive,
+                         g.CreatedDate, g.CreatedBy, t.TenantID, t.TenantName, t.TenantCode, t.IsActive
                 ORDER BY g.GroupName";
 
-            var groups = await conn.QueryAsync<ScheduleGroup>(sql);
+            var groups = await conn.QueryAsync<ScheduleGroup, Tenant, ScheduleGroup>(
+                sql,
+                (group, tenant) => { group.Tenant = tenant; return group; },
+                splitOn: "TenantID",
+                param: new { TenantID = tenantId });
             return groups.ToList();
         }
 
