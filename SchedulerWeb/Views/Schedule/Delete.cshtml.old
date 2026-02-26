@@ -1,0 +1,207 @@
+﻿@model SchedulerWeb.Models.Schedule
+
+@{
+    ViewData["Title"] = "Ta bort schema";
+}
+
+<div class="container mt-4">
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <h2>
+                <a asp-action="Details" asp-route-id="@Model.ScheduleID" class="text-decoration-none">
+                    <i class="bi bi-arrow-left"></i>
+                </a>
+                Ta bort schema
+            </h2>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card border-danger">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-exclamation-triangle"></i> Bekräfta borttagning
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-warning">
+                        <strong>Varning!</strong> Är du säker på att du vill ta bort detta schema?
+                        Detta kan inte ångras.
+                    </div>
+
+                    <dl class="row">
+                        <dt class="col-sm-4">Schemanamn:</dt>
+                        <dd class="col-sm-8"><strong>@Model.ScheduleName</strong></dd>
+
+                        <dt class="col-sm-4">Klient:</dt>
+                        <dd class="col-sm-8">@Model.Tenant?.TenantName</dd>
+
+                        <dt class="col-sm-4">Beskrivning:</dt>
+                        <dd class="col-sm-8">@(Model.Description ?? "N/A")</dd>
+
+                        <dt class="col-sm-4">Skapad:</dt>
+                        <dd class="col-sm-8">@Model.CreatedDate.ToString("yyyy-MM-dd HH:mm") av @Model.CreatedBy</dd>
+                    </dl>
+
+                    <div class="alert alert-info">
+                        <strong>Observera:</strong> Att ta bort detta schema kommer även att ta bort:
+                        <ul class="mb-0">
+                            <li>Alla öppettider</li>
+                            <li>Alla undantag (möten, helgdagar, etc.)</li>
+                            <li>Alla IVR-tilldelningar</li>
+                        </ul>
+                    </div>
+
+                    @* <form asp-action="Delete" method="post">
+                        <input type="hidden" asp-for="ScheduleID" />
+
+                        <div class="d-flex justify-content-between mt-4">
+                            <a asp-action="Details" asp-route-id="@Model.ScheduleID" class="btn btn-secondary">
+                                <i class="bi bi-x-circle"></i> Avbryt
+                            </a>
+                            <button type="submit" class="btn btn-danger">
+                                <i class="bi bi-trash"></i> Ta bort schema
+                            </button>
+                        </div>
+                    </form> *@
+                    <form asp-action="Delete" method="post">
+                        <input type="hidden" asp-for="ScheduleID" />
+                        <div class="d-flex justify-content-between mt-4">
+                            <a asp-action="Details" asp-route-id="@Model.ScheduleID" class="btn btn-secondary">
+                                <i class="bi bi-x-circle"></i> Avbryt
+                            </a>
+                            @if (ViewBag.CurrentUser?.IsAdmin == true)
+                            {
+                                <button type="submit" class="btn btn-danger">
+                                    <i class="bi bi-trash"></i> Ta bort schema
+                                </button>
+                            }
+                            else
+                            {
+                                <a asp-action="Details" asp-route-id="@Model.ScheduleID" class="btn btn-secondary">
+                                    <i class="bi bi-x-circle"></i> Ingen behörighet
+                                </a>
+                            }
+                        </div>
+                    </form>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card bg-light">
+                <div class="card-body">
+                    <h5 class="card-title text-danger">
+                        <i class="bi bi-exclamation-circle"></i> Important
+                    </h5>
+                    <p class="card-text">
+                        Detta kommer att permanent ta bort schemat och all tillhörande data.
+                    </p>
+                    <p class="card-text small">
+                        Om du bara vill tillfälligt inaktivera schemat, använd <strong>Redigera</strong> och avmarkera "Aktiv" istället.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+}
+
+
+@* @model SchedulerWeb.Models.Schedule
+
+@{
+    ViewData["Title"] = "Delete Schedule";
+}
+
+<div class="container mt-4">
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <h2>
+                <a asp-action="Details" asp-route-id="@Model.ScheduleID" class="text-decoration-none">
+                    <i class="bi bi-arrow-left"></i>
+                </a>
+                Delete Schedule
+            </h2>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card border-danger">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-exclamation-triangle"></i> Confirm Deletion
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-warning">
+                        <strong>Warning!</strong> Are you sure you want to delete this schedule?
+                        This action cannot be undone.
+                    </div>
+
+                    <dl class="row">
+                        <dt class="col-sm-4">Schedule Name:</dt>
+                        <dd class="col-sm-8"><strong>@Model.ScheduleName</strong></dd>
+
+                        <dt class="col-sm-4">Tenant:</dt>
+                        <dd class="col-sm-8">@Model.Tenant?.TenantName</dd>
+
+                        <dt class="col-sm-4">Description:</dt>
+                        <dd class="col-sm-8">@(Model.Description ?? "N/A")</dd>
+
+                        <dt class="col-sm-4">Created:</dt>
+                        <dd class="col-sm-8">@Model.CreatedDate.ToString("yyyy-MM-dd HH:mm") by @Model.CreatedBy</dd>
+                    </dl>
+
+                    <div class="alert alert-info">
+                        <strong>Note:</strong> Deleting this schedule will also remove:
+                        <ul class="mb-0">
+                            <li>All opening hours</li>
+                            <li>All exceptions (meetings, holidays, etc.)</li>
+                            <li>All IVR assignments</li>
+                        </ul>
+                    </div>
+
+                    <form asp-action="Delete" method="post">
+                        <input type="hidden" asp-for="ScheduleID" />
+
+                        <div class="d-flex justify-content-between mt-4">
+                            <a asp-action="Details" asp-route-id="@Model.ScheduleID" class="btn btn-secondary">
+                                <i class="bi bi-x-circle"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-danger">
+                                <i class="bi bi-trash"></i> Delete Schedule
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card bg-light">
+                <div class="card-body">
+                    <h5 class="card-title text-danger">
+                        <i class="bi bi-exclamation-circle"></i> Important
+                    </h5>
+                    <p class="card-text">
+                        This will permanently delete the schedule and all associated data.
+                    </p>
+                    <p class="card-text small">
+                        If you just want to temporarily disable the schedule, use the <strong>Edit</strong> option and uncheck the "Active" checkbox instead.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+} *@
