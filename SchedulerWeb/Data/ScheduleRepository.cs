@@ -65,7 +65,7 @@ namespace SchedulerWeb.Data
         /// </summary>
         public async Task<List<PlayMessage>> GetPlayMessagesForTenantAsync(int tenantId)
         {
-            using var conn = CreateTenantConnection();  // ✅ Uses the new method you just added
+            using var conn = CreateConnection();  // SP now lives in Scheduler2
 
             var messages = await conn.QueryAsync<PlayMessage>(
                 "usp_GetPlayMessagesForTenant",
@@ -182,7 +182,7 @@ namespace SchedulerWeb.Data
         {
             using var conn = CreateConnection();
 
-           
+
 
             // ✅ ADD THIS FIX BEFORE INSERT:
             foreach (var hour in hours)
@@ -196,7 +196,7 @@ namespace SchedulerWeb.Data
 
             foreach (var hour in hours)
             {
-                            var periods = new List<(TimeSpan? start, TimeSpan? end, string name)>
+                var periods = new List<(TimeSpan? start, TimeSpan? end, string name)>
                   {
                     (hour.Period1_StartTime, hour.Period1_EndTime, "Period 1"),
                     (hour.Period2_StartTime, hour.Period2_EndTime, "Period 2"),
@@ -204,7 +204,7 @@ namespace SchedulerWeb.Data
                     (hour.Period4_StartTime, hour.Period4_EndTime, "Period 4")
                 }.Where(p => p.start.HasValue && p.end.HasValue).ToList();
 
-                            for (int i = 0; i < periods.Count; i++)
+                for (int i = 0; i < periods.Count; i++)
                 {
                     for (int j = i + 1; j < periods.Count; j++)
                     {
@@ -1073,34 +1073,9 @@ namespace SchedulerWeb.Data
 
 
 
-     
+
 
         #region Schedule Groups
-
-        public async Task<List<ScheduleGroup>> GetAllGroupsAsync()
-        {
-            using var conn = CreateConnection();
-
-            var sql = @"
-                SELECT g.GroupID, g.TenantID, g.GroupName, g.Description, g.IsActive,
-                       g.CreatedDate, g.CreatedBy,
-                       COUNT(DISTINCT s.ScheduleID) AS ScheduleCount,
-                       t.TenantID, t.TenantName, t.TenantCode, t.IsActive
-                FROM ScheduleGroups g
-                INNER JOIN Tenants t ON g.TenantID = t.TenantID
-                LEFT JOIN ScheduleGroupMembers m ON g.GroupID = m.GroupID
-                LEFT JOIN Schedules s ON m.ScheduleID = s.ScheduleID AND s.IsActive = 1
-                WHERE g.IsActive = 1
-                GROUP BY g.GroupID, g.TenantID, g.GroupName, g.Description, g.IsActive,
-                         g.CreatedDate, g.CreatedBy, t.TenantID, t.TenantName, t.TenantCode, t.IsActive
-                ORDER BY t.TenantName, g.GroupName";
-
-            var groups = await conn.QueryAsync<ScheduleGroup, Tenant, ScheduleGroup>(
-                sql,
-                (group, tenant) => { group.Tenant = tenant; return group; },
-                splitOn: "TenantID");
-            return groups.ToList();
-        }
 
         public async Task<List<ScheduleGroup>> GetGroupsByTenantAsync(int tenantId)
         {
@@ -1125,6 +1100,23 @@ namespace SchedulerWeb.Data
                 (group, tenant) => { group.Tenant = tenant; return group; },
                 splitOn: "TenantID",
                 param: new { TenantID = tenantId });
+            return groups.ToList();
+        }
+
+        public async Task<List<ScheduleGroup>> GetAllGroupsAsync()
+        {
+            using var conn = CreateConnection();
+
+            var sql = @"
+                SELECT g.*, COUNT(DISTINCT s.ScheduleID) AS ScheduleCount
+                FROM ScheduleGroups g
+                LEFT JOIN ScheduleGroupMembers m ON g.GroupID = m.GroupID
+                LEFT JOIN Schedules s ON m.ScheduleID = s.ScheduleID AND s.IsActive = 1
+                WHERE g.IsActive = 1
+                GROUP BY g.GroupID, g.GroupName, g.Description, g.TenantID, g.IsActive, g.CreatedDate, g.CreatedBy
+                ORDER BY g.GroupName";
+
+            var groups = await conn.QueryAsync<ScheduleGroup>(sql);
             return groups.ToList();
         }
 
@@ -1306,7 +1298,7 @@ namespace SchedulerWeb.Data
 
         #region Schedule Permissions
 
-    
+
 
         #endregion
 
