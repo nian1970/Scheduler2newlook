@@ -4,7 +4,7 @@ namespace SchedulerWeb.Services
 {
     public class RecurrenceService
     {
-        public List<ScheduleException> GenerateRecurringExceptions(ScheduleException template, int maxOccurrences = 100)
+        public List<ScheduleException> GenerateRecurringExceptions(ScheduleException template, int maxOccurrences = 100, List<OpeningHours>? openingHours = null)
         {
             var exceptions = new List<ScheduleException>();
             if (!template.IsRecurring || string.IsNullOrEmpty(template.RecurrencePattern))
@@ -18,6 +18,17 @@ namespace SchedulerWeb.Services
             var currentStart = template.StartDateTime;
             var endDate = template.RecurrenceEndDate ?? template.StartDateTime.AddYears(5);
 
+            // Build a set of closed weekdays from opening hours (0=Sunday..6=Saturday)
+            var closedDays = new HashSet<DayOfWeek>();
+            if (openingHours != null)
+            {
+                foreach (var oh in openingHours)
+                {
+                    if (oh.IsClosed && oh.DayOfWeek >= 0 && oh.DayOfWeek <= 6)
+                        closedDays.Add((DayOfWeek)oh.DayOfWeek);
+                }
+            }
+
             //// ✅ ADD THIS
             //Console.WriteLine("=== RECURRENCE SERVICE ===");
             //Console.WriteLine($"Template.RecurrenceEndDate: {template.RecurrenceEndDate}");
@@ -28,6 +39,15 @@ namespace SchedulerWeb.Services
             //while (currentStart <= endDate && count < maxOccurrences)
             while (currentStart.Date <= endDate.Date && count < maxOccurrences)
             {
+                // Skip dates that fall on closed days (only for non-Open exceptions)
+                if (closedDays.Contains(currentStart.DayOfWeek) &&
+                    !string.Equals(template.Status, "open", StringComparison.OrdinalIgnoreCase))
+                {
+                    currentStart = GetNextOccurrence(currentStart, template.RecurrencePattern);
+                    if (currentStart == DateTime.MinValue) break;
+                    continue;
+                }
+
                 var exception = new ScheduleException
                 {
                     ScheduleID = template.ScheduleID,

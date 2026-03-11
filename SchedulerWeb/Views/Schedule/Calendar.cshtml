@@ -99,7 +99,7 @@
 
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label for="closedMessageAudio" class="form-label">Meddelande (ljudfil)</label>
+                            <label for="closedMessageAudio" class="form-label">@(SystemSettings.Value.IsOAS ? "Meddelande ID" : "Meddelande")</label>
 
                             @if (!SystemSettings.Value.IsOAS && ViewBag.PlayMessages != null)
                             {
@@ -126,7 +126,7 @@
                             </small>
                         </div>
                         @* <div class="col-md-6 mb-3">
-                            <label for="closedMessageAudio" class="form-label">Meddelande (ljudfil)</label>
+                            <label for="closedMessageAudio" class="form-label">@(SystemSettings.Value.IsOAS ? "Meddelande ID" : "Meddelande")</label>
                             <select class="form-select" id="closedMessageAudio">
                                 <option value="">-- Välj meddelande --</option>
                                 @if (ViewBag.PlayMessages != null)
@@ -250,7 +250,7 @@
                 </div>
 
                 <div class="mb-3">
-                    <label for="holidayMessage" class="form-label">Meddelande (ljudfil)</label>
+                    <label for="holidayMessage" class="form-label">@(SystemSettings.Value.IsOAS ? "Meddelande ID" : "Meddelande")</label>
                     <select class="form-select" id="holidayMessage">
                         <option value="">-- Inget meddelande --</option>
                     </select>
@@ -258,7 +258,7 @@
                 </div>
 
                @*  <div class="mb-3">
-                    <label for="holidayMessage" class="form-label">Meddelande (ljudfil)</label>
+                    <label for="holidayMessage" class="form-label">@(SystemSettings.Value.IsOAS ? "Meddelande ID" : "Meddelande")</label>
                     @if (!SystemSettings.Value.IsOAS && ViewBag.PlayMessages != null)
                     {
                         <!-- TAS MODE: Dropdown -->

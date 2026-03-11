@@ -412,9 +412,10 @@ namespace SchedulerWeb.Controllers
 
                 if (model.IsRecurring && !string.IsNullOrEmpty(model.RecurrencePattern))
                 {
-                    // Generate recurring exceptions
+                    // Generate recurring exceptions (skip closed days)
+                    var openingHours = await _repository.GetOpeningHoursAsync(model.ScheduleID);
                     var recurrenceService = new RecurrenceService();
-                    var exceptions = recurrenceService.GenerateRecurringExceptions(template);
+                    var exceptions = recurrenceService.GenerateRecurringExceptions(template, openingHours: openingHours);
 
                     int createdCount = 0;
                     foreach (var exception in exceptions)
@@ -770,9 +771,10 @@ namespace SchedulerWeb.Controllers
                         IsActive = true
                     };
 
-                    // ✅ Generate recurring exceptions (same as CreateAjax does)
+                    // ✅ Generate recurring exceptions (skip closed days)
+                    var openingHours = await _repository.GetOpeningHoursAsync(model.ScheduleID);
                     var recurrenceService = new RecurrenceService();
-                    var exceptions = recurrenceService.GenerateRecurringExceptions(template);
+                    var exceptions = recurrenceService.GenerateRecurringExceptions(template, openingHours: openingHours);
 
                     int createdCount = 0;
                     foreach (var exception in exceptions)
