@@ -41,7 +41,9 @@
                 }
                 else
                 {
-                    <input type="hidden" asp-for="TenantID" value="@selectedTenantId" />
+                
+                <input type="hidden" name="TenantID" id="TenantID" value="@selectedTenantId" />
+ 
                     @if (tenants.Any())
                     {
                         <div class="mb-3">

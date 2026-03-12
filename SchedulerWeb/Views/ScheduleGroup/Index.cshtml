@@ -3,7 +3,7 @@
 @{
     ViewData["Title"] = "Schemagrupper";
     var tenants = ViewBag.Tenants as List<Tenant> ?? new List<Tenant>();
-    var selectedTenantId = (int?)ViewBag.SelectedTenantId ?? 0;
+    var selectedTenantId = (int?)ViewBag.SelectedTenantId ?? -1;
     var selectedTenant = tenants.FirstOrDefault(t => t.TenantID == selectedTenantId);
     var roleStr = User.FindFirst("UserRole")?.Value ?? "3";
     var roleInt = int.TryParse(roleStr, out var ri) ? ri : 3;

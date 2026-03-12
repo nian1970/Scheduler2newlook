@@ -33,7 +33,8 @@ namespace SchedulerWeb.Controllers
             Enum.TryParse<UserRole>(User.FindFirst("UserRole")?.Value ?? "3", out var r) ? r : UserRole.BasicUser;
 
         private int CurrentTenantId =>
-            int.TryParse(User.FindFirst("SelectedTenantID")?.Value, out var t) ? t : 0;
+            //int.TryParse(User.FindFirst("SelectedTenantID")?.Value, out var t) ? t : 0;
+            int.TryParse(User.FindFirst("SelectedTenantID")?.Value, out var t) && t != 0 ? t : -1;
 
         /// <summary>Builds the tenant select list for ViewBag.</summary>
         private async Task PopulateTenantViewBagAsync(int? selectedTenantId = null)
@@ -89,7 +90,8 @@ namespace SchedulerWeb.Controllers
 
             await PopulateTenantViewBagAsync(tenantId);
 
-            var groups = tenantId.HasValue && tenantId.Value > 0
+            //var groups = tenantId.HasValue && tenantId.Value > 0
+            var groups = tenantId.HasValue && tenantId.Value != 0
                 ? await _repository.GetGroupsByTenantAsync(tenantId.Value)
                 : await _repository.GetAllGroupsAsync();
 
@@ -183,7 +185,8 @@ namespace SchedulerWeb.Controllers
             if (!role.IsGlobalAdmin())
                 group.TenantID = CurrentTenantId;
 
-            if (group.TenantID <= 0)
+            //if (group.TenantID <= 0)
+            if (group.TenantID == 0)
                 ModelState.AddModelError("TenantID", "Välj en tenant.");
 
             if (!ModelState.IsValid)

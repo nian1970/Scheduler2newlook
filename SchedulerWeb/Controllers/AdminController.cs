@@ -273,11 +273,13 @@ namespace SchedulerWeb.Controllers
                 TenantName = allTenants.FirstOrDefault(t => t.TenantID == tenantId)?.TenantName ?? ""
             };
 
-            if (tenantId.HasValue && tenantId.Value > 0)
+            if (tenantId.HasValue && tenantId.Value != 0)
             {
                 vm.CcUsers = await FetchCcUsersAsync(tenantId.Value);
                 if (!vm.CcUsers.Any())
                     vm.InfoMessage = $"Inga aktiva användare hittades i nextccdb för vald tenant.";
+                else
+                    vm.InfoMessage = $"Debug: {vm.CcUsers.Count} användare hämtades.";
             }
 
             ViewBag.AssignableRoles = GetAssignableRoles(myRole);
@@ -674,26 +676,72 @@ namespace SchedulerWeb.Controllers
         // ─────────────────────────────────────────────────────────────────────
 
         /// <summary>Returns tenants visible to the current user's role.</summary>
+        /// 
         private async Task<List<Tenant>> GetVisibleTenantsAsync(UserRole role, int myTenantId)
         {
             if (role.IsGlobalAdmin())
             {
-                return await _db.Tenants
+                var allActive = await _db.Tenants
                     .AsNoTracking()
-                    .Where(t => t.TenantID > 0)
+                    .Where(t => t.IsActive)
                     .OrderBy(t => t.TenantName)
                     .ToListAsync();
+
+                // If real tenants exist (ID > 0), hide the default -1 tenant
+                var realTenants = allActive.Where(t => t.TenantID > 0).ToList();
+                return realTenants.Any() ? realTenants : allActive;
             }
             else
             {
-                // TenantAdmin only sees their own tenant
                 return await _db.Tenants
                     .AsNoTracking()
-                    .Where(t => t.TenantID == myTenantId)
+                    .Where(t => t.TenantID == myTenantId && t.IsActive)
                     .ToListAsync();
             }
         }
+        //private async Task<List<Tenant>> GetVisibleTenantsAsync(UserRole role, int myTenantId)
+        //{
+        //    if (role.IsGlobalAdmin())
+        //    {
+        //        return await _db.Tenants
+        //            .AsNoTracking()
+        //            .Where(t => t.TenantID > 0)
+        //            .OrderBy(t => t.TenantName)
+        //            .ToListAsync();
+        //    }
+        //    else
+        //    {
+        //        // TenantAdmin only sees their own tenant
+        //        return await _db.Tenants
+        //            .AsNoTracking()
+        //            .Where(t => t.TenantID == myTenantId)
+        //            .ToListAsync();
+        //    }
+        //}
 
+        //private async Task<List<CcUserItem>> FetchCcUsersAsync(int tenantId)
+        //{
+        //    var result = new List<CcUserItem>();
+        //    var connStr = _config.GetConnectionString("TenantConnection");
+
+        //    if (string.IsNullOrWhiteSpace(connStr))
+        //    {
+        //        _logger.LogError("Connection string 'TenantConnection' is not configured.");
+        //        return result;
+        //    }
+
+        //    const string sql = @"
+        //        SELECT [last_name], [first_name], [middle_name], [logon_id]
+        //        FROM   [dbo].[cc_user]
+        //        WHERE  tenant_id   = @TenantId
+        //          AND  delete_date > GETDATE()
+        //        ORDER BY last_name, first_name";
+
+        //    await using var conn = new SqlConnection(connStr);
+        //    await conn.OpenAsync();
+        //    await using var cmd = new SqlCommand(sql, conn);
+        //    cmd.Parameters.AddWithValue("@TenantId", tenantId);
+        //    await using var reader = await cmd.ExecuteReaderAsync();
         private async Task<List<CcUserItem>> FetchCcUsersAsync(int tenantId)
         {
             var result = new List<CcUserItem>();
@@ -705,17 +753,29 @@ namespace SchedulerWeb.Controllers
                 return result;
             }
 
+            // Map Scheduler2 TenantID to nextccdb tenant_id
+            // In a non-tenanted MiCC system, Scheduler2 uses -1 but nextccdb uses 1
+           // int ccTenantId = tenantId == -1 ? 1 : tenantId;
+
             const string sql = @"
-                SELECT [last_name], [first_name], [middle_name], [logon_id]
-                FROM   [dbo].[cc_user]
-                WHERE  tenant_id   = @TenantId
-                  AND  delete_date > GETDATE()
-                ORDER BY last_name, first_name";
+        SELECT [last_name], [first_name], [middle_name], [logon_id]
+        FROM   [dbo].[cc_user]
+        WHERE  tenant_id   = @TenantId
+          AND  delete_date > GETDATE()
+          AND  NOT (last_name LIKE '<%>')
+        ORDER BY last_name, first_name";
 
             await using var conn = new SqlConnection(connStr);
             await conn.OpenAsync();
+
+            // Temp debug
+            var testCmd = new SqlCommand("SELECT COUNT(*) FROM [dbo].[cc_user] WHERE tenant_id = @TenantId AND delete_date > GETDATE()", conn);
+            testCmd.Parameters.AddWithValue("@TenantId", tenantId);
+            var count = (int)await testCmd.ExecuteScalarAsync();
+            _logger.LogInformation("FetchCcUsers debug count={Count} for tenantId={TenantId}", count, tenantId);
+
             await using var cmd = new SqlCommand(sql, conn);
-            cmd.Parameters.AddWithValue("@TenantId", tenantId);
+            cmd.Parameters.AddWithValue("@TenantId", tenantId);  // ← use tenantId directly
             await using var reader = await cmd.ExecuteReaderAsync();
 
             while (await reader.ReadAsync())
