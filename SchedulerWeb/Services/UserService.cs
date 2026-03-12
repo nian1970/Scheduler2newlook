@@ -186,6 +186,65 @@ namespace SchedulerWeb.Services
             }
         }
 
+        //private async Task<bool> VerifyAgainstNextccdbAsync(string username, string password, int tenantId)
+        //{
+        //    try
+        //    {
+        //        var client = _httpClientFactory.CreateClient();
+
+        //        // Get both encrypted versions
+        //        string newEncrypted = await EncryptPasswordAsync(client, password, useNew: true);
+        //        string oldEncrypted = await EncryptPasswordAsync(client, password, useNew: false);
+
+        //        _logger.LogDebug("Verifying {Username} against nextccdb tenant {TenantId}", username, tenantId);
+
+        //        using var conn = new SqlConnection(_nextccConnectionString);
+        //        var sql = @"
+        //    SELECT COUNT(*) 
+        //    FROM cc_user 
+        //    WHERE logon_id = @LogonId 
+        //      AND (personal_id_num = @NewEncrypted OR personal_id_num = @OldEncrypted)
+        //      AND tenant_id = @TenantId
+        //      AND (delete_date IS NULL OR delete_date > GETDATE())
+        //      AND (account_locked = 0 OR account_locked IS NULL)";
+
+        //        var count = await conn.ExecuteScalarAsync<int>(sql, new
+        //        {
+        //            LogonId = username,
+        //            NewEncrypted = newEncrypted,
+        //            OldEncrypted = oldEncrypted,
+        //            TenantId = tenantId
+        //        });
+
+        //        return count > 0;
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        _logger.LogError(ex, "Failed to verify user {Username} against nextccdb", username);
+        //        return false;
+        //    }
+        //}
+
+        //private async Task<string> EncryptPasswordAsync(HttpClient client, string password, bool useNew)
+        //{
+        //    // Temporarily set/remove registry key behavior by calling different logic
+        //    // useNew=true  → needs registry key present on SecpwdService machine
+        //    // useNew=false → needs registry key absent
+        //    // Instead we add two endpoints to SecpwdService: /api/crypt/new and /api/crypt/old
+        //    var url = useNew
+        //        ? "http://localhost:5100/api/crypt/new"
+        //        : "http://localhost:5100/api/crypt/old";
+
+        //    var payload = new { password, encrypt = false };
+        //    var response = await client.PostAsJsonAsync(url, payload);
+        //    response.EnsureSuccessStatusCode();
+
+        //    string rawJson = await response.Content.ReadAsStringAsync();
+        //    var cryptResult = System.Text.Json.JsonSerializer.Deserialize<CryptResponse>(rawJson);
+        //    return cryptResult?.Result ?? throw new Exception($"Empty response from {url}");
+        //}
+
+        // Changed 2026-03-11
         private async Task<bool> VerifyAgainstNextccdbAsync(string username, string password, int tenantId)
         {
             try
