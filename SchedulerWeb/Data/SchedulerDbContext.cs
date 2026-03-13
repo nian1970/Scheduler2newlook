@@ -18,6 +18,7 @@ namespace SchedulerWeb.Data
         public DbSet<AppUser> AppUsers { get; set; }
         public DbSet<UserTenantAccess> UserTenantAccess { get; set; }
         public DbSet<ExceptionType> ExceptionTypes { get; set; }
+        public DbSet<AuditLog> AuditLogs { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

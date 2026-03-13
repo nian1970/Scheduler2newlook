@@ -14,6 +14,7 @@ namespace SchedulerWeb.Controllers
         private readonly IUserService _userService;
         private readonly ILogger<ScheduleGroupController> _logger;
 
+
         private const int UNGROUPED_GROUP_ID = -1;
         private const string UNGROUPED_GROUP_NAME = "Ungrouped Schedules";
 

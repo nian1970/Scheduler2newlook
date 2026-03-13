@@ -27,10 +27,20 @@ builder.Services.AddSession(options =>
 builder.Services.AddDbContext<SchedulerDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+//builder.Services.AddDbContextFactory<SchedulerDbContext>(options =>
+//    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddDbContextFactory<SchedulerDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")),
+    ServiceLifetime.Scoped);
+
+
+
+
 // DI
 builder.Services.AddScoped<IScheduleRepository, ScheduleRepository>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<RecurrenceService>();
+builder.Services.AddScoped<IAuditService, AuditService>();
 
 builder.Services.Configure<SystemSettings>(builder.Configuration.GetSection("SystemSettings"));
 
