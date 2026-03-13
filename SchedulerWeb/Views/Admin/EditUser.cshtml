@@ -217,10 +217,10 @@
             <div class="card-body d-flex justify-content-between align-items-center">
                 <span class="text-muted">Användaren inaktiveras.</span>
                 <form asp-action="DeleteUser" asp-route-id="@Model.UserID" method="post"
-                      onsubmit="return confirm('Inaktivera @Model.Username?');">
+                      onsubmit="return confirm('Ta bort @Model.Username permanent? Alla behörigheter raderas.');">
                     @Html.AntiForgeryToken()
                     <button type="submit" class="btn btn-danger">
-                        <i class="bi bi-trash"></i> Inaktivera
+                        <i class="bi bi-trash"></i> Ta bort
                     </button>
                 </form>
             </div>

@@ -98,8 +98,8 @@ namespace SchedulerWeb.Controllers
             var myTenantId = CurrentUserTenantId;
 
             var query = _db.AppUsers
-                .AsNoTracking()
-                .Where(u => u.IsActive);
+                .AsNoTracking();
+                //.Where(u => u.IsActive);
 
             // Filter by what the current user is allowed to see
             query = myRole switch
@@ -480,7 +480,9 @@ namespace SchedulerWeb.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteUser(int id)
         {
-            var user = await _db.AppUsers.FirstOrDefaultAsync(u => u.UserID == id);
+            var user = await _db.AppUsers
+                .Include(u => u.TenantAccess)  // om navigation properties finns
+                .FirstOrDefaultAsync(u => u.UserID == id);
             if (user == null) return NotFound();
 
             if (!CanSeeUser(user))
@@ -495,21 +497,58 @@ namespace SchedulerWeb.Controllers
                 return RedirectToAction(nameof(EditUser), new { id });
             }
 
-            // Prevent deletion of Sysadmin unless you are Sysadmin
             if (user.UserRole == UserRole.Sysadmin && CurrentUserRole != UserRole.Sysadmin)
             {
                 TempData["Error"] = "Sysadmin-kontot kan inte tas bort.";
                 return RedirectToAction(nameof(EditUser), new { id });
             }
 
-            user.IsActive = false;
+            var username = user.Username;
+
+            // Hårt delete — EF cascade eller manuell cleanup
+            _db.AppUsers.Remove(user);
             await _db.SaveChangesAsync();
 
-            _logger.LogInformation("User '{Username}' deactivated by {Editor}", user.Username, CurrentUsername);
+            _logger.LogInformation("User '{Username}' deleted by {Editor}", username, CurrentUsername);
 
-            TempData["Success"] = $"Användaren '{user.Username}' inaktiverades.";
+            TempData["Success"] = $"Användaren '{username}' har tagits bort.";
             return RedirectToAction(nameof(Users));
         }
+
+        //[HttpPost]
+        //[ValidateAntiForgeryToken]
+        //public async Task<IActionResult> DeleteUser(int id)
+        //{
+        //    var user = await _db.AppUsers.FirstOrDefaultAsync(u => u.UserID == id);
+        //    if (user == null) return NotFound();
+
+        //    if (!CanSeeUser(user))
+        //    {
+        //        TempData["Error"] = "Du har inte behörighet att ta bort den användaren.";
+        //        return RedirectToAction(nameof(Users));
+        //    }
+
+        //    if (user.Username == CurrentUsername)
+        //    {
+        //        TempData["Error"] = "Du kan inte ta bort ditt eget konto.";
+        //        return RedirectToAction(nameof(EditUser), new { id });
+        //    }
+
+        //    // Prevent deletion of Sysadmin unless you are Sysadmin
+        //    if (user.UserRole == UserRole.Sysadmin && CurrentUserRole != UserRole.Sysadmin)
+        //    {
+        //        TempData["Error"] = "Sysadmin-kontot kan inte tas bort.";
+        //        return RedirectToAction(nameof(EditUser), new { id });
+        //    }
+
+        //    user.IsActive = false;
+        //    await _db.SaveChangesAsync();
+
+        //    _logger.LogInformation("User '{Username}' deactivated by {Editor}", user.Username, CurrentUsername);
+
+        //    TempData["Success"] = $"Användaren '{user.Username}' inaktiverades.";
+        //    return RedirectToAction(nameof(Users));
+        //}
 
         // ─────────────────────────────────────────────────────────────────────
         // TENANT ACCESS MANAGEMENT
