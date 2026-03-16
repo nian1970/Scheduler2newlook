@@ -1,7 +1,7 @@
 ﻿@model SchedulerWeb.Models.ExceptionType
 
 @{
-    ViewData["Title"] = "Redigera Undantagstyp";
+    ViewData["Title"] = "Redigera Avvikelsetyp";
     var tenants = (List<SchedulerWeb.Models.Tenant>)ViewBag.Tenants;
 }
 
@@ -12,7 +12,7 @@
                 <a asp-action="Index" asp-route-tenantId="@Model.TenantID" class="text-decoration-none">
                     <i class="bi bi-arrow-left"></i>
                 </a>
-                Redigera Undantagstyp
+                Redigera Avvikelsetyp
             </h2>
         </div>
     </div>
@@ -45,7 +45,7 @@
                             <input asp-for="TypeName" class="form-control" maxlength="100" />
                             <span asp-validation-for="TypeName" class="text-danger"></span>
                             <div class="form-text">
-                                <i class="bi bi-info-circle"></i> Namnet visas i dropdown när användare skapar undantag.
+                                <i class="bi bi-info-circle"></i> Namnet visas i dropdown när användare skapar Avvikelse.
                             </div>
                         </div>
 
@@ -75,11 +75,11 @@
                                 @if (Model.ScheduleExceptions?.Count > 0)
                                 {
                                     <i class="bi bi-exclamation-triangle text-warning"></i>
-                                    <span>Denna typ används av @Model.ScheduleExceptions.Count undantag. Om du inaktiverar den kommer den att visas som "-Deleted-" i befintliga undantag.</span>
+                                    <span>Denna typ används av @Model.ScheduleExceptions.Count undantag. Om du inaktiverar den kommer den att visas som "-Deleted-" i befintliga Avvikelser.</span>
                                 }
                                 else
                                 {
-                                    <span>Inaktiva typer visas inte i dropdown för nya undantag</span>
+                                    <span>Inaktiva typer visas inte i dropdown för nya Avvikelse</span>
                                 }
                             </div>
                         </div>
@@ -122,7 +122,7 @@
                         </h6>
                     </div>
                     <div class="card-body">
-                        <p class="mb-2">Denna undantagstyp används av <strong>@Model.ScheduleExceptions.Count</strong> undantag:</p>
+                        <p class="mb-2">Denna avvikelsetyp används av <strong>@Model.ScheduleExceptions.Count</strong> undantag:</p>
                         <ul class="mb-0 small">
                             @foreach (var exception in Model.ScheduleExceptions.Take(5))
                             {

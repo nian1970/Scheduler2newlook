@@ -10,7 +10,7 @@
     <div class="row mb-3">
         <div class="col-md-8">
             <h2>
-                <i class="bi bi-tags"></i> Hantera Undantagstyper
+                <i class="bi bi-tags"></i> Hantera Avvikelsetyper
             </h2>
             <p class="text-muted">Anpassade typer för varje tenant, dessa fyller ingen funktion om inte IVR anpassningar gjorts</p>
         </div>
@@ -55,13 +55,13 @@
             <div class="col-12">
                 <div class="card">
                     <div class="card-header bg-primary text-white">
-                        <h5 class="mb-0">Undantagstyper</h5>
+                        <h5 class="mb-0">Avvikelsetyper</h5>
                     </div>
                     <div class="card-body">
                         @if (!Model.Any())
                         {
                             <div class="alert alert-info">
-                                <i class="bi bi-info-circle"></i> Inga undantagstyper har skapats för denna tenant än.
+                                <i class="bi bi-info-circle"></i> Inga avvikelsetyper har skapats för denna tenant än.
                                 <a asp-action="Create" asp-route-tenantId="@selectedTenantId" class="alert-link">Klicka här för att skapa den första.</a>
                             </div>
                         }
@@ -160,7 +160,7 @@
                                                             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                                                         </div>
                                                         <div class="modal-body">
-                                                            <p>Är du säker på att du vill ta bort undantagstypen <strong>"@type.TypeName"</strong>?</p>
+                                                            <p>Är du säker på att du vill ta bort avvikelsetypen <strong>"@type.TypeName"</strong>?</p>
 
                                                             @* Removed usage warning (Används av) *@
                                                         </div>
@@ -193,7 +193,7 @@
         <div class="row">
             <div class="col-12">
                 <div class="alert alert-info">
-                    <i class="bi bi-info-circle"></i> Välj en tenant för att hantera dess undantagstyper.
+                    <i class="bi bi-info-circle"></i> Välj en tenant för att hantera dess avvikelsetyper.
                 </div>
             </div>
         </div>

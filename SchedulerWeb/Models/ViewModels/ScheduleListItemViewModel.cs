@@ -20,7 +20,7 @@ namespace SchedulerWeb.Models.ViewModels
         {
             "Open" => "Öppet",
             "Closed" => "Stängt",
-            "Exception" => "Undantag",
+            "Exception" => "Avvikelse",
             _ => Status // Fallback to original string
         };
 

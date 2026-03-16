@@ -48,7 +48,7 @@
                         <strong>Observera:</strong> Att ta bort detta schema kommer även att ta bort:
                         <ul class="mb-0">
                             <li>Alla öppettider</li>
-                            <li>Alla undantag (möten, helgdagar, etc.)</li>
+                            <li>Alla avvikelser (möten, helgdagar, etc.)</li>
                             <li>Alla IVR-tilldelningar</li>
                         </ul>
                     </div>

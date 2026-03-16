@@ -1,7 +1,7 @@
 ﻿@model SchedulerWeb.Models.ExceptionType
 
 @{
-    ViewData["Title"] = "Skapa Undantagstyp";
+    ViewData["Title"] = "Skapa Avvikelsetyp";
     var tenants = (List<SchedulerWeb.Models.Tenant>)ViewBag.Tenants;
     var selectedTenantId = (int?)ViewBag.SelectedTenantId;
 }
@@ -13,7 +13,7 @@
                 <a asp-action="Index" asp-route-tenantId="@Model.TenantID" class="text-decoration-none">
                     <i class="bi bi-arrow-left"></i>
                 </a>
-                Skapa Ny Undantagstyp
+                Skapa Ny Avvikelsetyp
             </h2>
         </div>
     </div>
@@ -41,14 +41,14 @@
                             <input asp-for="TypeName" class="form-control" placeholder="t.ex. Helgdag, Stängning, Möte" maxlength="100" />
                             <span asp-validation-for="TypeName" class="text-danger"></span>
                             <div class="form-text">
-                                <i class="bi bi-info-circle"></i> Namnet visas i dropdown när användare skapar undantag.
+                                <i class="bi bi-info-circle"></i> Namnet visas i dropdown när användare skapar Avvikelse.
                             </div>
                         </div>
 
                         <div class="mb-3">
                             <label asp-for="Description" class="form-label">Beskrivning</label>
                             <textarea asp-for="Description" class="form-control" rows="3" maxlength="500"
-                                      placeholder="Valfri beskrivning av undantagstypen..."></textarea>
+                                      placeholder="Valfri beskrivning av avvikelsetypen..."></textarea>
                             <span asp-validation-for="Description" class="text-danger"></span>
                             <div class="form-text">
                                 Beskrivningen är endast för administratörer och visas inte för slutanvändare
