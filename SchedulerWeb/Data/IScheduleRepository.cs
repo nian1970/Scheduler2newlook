@@ -39,7 +39,7 @@ namespace SchedulerWeb.Data
 
         // Opening Hours
         Task<List<OpeningHours>> GetOpeningHoursAsync(int scheduleId);
-        Task<bool> SaveOpeningHoursAsync(int scheduleId, List<OpeningHours> hours, string modifiedBy = null);
+        Task<bool> SaveOpeningHoursAsync(int scheduleId, List<OpeningHours> hours, string? modifiedBy = null);
 
         // Exceptions
         Task<List<ScheduleException>> GetExceptionsAsync(int scheduleId, DateTime? startDate = null, DateTime? endDate = null);

@@ -7,7 +7,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using SchedulerWeb.Data;
 using SchedulerWeb.Models;
-using Microsoft.Extensions.Options;
 using SchedulerWeb.Models.ViewModels;
 
 namespace SchedulerWeb.Controllers
@@ -294,7 +293,7 @@ namespace SchedulerWeb.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         [ActionName("ImportCcUser")]
-        public async Task<IActionResult> ImportCcUserSwitchTenant(int tenantId)
+        public IActionResult ImportCcUserSwitchTenant(int tenantId)
         {
             return RedirectToAction(nameof(ImportCcUser), new { tenantId });
         }
@@ -819,7 +818,8 @@ namespace SchedulerWeb.Controllers
             // Temp debug
             var testCmd = new SqlCommand("SELECT COUNT(*) FROM [dbo].[cc_user] WHERE tenant_id = @TenantId AND delete_date > GETDATE()", conn);
             testCmd.Parameters.AddWithValue("@TenantId", tenantId);
-            var count = (int)await testCmd.ExecuteScalarAsync();
+            //var count = (int)await testCmd.ExecuteScalarAsync();
+            var count = (int)(await testCmd.ExecuteScalarAsync() ?? 0);
             _logger.LogInformation("FetchCcUsers debug count={Count} for tenantId={TenantId}", count, tenantId);
 
             await using var cmd = new SqlCommand(sql, conn);

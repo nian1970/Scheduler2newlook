@@ -319,7 +319,7 @@ namespace SchedulerWeb.Controllers
                     ViewBag.Schedule = reloadedSchedule;
                     ViewBag.CanEdit = await CanUserEditScheduleAsync(currentUser, scheduleId);
 
-                    if (!_systemSettings.Value.IsOAS)
+                    if (!_systemSettings.Value.IsOAS && reloadedSchedule != null)
                         ViewBag.PlayMessages = await _repository.GetPlayMessagesForTenantAsync(reloadedSchedule.TenantID);
 
                     return View("OpeningHours", defaultHours);

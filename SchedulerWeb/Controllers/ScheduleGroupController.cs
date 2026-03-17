@@ -310,7 +310,7 @@ namespace SchedulerWeb.Controllers
         // ─────────────────────────────────────────────────────────────────────
         public async Task<IActionResult> ManageAccess(int id)
         {
-            ScheduleGroup group;
+            ScheduleGroup? group;
             bool isUngrouped = (id == UNGROUPED_GROUP_ID);
 
             if (isUngrouped)

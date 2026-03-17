@@ -178,7 +178,7 @@ namespace SchedulerWeb.Data
             return hours.ToList();
         }
 
-        public async Task<bool> SaveOpeningHoursAsync(int scheduleId, List<OpeningHours> hours, string modifiedBy = null)
+        public async Task<bool> SaveOpeningHoursAsync(int scheduleId, List<OpeningHours> hours, string? modifiedBy = null)
         {
             using var conn = CreateConnection();
 
@@ -212,12 +212,7 @@ namespace SchedulerWeb.Data
                         {
                             return false; // Indicate validation failed
                         }
-                        //if (periods[i].start < periods[j].end && periods[j].start < periods[i].end)
-                        //{
-                        //    throw new InvalidOperationException(
-                        //        $"{periods[i].name} overlaps with {periods[j].name}"
-                        //    );
-                        //}
+
                     }
                 }
             }
@@ -343,52 +338,7 @@ namespace SchedulerWeb.Data
             var rowsAffected = await conn.ExecuteAsync(sql, new { ScheduleID = scheduleId });
             return rowsAffected;
         }
-        //public async Task<int> RemoveHolidaysAsync(int scheduleId)
-        //{
-        //    using var conn = CreateConnection();
 
-        //    var sql = @"
-        //DELETE FROM ScheduleExceptions
-        //WHERE ScheduleID = @ScheduleID
-        //  AND ExceptionTypeID = 15  -- System holiday type
-        //  AND IsActive = 1";
-
-        //    var rowsAffected = await conn.ExecuteAsync(sql, new { ScheduleID = scheduleId });
-
-        //    return rowsAffected;
-        //}
-
-        //public async Task<bool> CheckExceptionOverlapAsync(int scheduleId, DateTime startDateTime, DateTime endDateTime, int? excludeExceptionId = null)
-        //{
-        //    using var conn = CreateConnection();
-
-        //    var sql = @"
-        //SELECT COUNT(*)
-        //FROM ScheduleExceptions
-        //WHERE ScheduleID = @ScheduleID
-        //  AND IsActive = 1
-        //  AND (@ExcludeId IS NULL OR ExceptionID != @ExcludeId)
-        //  AND (
-        //      -- New exception starts during existing exception
-        //      (@StartDateTime >= StartDateTime AND @StartDateTime < EndDateTime)
-        //      OR
-        //      -- New exception ends during existing exception
-        //      (@EndDateTime > StartDateTime AND @EndDateTime <= EndDateTime)
-        //      OR
-        //      -- New exception completely contains existing exception
-        //      (@StartDateTime <= StartDateTime AND @EndDateTime >= EndDateTime)
-        //  )";
-
-        //    var count = await conn.ExecuteScalarAsync<int>(sql, new
-        //    {
-        //        ScheduleID = scheduleId,
-        //        StartDateTime = startDateTime,
-        //        EndDateTime = endDateTime,
-        //        ExcludeId = excludeExceptionId
-        //    });
-
-        //    return count > 0; // Returns true if overlap exists
-        //}
 
 
 
@@ -764,13 +714,6 @@ namespace SchedulerWeb.Data
         #region Tenants
 
         public async Task<List<Tenant>> GetAllTenantsAsync()
-        //{
-        //    using var conn = CreateConnection();
-
-        //    var sql = "SELECT * FROM Tenants WHERE IsActive = 1 ORDER BY TenantName";
-        //    var tenants = await conn.QueryAsync<Tenant>(sql);
-        //    return tenants.ToList();
-        //}
         {
             using var conn = CreateConnection();
 
@@ -960,11 +903,6 @@ namespace SchedulerWeb.Data
             }
             else
             {
-                // DELETE these 2 lines:
-                var usernameSql = "SELECT Username FROM Users WHERE UserID = @UserID";
-                var username = await conn.ExecuteScalarAsync<string>(usernameSql, new { UserID = userId });
-
-                // CHANGE this INSERT:
                 var insertSql = @"
         INSERT INTO UserGroupAccess (UserID, GroupID, AccessLevel, GrantedDate, GrantedBy)
         VALUES (@UserID, @GroupID, @AccessLevel, GETDATE(), @GrantedBy)";
@@ -972,7 +910,6 @@ namespace SchedulerWeb.Data
                 var rows = await conn.ExecuteAsync(insertSql, new
                 {
                     UserID = userId,
-                    // REMOVE: Username = username,
                     GroupID = groupId,
                     AccessLevel = accessLevel,
                     GrantedBy = grantedBy
