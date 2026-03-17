@@ -292,6 +292,7 @@ namespace SchedulerWeb.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+
         [ActionName("ImportCcUser")]
         public IActionResult ImportCcUserSwitchTenant(int tenantId)
         {
