@@ -1,0 +1,69 @@
+2026-03-17 | fed3df3 | more updates, full message visibility etc
+2026-03-16 | 54e43c7 | Enhetligt ändrat till "Avvikelse"
+2026-03-13 | 2c84a10 | update delete of users
+2026-03-13 | 65a730c | adding auditlogs
+2026-03-12 | 96626e9 | changes for non-tenant system
+2026-03-12 | ac37936 | small changes before a tenant fix JBV
+2026-03-11 | 4ff4c02 | updated app.config removed  unused setting
+2026-03-11 | 82457e9 | updated oas media handling and some title changes
+2026-03-06 | 363e9a5 | Merge branch 'nextccusers' of https://github.com/nian1970/SchedulerWeb into nextccusers
+2026-03-06 | fdeec73 | fixes2
+2026-03-06 | 9262f18 | Merge branch 'nextccusers' of https://github.com/nian1970/SchedulerWeb into nextccusers
+2026-03-06 | 9777b2f | fixed error with sp
+2026-02-27 | 01b630f | doc
+2026-02-27 | a420d7a | added doc folder
+2026-02-27 | bf249c3 | added working authentication towards nextccdb but in order for secpwdservice to work, it has to have the regkey version set to atleast 9.7.0.0 HKEY_LOCAL_MACHINE\SOFTWARE\Mitel\SeC\Common\Parameters
+2026-02-26 | 43e42af | before adding validation to nextccdb
+2026-02-25 | 76061b6 | changed alot about usertype and tenant access.
+2026-02-24 | 7454009 | tog bort "nästa" i kommande avvikelser
+2026-02-19 | cdbbf65 | Here's a clean GitHub commit/PR note:
+2026-02-19 | 0b92def | diverse translation and fixed delete helgdagar
+2026-02-18 | 6777e8c | Changes for Single tenant support, removed active/inactive on users, instead it reflexts if user is deleted.
+2026-02-16 | 32fb0f3 | System exception was listed, updated query in Schedulerepository - GetExceptionTypesForDropdownAsync
+2026-02-16 | 8b2a890 | Completion of the support of non tenant system
+2026-02-16 | 747a408 | Added support for non tenant system
+2026-02-15 | 32b4aa9 | System Exception is now id 1
+2026-02-14 | 206bf41 | fixed (system ) not visible
+2026-02-14 | 5472b49 | ## v1.3 - Auto-Open Exception Modal & Enhanced Status Check
+2026-02-14 | a942279 | ## v1.2 - Overlap Validation & Holiday Import Feature
+2026-02-12 | b6e3fc4 | Alpha TAS/OAS mode changes to adapt to both
+2026-02-12 | 85caeae | Added message dropdowns TAS ONLY
+2026-02-10 | c3f74ab | fixed return url to default index
+2026-02-10 | f4fa357 | changed welcome page
+2026-02-10 | fff428e | change upcoming events to 12 months instead of 3
+2026-02-10 | 0811664 | changed sql script
+2026-02-08 | 7fe6c54 | added indication for recurrances in calendar view, and cleaned out commented sections
+2026-02-08 | 8d7ef7f | docs: Add database scripts and documentation
+2026-02-08 | 4847919 | Fixed Recurring end date to show, and exceptionType in SP
+2026-02-06 | 18a8a5a | Update schedule repository and opening hours views - Deflect when open
+2026-02-05 | 8e4c8da | fix that old deleted schedules does not cause problem, also updated sQL
+2026-02-05 | cf54e81 | Fixed error when creating/edit schedule with existing name
+2026-02-04 | f98f66f | massive update and fixes, we call it RC1
+2026-02-02 | 258d0bf | fixed count schedule in schedulegroup
+2026-02-02 | 7463397 | phase2 done + 2 fixes
+2026-02-02 | 6ec9553 | rolledback and simplified the user access rights to "on/off" for groups, and everyone can see ungrouped schedules
+2026-01-31 | 7568ec4 | Fixed deletion of schedule groups
+2026-01-30 | eb9845f | Välj klient -> Tenant
+2026-01-30 | 8831bd8 | removed Active checkbox, since it removes the schedule from the GUI completelt
+2026-01-30 | 2e197c9 | More langugae change, visual changes
+2026-01-30 | ecd5023 | Add Styling theme (header/buttons) and global font scale
+2026-01-30 | 41a6fda | bugg fixes and closed hours fix
+2026-01-29 | 883d877 | Buggfix, details openinghours and hide password characters
+2026-01-28 | 9dce1aa | Fixed some issues that had come back
+2026-01-28 | 531b2f0 | ddd
+2026-01-27 | d44a6ce | Fixed modified date and by
+2026-01-27 | 7502657 | uppdaterat svenska
+2026-01-26 | 3956e7e | FIxed drag, fixed allignment of days, fixed "active for next open period
+2026-01-26 | 50c92a9 | updated delete series
+2026-01-24 | 7cad07a | Added Checkboxes for ClearCall in all openhours
+2026-01-24 | 93f04a6 | good2
+2026-01-24 | b8063b4 | good
+2026-01-24 | 9341d78 | Fixed open hours closed message and diversion
+2026-01-22 | f19768d | Fixed SP compatibility, connection string, and ensured redirection/clearcall logic
+2026-01-21 | ede4f8b | completed user access
+2026-01-20 | e4659ef | g
+2026-01-20 | 025a25a | to be fixed offset
+2026-01-20 | 4135b89 | need to fix calendar view, which is offest now
+2026-01-19 | 279ce0b | almost compllete
+2026-01-19 | d9f65c0 | Add project files.
+2026-01-19 | e54aeab | Add .gitattributes and .gitignore.

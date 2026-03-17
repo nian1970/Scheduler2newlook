@@ -4,8 +4,10 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using SchedulerWeb.Data;
 using SchedulerWeb.Models;
+using Microsoft.Extensions.Options;
 using SchedulerWeb.Models.ViewModels;
 
 namespace SchedulerWeb.Controllers
@@ -20,17 +22,20 @@ namespace SchedulerWeb.Controllers
         private readonly IPasswordHasher<AppUser> _hasher;
         private readonly IConfiguration _config;
         private readonly ILogger<AdminController> _logger;
+        private readonly SystemSettings _settings;
 
         public AdminController(
             SchedulerDbContext db,
             IPasswordHasher<AppUser> hasher,
             IConfiguration config,
-            ILogger<AdminController> logger)
+            ILogger<AdminController> logger,
+            IOptions<SystemSettings> systemSettings)
         {
             _db = db;
             _hasher = hasher;
             _config = config;
             _logger = logger;
+            _settings = systemSettings.Value;
         }
 
         // ── Helper: get the current user's role from claims ───────────────────
@@ -347,7 +352,9 @@ namespace SchedulerWeb.Controllers
                 CreatedDate = DateTime.Now
             };
 
-            newUser.PinHash = _hasher.HashPassword(newUser, generatedPin);
+            // Only hash a PIN if local authentication is enabled
+            if (_settings.LocalUserCreation)
+                newUser.PinHash = _hasher.HashPassword(newUser, generatedPin);
 
             _db.AppUsers.Add(newUser);
             await _db.SaveChangesAsync();
@@ -374,7 +381,9 @@ namespace SchedulerWeb.Controllers
             _logger.LogInformation("CC import: '{LogonId}' -> '{Username}' (Role={Role}) by {Admin}",
                 vm.SelectedLogonId, username, newUser.UserRole, CurrentUsername);
 
-            TempData["Success"] = $"Användaren '{username}' ({displayName}) importerades. Temporär PIN: {generatedPin}";
+            TempData["Success"] = _settings.LocalUserCreation
+               ? $"Användaren '{username}' ({displayName}) importerades. Temporär PIN: {generatedPin}"
+               : $"Användaren '{username}' ({displayName}) importerades.";
             return RedirectToAction(nameof(Users));
         }
 

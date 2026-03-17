@@ -412,10 +412,12 @@ namespace SchedulerWeb.Controllers
 
                 if (model.IsRecurring && !string.IsNullOrEmpty(model.RecurrencePattern))
                 {
-                    // Generate recurring exceptions (skip closed days)
+                    // Generate recurring exceptions (skip closed days + skip time overlaps)
                     var openingHours = await _repository.GetOpeningHoursAsync(model.ScheduleID);
+                    var recurrenceEnd = model.RecurrenceEndDate ?? template.StartDateTime.AddYears(5);
+                    var existingExceptions = await _repository.GetExceptionsAsync(model.ScheduleID, template.StartDateTime, recurrenceEnd);
                     var recurrenceService = new RecurrenceService();
-                    var exceptions = recurrenceService.GenerateRecurringExceptions(template, openingHours: openingHours);
+                    var exceptions = recurrenceService.GenerateRecurringExceptions(template, openingHours: openingHours, existingExceptions: existingExceptions);
 
                     int createdCount = 0;
                     foreach (var exception in exceptions)
@@ -771,10 +773,12 @@ namespace SchedulerWeb.Controllers
                         IsActive = true
                     };
 
-                    // ✅ Generate recurring exceptions (skip closed days)
+                    // ✅ Generate recurring exceptions (skip closed days + skip time overlaps)
                     var openingHours = await _repository.GetOpeningHoursAsync(model.ScheduleID);
+                    var recurrenceEnd = model.RecurrenceEndDate ?? template.StartDateTime.AddYears(5);
+                    var existingExceptions = await _repository.GetExceptionsAsync(model.ScheduleID, template.StartDateTime, recurrenceEnd);
                     var recurrenceService = new RecurrenceService();
-                    var exceptions = recurrenceService.GenerateRecurringExceptions(template, openingHours: openingHours);
+                    var exceptions = recurrenceService.GenerateRecurringExceptions(template, openingHours: openingHours, existingExceptions: existingExceptions);
 
                     int createdCount = 0;
                     foreach (var exception in exceptions)

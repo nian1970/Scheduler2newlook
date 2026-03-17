@@ -110,7 +110,7 @@
                 </div>
                 <div class="card-body">
                     <div class="table-responsive">
-                        <table class="table table-striped">
+                        <table class="table table-striped opening-hours-table">
                             <thead>
                                 <tr>
                                     <th>Dag</th>
@@ -118,7 +118,7 @@
                                     <th>Period 2</th>
                                     <th>Period 3</th>
                                     <th>Period 4</th>
-                                    <th>Status</th>
+                                    @* <th>Status</th> *@
                                 </tr>
                             </thead>
                             <tbody>
@@ -211,7 +211,7 @@
                                         </td>
                                         @* ✅ FIXED: Dynamic rowspan based on IsClosed *@
                                         @* <td rowspan="@(hour.IsClosed ? "1" : "2")"> *@
-                                        <td rowspan="2">
+                               @*          <td rowspan="2">
                                             @if (hour.IsClosed)
                                             {
                                                 <span class="badge bg-danger">Helt Stängt</span>
@@ -220,7 +220,7 @@
                                             {
                                                 <span class="badge bg-success">Har Öppettider</span>
                                             }
-                                        </td>
+                                        </td> *@
                                     </tr>
 
                                     @* ✅ ALWAYS SHOW: Second row with settings (gap settings only when NOT closed) *@
@@ -438,7 +438,7 @@
 @section Styles {
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <style>
-        tbody tr:nth-child(odd) td {
+        .opening-hours-table tbody tr:nth-child(odd) td {
             border-top: 2px solid #9eb3c8 !important;
         }
     </style>

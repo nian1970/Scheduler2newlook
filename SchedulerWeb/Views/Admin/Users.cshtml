@@ -1,4 +1,5 @@
 @using SchedulerWeb.Models
+@inject Microsoft.Extensions.Options.IOptions<SchedulerWeb.Models.SystemSettings> SystemSettings
 @model List<SchedulerWeb.Models.ViewModels.AdminUserListItem>
 @{
     ViewData["Title"] = "Användare";
@@ -11,7 +12,10 @@
         <h3 class="mb-0">Användare</h3>
         <div class="d-flex gap-2">
             <a class="btn btn-outline-primary" asp-action="ImportCcUser">⬇ Importera CC-användare</a>
-            <a class="btn btn-primary" asp-action="CreateUser">Skapa användare</a>
+            @if (SystemSettings.Value.LocalUserCreation)
+            {
+                <a class="btn btn-primary" asp-action="CreateUser">Skapa användare</a>
+            }
         </div>
     </div>
 

@@ -4,7 +4,7 @@ namespace SchedulerWeb.Services
 {
     public class RecurrenceService
     {
-        public List<ScheduleException> GenerateRecurringExceptions(ScheduleException template, int maxOccurrences = 100, List<OpeningHours>? openingHours = null)
+        public List<ScheduleException> GenerateRecurringExceptions(ScheduleException template, int maxOccurrences = 100, List<OpeningHours>? openingHours = null, List<ScheduleException>? existingExceptions = null)
         {
             var exceptions = new List<ScheduleException>();
             if (!template.IsRecurring || string.IsNullOrEmpty(template.RecurrencePattern))
@@ -29,6 +29,9 @@ namespace SchedulerWeb.Services
                 }
             }
 
+            // Pre-build existing exception list for overlap checking
+            var existing = existingExceptions ?? new List<ScheduleException>();
+
             //// ✅ ADD THIS
             //Console.WriteLine("=== RECURRENCE SERVICE ===");
             //Console.WriteLine($"Template.RecurrenceEndDate: {template.RecurrenceEndDate}");
@@ -42,6 +45,19 @@ namespace SchedulerWeb.Services
                 // Skip dates that fall on closed days (only for non-Open exceptions)
                 if (closedDays.Contains(currentStart.DayOfWeek) &&
                     !string.Equals(template.Status, "open", StringComparison.OrdinalIgnoreCase))
+                {
+                    currentStart = GetNextOccurrence(currentStart, template.RecurrencePattern);
+                    if (currentStart == DateTime.MinValue) break;
+                    continue;
+                }
+
+                // Skip if a time overlap exists with an already saved exception on this date
+                var candidateEnd = currentStart + duration;
+                bool hasOverlap = existing.Any(e =>
+                    e.StartDateTime < candidateEnd &&
+                    e.EndDateTime > currentStart);
+
+                if (hasOverlap)
                 {
                     currentStart = GetNextOccurrence(currentStart, template.RecurrencePattern);
                     if (currentStart == DateTime.MinValue) break;

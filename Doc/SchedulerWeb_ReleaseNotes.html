@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SchedulerWeb – Release Notes</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg:      #0f1117;
+    --surface: #161b27;
+    --border:  #252d3d;
+    --accent:  #3b82f6;
+    --green:   #10b981;
+    --warn:    #f59e0b;
+    --danger:  #ef4444;
+    --text:    #e2e8f0;
+    --muted:   #64748b;
+    --mono:    'IBM Plex Mono', monospace;
+    --sans:    'IBM Plex Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.7;
+    padding: 48px 24px 80px;
+  }
+
+  .page { max-width: 900px; margin: 0 auto; }
+
+  header {
+    border-left: 3px solid var(--accent);
+    padding-left: 20px;
+    margin-bottom: 52px;
+  }
+  header .product {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  header h1 { font-size: 32px; font-weight: 600; letter-spacing: -.5px; margin-bottom: 4px; }
+  header .subtitle { color: var(--muted); font-size: 13px; }
+
+  .legend { display: flex; gap: 20px; margin-bottom: 40px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  .version-block { margin-bottom: 52px; }
+
+  .version-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 22px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .version-tag {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    background: var(--accent);
+    color: #fff;
+    padding: 3px 11px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .version-tag.rc  { background: var(--warn); color: #000; }
+  .version-tag.old { background: #2d3748; color: var(--muted); }
+  .version-date { font-family: var(--mono); font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .version-title { font-size: 16px; font-weight: 500; }
+  .commit-range {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    background: rgba(255,255,255,.04);
+    padding: 2px 8px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+
+  .category { margin-bottom: 22px; }
+  .category-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .category-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .entry {
+    display: grid;
+    grid-template-columns: 10px 1fr;
+    gap: 0 14px;
+    padding: 9px 0;
+    border-bottom: 1px solid rgba(255,255,255,.04);
+    align-items: start;
+  }
+  .entry:last-child { border-bottom: none; }
+
+  .bullet { width: 6px; height: 6px; border-radius: 50%; margin-top: 7px; flex-shrink: 0; }
+  .bullet.new    { background: var(--green); }
+  .bullet.fix    { background: var(--accent); }
+  .bullet.change { background: var(--warn); }
+  .bullet.remove { background: var(--danger); }
+
+  .entry-body strong { font-weight: 500; color: #fff; }
+  .entry-body .detail { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+  .tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    margin-left: 6px;
+    vertical-align: middle;
+    border: 1px solid;
+  }
+  .tag.new    { color: var(--green);  border-color: var(--green); }
+  .tag.fix    { color: var(--accent); border-color: var(--accent); }
+  .tag.change { color: var(--warn);   border-color: var(--warn); }
+  .tag.remove { color: var(--danger); border-color: var(--danger); }
+
+  .commits { margin-top: 5px; display: flex; flex-wrap: wrap; gap: 4px; }
+  .commits span {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    background: rgba(255,255,255,.05);
+    padding: 1px 7px;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+  }
+
+  footer {
+    margin-top: 64px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <div class="product">Solidus / MiCC Contact Center</div>
+    <h1>SchedulerWeb</h1>
+    <div class="subtitle">ASP.NET Core 8 &middot; SQL Server &middot; IVR-integration &middot; Release Notes</div>
+  </header>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div> Ny funktion</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div> Buggfix</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--warn)"></div> Forandring / forbattring</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--danger)"></div> Borttaget</div>
+  </div>
+
+  <!-- v1.5 -->
+  <div class="version-block">
+    <div class="version-header">
+      <span class="version-tag">v1.5</span>
+      <span class="version-date">2026-03-13 &rarr; 2026-03-17</span>
+      <span class="version-title">Audit, användarhantering &amp; synlighet</span>
+      <span class="commit-range">82457e9 &rarr; fed3df3</span>
+    </div>
+
+    <div class="category">
+      <div class="category-label">Audit &amp; Användare</div>
+
+      <div class="entry">
+        <div class="bullet new"></div>
+        <div class="entry-body">
+          <strong>Auditloggning för scheman</strong><span class="tag new">ny</span>
+          <div class="detail">IAuditService utokad med loggning av schema-skapa, redigera, ta bort och spara oppettider. LogOpeningHoursSavedAsync aktiveras endast vid lyckad sparning. DI-konflikt lost via IDbContextFactory istallet for direkt SchedulerDbContext-injektion.</div>
+          <div class="commits"><span>65a730c &mdash; adding auditlogs</span></div>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="bullet change"></div>
+        <div class="entry-body">
+          <strong>Hard radering av anvandare ersatter mjuk radering</strong><span class="tag change">andring</span>
+          <div class="detail">Tidigare sattes IsActive = false. Nu anvands _db.AppUsers.Remove(user) med bekraftade CASCADE-deletes pa FK_UserGroupAccess_User och FK_UserTenantAccess_User. UI-etikett andrad fran "Inaktivera" till "Ta bort".</div>
+          <div class="commits"><span>2c84a10 &mdash; update delete of users</span></div>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="bullet change"></div>
+        <div class="entry-body">
+          <strong>Terminologi: genomgaende "Avvikelse"</strong><span class="tag change">andring</span>
+          <div class="detail">Enhetlig terminologi i hela granssnittet. Alla forekomster av "Undantag" och "Exception" i UI-texter bytta till "Avvikelse".</div>
+          <div class="commits"><span>54e43c7 &mdash; Enhetligt andrat till "Avvikelse"</span></div>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="bullet new"></div>
+        <div class="entry-body">
+          <strong>Forbattrad meddelandesynlighet i kalendern</strong><span class="tag new">ny</span>
+          <div class="detail">Fullstandig meddelandevisning och ovriga uppdateringar av kalendervy.</div>
+          <div class="commits"><span>fed3df3 &mdash; more updates, full message visibility etc</span></div>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="bullet change"></div>
+        <div class="entry-body">
+          <strong>OAS-mediahantering och titelandringar</strong><span class="tag change">andring</span>
+          <div class="commits"><span>82457e9 &mdash; updated oas media handling and some title changes</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- v1.4 -->
+  <div class="version-block">
+    <div class="version-header">
+      <span class="version-tag">v1.4</span>
+      <span class="version-date">2026-03-06 &rarr; 2026-03-12</span>
+      <span class="version-title">Icke-tenant-stod &amp; autentisering mot nextccdb</span>
+      <span class="commit-range">bf249c3 &rarr; ac37936</span>
+    </div>
+
+    <div class="category">
+      <div class="category-label">Multi-tenant / TenantID = -1</div>
+
+      <div class="entry">
+        <div class="bullet fix"></div>
+        <div class="entry-body">
+          <strong>TenantID = -1 exkluderades felaktigt</strong><span class="tag fix">fix</span>
+          <div class="detail">Flera tenant-ID-kontroller anvande &gt; 0, vilket exkluderade det legitima MiCC-vardet -1 (icke-tenant-driftsattningar). Alla kontroller andrade till != 0. Berorda: AdminController, ScheduleGroupController, ImportCcUser, FetchCcUsersAsync och relaterade vyer.</div>
+          <div class="commits">
+            <span>96626e9 &mdash; changes for non-tenant system</span>
+            <span>8b2a890 &mdash; Completion of non tenant system</span>
+            <span>747a408 &mdash; Added support for non tenant system</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="category">
+      <div class="category-label">Autentisering</div>
+
+      <div class="entry">
+        <div class="bullet new"></div>
+        <div class="entry-body">
+          <strong>Autentisering mot nextccdb via SecpwdService</strong><span class="tag new">ny</span>
+          <div class="detail">Icke-Sysadmin-anvandare autentiseras mot nextccdb.cc_user (logon_id + personal_id_num + tenant_id) med XXTEA-krypterade losenord via SecpwdService (.NET Framework 4.8, port 5100). Sysadmin-konton autentiseras lokalt via PasswordHasher/PinHash. Kontroll av account_locked och delete_date inkluderad. OBS: SecpwdService kraver registernyckel HKLM\SOFTWARE\Mitel\SeC\Common\Parameters med Version = 9.7.0.0 for XXTEA-lage.</div>
+          <div class="commits">
+            <span>bf249c3 &mdash; added working authentication towards nextccdb</span>
+            <span>43e42af &mdash; before adding validation to nextccdb</span>
+            <span>9777b2f &mdash; fixed error with sp</span>
+            <span>fdeec73 &mdash; fixes2</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="bullet change"></div>
+        <div class="entry-body">
+          <strong>Användartyp och tenant-atkomst omstrukturerad</strong><span class="tag change">andring</span>
+          <div class="detail">Omfatande forandringar av användartyp och tenant-atkomst. Aktiv/inaktiv-status pa anvandare borttagen, reflekteras nu via om anvandaren ar raderad.</div>
+          <div class="commits">
+            <span>76061b6 &mdash; changed alot about usertype and tenant access</span>
+            <span>6777e8c &mdash; Changes for Single tenant support</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="category">
+      <div class="category-label">Dokumentation</div>
+      <div class="entry">
+        <div class="bullet new"></div>
+        <div class="entry-body">
+          <strong>Dokumentationsmapp tillagd i repot</strong><span class="tag new">ny</span>
+          <div class="commits">
+            <span>a420d7a &mdash; added doc folder</span>
+            <span>01b630f &mdash; doc</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- v1.3 -->
+  <div class="version-block">
+    <div class="version-header">
+      <span class="version-tag">v1.3</span>
+      <span class="version-date">2026-02-12 &rarr; 2026-02-19</span>
+      <span class="version-title">TAS/OAS-lage, helgdagsfix &amp; statusoversikt</span>
+      <span class="commit-range">85caeae &rarr; cdbbf65</span>
+    </div>
+
+    <div class="category">
+      <div class="category-label">TAS / OAS</div>
+      <div class="entry">
+        <div class="bullet new"></div>
+        <div class="entry-body">
+          <strong>Stod for bade TAS- och OAS-lage</strong><span class="tag new">ny</span>
+          <div class="detail">Applikationen anpassad for att fungera i bade TAS- och OAS-konfigurationer. Meddelandedropdowns tillagda for TAS-lage.</div>
+          <div class="commits">
+            <span>b6e3fc4 &mdash; Alpha TAS/OAS mode changes</span>
+            <span>85caeae &mdash; Added message dropdowns TAS ONLY</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="category">
+      <div class="category-label">Kalender &amp; Avvikelser</div>
+
+      <div class="entry">
+        <div class="bullet new"></div>
+        <div class="entry-body">
+          <strong>Auto-oppning av avvikelsemodal &amp; forbattrad statusoversikt</strong><span class="tag new">ny</span>
+          <div class="commits"><span>5472b49 &mdash; Auto-Open Exception Modal &amp; Enhanced Status Check</span></div>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="bullet new"></div>
+        <div class="entry-body">
+          <strong>Overlappvalidering &amp; helgdagsimport</strong><span class="tag new">ny</span>
+          <div class="commits"><span>a942279 &mdash; Overlap Validation &amp; Holiday Import Feature</span></div>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="bullet fix"></div>
+        <div class="entry-body">
+          <strong>Systemavvikelser visades i anvandardropdown</strong><span class="tag fix">fix</span>
+          <div class="detail">GetExceptionTypesForDropdownAsync uppdaterad for att filtrera bort systemtyper fran anvandarlistan.</div>
+          <div class="commits">
+            <span>32fb0f3 &mdash; System exception was listed</span>
+            <span>32b4aa9 &mdash; System Exception is now id 1</span>
+            <span>206bf41 &mdash; fixed (system) not visible</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="bullet change"></div>
+        <div class="entry-body">
+          <strong>Kommande avvikelser utokat till 12 manader</strong><span class="tag change">andring</span>
+          <div class="commits">
+            <span>fff428e &mdash; change upcoming events to 12 months</span>
+            <span>7454009 &mdash; tog bort "nasta" i kommande avvikelser</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="bullet fix"></div>
+        <div class="entry-body">
+          <strong>Radering av helgdagar fixad</strong><span class="tag fix">fix</span>
+          <div class="commits"><span>0b92def &mdash; diverse translation and fixed delete helgdagar</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="category">
+      <div class="category-label">Sakerhet</div>
+      <div class="entry">
+        <div class="bullet fix"></div>
+        <div class="entry-body">
+          <strong>Open redirect-sarbarhet vid utloggning atgardad</strong><span class="tag fix">fix</span>
+          <div class="detail">returnUrl borttagen fran inloggningsredirect efter utloggning.</div>
+          <div class="commits"><span>c3f74ab &mdash; fixed return url to default index</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- v1.0 RC1 -->
+  <div class="version-block">
+    <div class="version-header">
+      <span class="version-tag rc">v1.0-RC1</span>
+      <span class="version-date">2026-01-26 &rarr; 2026-02-08</span>
+      <span class="version-title">Release Candidate 1 — Karnfunktionalitet</span>
+      <span class="commit-range">50c92a9 &rarr; f4fa357</span>
+    </div>
+
+    <div class="category">
+      <div class="category-label">Aterkommande avvikelser</div>
+
+      <div class="entry">
+        <div class="bullet fix"></div>
+        <div class="entry-body">
+          <strong>RecurrenceEndDate sparades inte i databasen</strong><span class="tag fix">fix</span>
+          <div class="detail">INSERT-satsen i ScheduleRepository saknade RecurrenceEndDate-kolumnen. Slutdatum sparas nu och visas korrekt vid redigering.</div>
+          <div class="commits"><span>4847919 &mdash; Fixed Recurring end date to show, and exceptionType in SP</span></div>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="bullet fix"></div>
+        <div class="entry-body">
+          <strong>MonthlyDayOfWeek-monster drev veckodag per manad</strong><span class="tag fix">fix</span>
+          <div class="detail">GetNextMonthSameDayOfWeek beraknade dag-i-vecka-offset felaktigt, datum drev 4-5 dagar per manad. Helt omskriven med GetOccurrenceInMonth + GetNthDayOfWeekInMonth. Hanterar manader dar den Nte forekomsten inte existerar.</div>
+          <div class="commits"><span>f4fa357 &mdash; massive update and fixes, RC1</span></div>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="bullet new"></div>
+        <div class="entry-body">
+          <strong>Redigera avvikelse till aterkommande serie</strong><span class="tag new">ny</span>
+          <div class="detail">EditAjax anvander nu RecurrenceService. Konvertering av engångsavvikelse till aterkommande tar bort originalet och genererar hela serien.</div>
+          <div class="commits"><span>f4fa357 &mdash; massive update and fixes, RC1</span></div>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="bullet new"></div>
+        <div class="entry-body">
+          <strong>Ta bort aterkommande serie</strong><span class="tag new">ny</span>
+          <div class="detail">Dialog for att ta bort enskild forekomst eller hela serien.</div>
+          <div class="commits"><span>50c92a9 &mdash; updated delete series</span></div>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="bullet new"></div>
+        <div class="entry-body">
+          <strong>Aterkomstindikation i kalendervy (d/v/m/a)</strong><span class="tag new">ny</span>
+          <div class="commits"><span>7fe6c54 &mdash; added indication for recurrances in calendar view</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="category">
+      <div class="category-label">Kalender &amp; Oppettider</div>
+
+      <div class="entry">
+        <div class="bullet fix"></div>
+        <div class="entry-body">
+          <strong>FullCalendar timezone-offset orsakade fel tider</strong><span class="tag fix">fix</span>
+          <div class="detail">.toISOString() konverterade lokala tider till UTC. Ersatt med egen lokal datetime-formatterare.</div>
+          <div class="commits"><span>3956e7e &mdash; Fixed drag, fixed alignment of days</span></div>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="bullet change"></div>
+        <div class="entry-body">
+          <strong>23:59 sluttid normaliseras till 23:59:59</strong><span class="tag change">andring</span>
+          <div class="commits"><span>f4fa357 &mdash; RC1 massive update</span></div>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="bullet change"></div>
+        <div class="entry-body">
+          <strong>Veckovy borjar pa mandag (firstDay: 1)</strong><span class="tag change">andring</span>
+          <div class="commits"><span>41a6fda &mdash; bugg fixes and closed hours fix</span></div>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="bullet change"></div>
+        <div class="entry-body">
+          <strong>Oppettidsdragspel — alla dagar kollapsade som standard</strong><span class="tag change">andring</span>
+          <div class="commits"><span>883d877 &mdash; Buggfix, details openinghours</span></div>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="bullet new"></div>
+        <div class="entry-body">
+          <strong>Deflect nar oppet (Open Hours)</strong><span class="tag new">ny</span>
+          <div class="commits"><span>18a8a5a &mdash; Update schedule repository and opening hours views - Deflect when open</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="category">
+      <div class="category-label">IVR-integration</div>
+
+      <div class="entry">
+        <div class="bullet new"></div>
+        <div class="entry-body">
+          <strong>Avvikelsetypsnamn exponerat i usp_GetScheduleStatus</strong><span class="tag new">ny</span>
+          <div class="detail">SP JOINar nu ExceptionTypes och returnerar typnamnet, IVR-skript kan routa baserat pa avvikelsetyp.</div>
+          <div class="commits"><span>4847919 &mdash; Fixed Recurring end date and exceptionType in SP</span></div>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="bullet fix"></div>
+        <div class="entry-body">
+          <strong>SP-kompatibilitet och anslutningsstrang</strong><span class="tag fix">fix</span>
+          <div class="commits"><span>f19768d &mdash; Fixed SP compatibility, connection string, redirect/clearcall logic</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="category">
+      <div class="category-label">Schemagrupper</div>
+      <div class="entry">
+        <div class="bullet fix"></div>
+        <div class="entry-body">
+          <strong>Radering av schemagrupp frigorde inte scheman</strong><span class="tag fix">fix</span>
+          <div class="detail">DeleteGroupAsync satte bara IsActive = 0. Fix: hard-raderar gruppraden och ScheduleGroupMembers. Scheman berors inte.</div>
+          <div class="commits"><span>7568ec4 &mdash; Fixed deletion of schedule groups</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="category">
+      <div class="category-label">UX &amp; Lokalisering</div>
+
+      <div class="entry">
+        <div class="bullet change"></div>
+        <div class="entry-body">
+          <strong>Fullstandig svensk oversattning</strong><span class="tag change">andring</span>
+          <div class="commits">
+            <span>7502657 &mdash; uppdaterat svenska</span>
+            <span>2e197c9 &mdash; More language changes</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="bullet new"></div>
+        <div class="entry-body">
+          <strong>Stilmall med header/knappar och global typsnittsskalning</strong><span class="tag new">ny</span>
+          <div class="commits"><span>ecd5023 &mdash; Add Styling theme and global font scale</span></div>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="bullet change"></div>
+        <div class="entry-body">
+          <strong>"Valj klient" bytt till "Tenant"</strong><span class="tag change">andring</span>
+          <div class="commits"><span>eb9845f &mdash; Valj klient -&gt; Tenant</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alpha -->
+  <div class="version-block">
+    <div class="version-header">
+      <span class="version-tag old">Alpha</span>
+      <span class="version-date">2026-01-19 &rarr; 2026-01-24</span>
+      <span class="version-title">Grundlaggande funktionalitet</span>
+      <span class="commit-range">d9f65c0 &rarr; 7cad07a</span>
+    </div>
+
+    <div class="category">
+      <div class="category-label">Grundfunktioner</div>
+
+      <div class="entry">
+        <div class="bullet new"></div>
+        <div class="entry-body">
+          <strong>Projektstart</strong>
+          <div class="commits">
+            <span>d9f65c0 &mdash; Add project files</span>
+            <span>e54aeab &mdash; Add .gitattributes and .gitignore</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="bullet new"></div>
+        <div class="entry-body">
+          <strong>FullCalendar-kalendervy med drag-och-slapp</strong><span class="tag new">ny</span>
+          <div class="commits">
+            <span>279ce0b &mdash; almost complete</span>
+            <span>4135b89 &mdash; need to fix calendar view</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="bullet new"></div>
+        <div class="entry-body">
+          <strong>Användaratkomst och behorigheter</strong><span class="tag new">ny</span>
+          <div class="commits"><span>ede4f8b &mdash; completed user access</span></div>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="bullet new"></div>
+        <div class="entry-body">
+          <strong>ClearCall-kryssrutor for oppettider</strong><span class="tag new">ny</span>
+          <div class="commits"><span>7cad07a &mdash; Added Checkboxes for ClearCall in all openhours</span></div>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="bullet new"></div>
+        <div class="entry-body">
+          <strong>Oppettider: stangda meddelanden och vidarekoppling</strong><span class="tag new">ny</span>
+          <div class="commits"><span>9341d78 &mdash; Fixed open hours closed message and diversion</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>SchedulerWeb &middot; github.com/nian1970/SchedulerWeb</span>
+    <span>Genererad 2026-03-17</span>
+  </footer>
+
+</div>
+</body>
+</html>
