@@ -213,6 +213,9 @@ namespace SchedulerWeb.Controllers
             ViewBag.CanEdit = await CanUserEditScheduleAsync(currentUser, id);
             HttpContext.Session.SetInt32("SelectedTenantID", schedule.TenantID);
 
+            if (!_systemSettings.Value.IsOAS)
+                ViewBag.PlayMessages = await _repository.GetPlayMessagesForTenantAsync(schedule.TenantID);
+
             return View(viewModel);
         }
 
@@ -677,6 +680,9 @@ namespace SchedulerWeb.Controllers
 
             ViewBag.Schedule = schedule;
             ViewBag.CheckDateTime = checkDateTime ?? DateTime.Now;
+
+            if (!_systemSettings.Value.IsOAS)
+                ViewBag.PlayMessages = await _repository.GetPlayMessagesForTenantAsync(schedule.TenantID);
 
             HttpContext.Session.SetInt32("SelectedTenantID", schedule.TenantID);
 

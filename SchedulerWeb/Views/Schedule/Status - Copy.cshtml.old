@@ -1,0 +1,186 @@
+﻿@inject Microsoft.Extensions.Options.IOptions<SchedulerWeb.Models.SystemSettings> SystemSettings
+@model SchedulerWeb.Data.ScheduleStatusResult
+
+@* @{
+    ViewData["Title"] = "Schema Status";
+    var schedule = (SchedulerWeb.Models.Schedule)ViewBag.Schedule;
+    var checkDateTime = (DateTime)ViewBag.CheckDateTime;
+} *@
+
+@{
+    ViewData["Title"] = "Schema Status";
+    var schedule = (SchedulerWeb.Models.Schedule)ViewBag.Schedule;
+    var checkDateTime = (DateTime)ViewBag.CheckDateTime;
+
+    var playMsgs = (!SystemSettings.Value.IsOAS && ViewBag.PlayMessages != null)
+        ? (List<SchedulerWeb.Models.PlayMessage>)ViewBag.PlayMessages
+        : null;
+
+    var msgDisplay = playMsgs?.FirstOrDefault(m => m.PlayMessageNum.ToString() == Model.AudioFile);
+    var audioDisplay = msgDisplay != null
+        ? $"{msgDisplay.MessageName} ({Model.AudioFile})"
+        : Model.AudioFile;
+}
+
+<div class="container mt-4">
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <h2>
+                <a asp-action="Details" asp-route-id="@schedule.ScheduleID" class="text-decoration-none">
+                    <i class="bi bi-arrow-left"></i>
+                </a>
+                Schemastatus - @schedule.ScheduleName
+            </h2>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header @(Model.Status == "Open" ? "bg-success" : "bg-danger") text-white">
+                    <h3 class="mb-0">
+                        <i class="bi bi-@(Model.Status == "Open" ? "unlock" : "lock")"></i>
+                        @(Model.Status == "Open" ? "Öppet" : "Stängt")
+                    </h3>
+                </div>
+               @*  <div class="card-body">
+                    <dl class="row">
+                        <dt class="col-sm-4">Kontrollerad:</dt>
+                        <dd class="col-sm-8">@checkDateTime.ToString("dddd, MMMM dd, yyyy HH:mm:ss")</dd>
+
+                        <dt class="col-sm-4">Status:</dt>
+                        <dd class="col-sm-8">
+                            @if (Model.Status == "Open")
+                            {
+                                <span class="badge bg-success fs-6">Öppet</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger fs-6">Stängt</span>
+                            }
+                        </dd>
+
+                        @if (!string.IsNullOrEmpty(Model.AudioFile))
+                        {
+                            <dt class="col-sm-4">Ljudfil:</dt>
+                            <dd class="col-sm-8"><code>@Model.AudioFile</code></dd>
+                        }
+
+                        @if (!string.IsNullOrEmpty(Model.RedirectNumber))
+                        {
+                            <dt class="col-sm-4">Vidarekoppling:</dt>
+                            <dd class="col-sm-8">
+                                <span class="badge bg-primary fs-6">
+                                    <i class="bi bi-telephone-forward"></i> @Model.RedirectNumber
+                                </span>
+                            </dd>
+                        }
+                        else if (Model.ClearCall)
+                        {
+                            <dt class="col-sm-4">Åtgärd:</dt>
+                            <dd class="col-sm-8">
+                                <span class="badge bg-warning text-dark fs-6">
+                                    <i class="bi bi-telephone-x"></i> Samtalet avslutas
+                                </span>
+                            </dd>
+                        }
+                  
+              
+                    </dl> *@
+
+
+                <div class="card-body">
+                    <p class="text-muted mb-4">
+                        <i class="bi bi-clock"></i> Kontrollerad: @checkDateTime.ToString("dddd, MMMM dd, yyyy HH:mm:ss")
+                    </p>
+
+                    <!-- Cards Grid -->
+                    <div class="row g-3 mb-4">
+                        <!-- Audio File Card -->
+                        @if (!string.IsNullOrEmpty(Model.AudioFile))
+                        {
+                            <div class="col-md-6">
+                                <div class="card border-info h-100">
+                                    <div class="card-body text-center">
+                                        <i class="bi bi-music-note-beamed fs-1 text-info mb-2"></i>
+                                        <h6 class="text-muted mb-1">Ljudfil</h6>
+                                        @* <p class="fs-5 mb-0"><code>@Model.AudioFile</code></p> *@
+                                        <p class="fs-5 mb-0"><code>@audioDisplay</code></p>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+
+                        <!-- Redirect Card -->
+                        @if (!string.IsNullOrEmpty(Model.RedirectNumber))
+                        {
+                            <div class="col-md-6">
+                                <div class="card border-primary h-100">
+                                    <div class="card-body text-center">
+                                        <i class="bi bi-telephone-forward fs-1 text-primary mb-2"></i>
+                                        <h6 class="text-muted mb-1">Vidarekoppling</h6>
+                                        <p class="fs-5 mb-0">@Model.RedirectNumber</p>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+
+                        <!-- Clear Call Card (only show if true AND no redirect) -->
+                        @if (Model.ClearCall && string.IsNullOrEmpty(Model.RedirectNumber))
+                        {
+                            <div class="col-md-6">
+                                <div class="card border-warning h-100">
+                                    <div class="card-body text-center">
+                                        <i class="bi bi-telephone-x fs-1 text-warning mb-2"></i>
+                                        <h6 class="text-muted mb-1">Åtgärd</h6>
+                                        <p class="fs-5 mb-0">Samtalet avslutas</p>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+
+                    <hr />
+
+                    <h5>Kontrollera annan tidpunkt</h5>
+                    <form asp-action="Status" method="get" class="row g-3">
+                        <input type="hidden" name="id" value="@schedule.ScheduleID" />
+                        <div class="col-md-8">
+                            <input type="datetime-local" name="checkDateTime" class="form-control"
+                                   value="@checkDateTime.ToString("yyyy-MM-ddTHH:mm")" />
+                        </div>
+                        <div class="col-md-4">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="bi bi-search"></i> Kontrollera Status
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card bg-light">
+                <div class="card-body">
+                    <h5 class="card-title">Snabbval</h5>
+                    <div class="d-grid gap-2">
+                        <a asp-action="Calendar" asp-route-id="@schedule.ScheduleID" class="btn btn-success">
+                            <i class="bi bi-calendar3"></i> Öppna Kalender
+                        </a>
+                        <a asp-action="OpeningHours" asp-route-id="@schedule.ScheduleID" class="btn btn-secondary">
+                            <i class="bi bi-clock"></i> Ändra Tider
+                        </a>
+                        <a asp-action="Details" asp-route-id="@schedule.ScheduleID" class="btn btn-info">
+                            <i class="bi bi-info-circle"></i> Schema Detaljer
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+}

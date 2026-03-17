@@ -3,6 +3,12 @@
 
 @{
     ViewData["Title"] = "Schedule Details - " + Model.Schedule.ScheduleName;
+
+    var playMsgs = (!SystemSettings.Value.IsOAS && ViewBag.PlayMessages != null)
+        ? (List<SchedulerWeb.Models.PlayMessage>)ViewBag.PlayMessages
+        : null;
+
+    var todayDow = (int)DateTime.Now.DayOfWeek;
 }
 
 
@@ -121,7 +127,7 @@
                                     <tr>
                                         @* ✅ FIXED: Dynamic rowspan based on IsClosed *@
                                         @* <td rowspan="@(hour.IsClosed ? "1" : "2")"> *@
-                                        <td rowspan="2">
+@*                                         <td rowspan="2">
                                             <strong>
                                                 @{
                                                     var sv = System.Globalization.CultureInfo.GetCultureInfo("sv-SE");
@@ -129,6 +135,22 @@
                                                     var dayNameSv = char.ToUpper(dn[0], sv) + dn.Substring(1);
                                                 }
                                                 @dayNameSv
+                                            </strong>
+                                        </td> *@
+                                        <td rowspan="2" class="@(hour.DayOfWeek == todayDow ? "table-primary fw-bold" : "")">
+                                            <strong>
+                                                @{
+                                                    var sv = System.Globalization.CultureInfo.GetCultureInfo("sv-SE");
+                                                    var dn = sv.DateTimeFormat.GetDayName((System.DayOfWeek)hour.DayOfWeek);
+                                                    var dayNameSv = char.ToUpper(dn[0], sv) + dn.Substring(1);
+                                                }
+                                                @dayNameSv
+                                                @if (hour.DayOfWeek == todayDow)
+                                                {
+                                                    <br />
+                                            
+                                                    <small class="badge bg-primary">Idag</small>
+                                                }
                                             </strong>
                                         </td>
                                         <td>
@@ -232,9 +254,11 @@
                                                             {
                                                                 @if (hasGap1 && hour.Period2_StartTime.HasValue)
                                                                 {
+                                                                    var msg1 = playMsgs?.FirstOrDefault(x => x.PlayMessageNum.ToString() == hour.Closed1_MessageAudioFile);
+                                                                    var display1 = msg1 != null ? $"{msg1.MessageName} ({hour.Closed1_MessageAudioFile})" : (hour.Closed1_MessageAudioFile ?? "-");
                                                                     <div class="ms-2 mt-1">
                                                                         <span class="badge bg-info">Efter P1</span>
-                                                                        <span class="text-muted">@(SystemSettings.Value.IsOAS ? "Meddelande ID:" : "Meddelande:")</span> <code>@(hour.Closed1_MessageAudioFile ?? "-")</code>
+                                                                        <span class="text-muted">@(SystemSettings.Value.IsOAS ? "Meddelande ID:" : "Meddelande:")</span> <code>@display1</code>
                                                                         → <span class="text-muted">Vidareb:</span> <code>@(hour.Closed1_RedirectToNumber ?? "-")</code>
                                                                         @if (hour.Closed1_ClearCall.HasValue)
                                                                         {
@@ -244,9 +268,11 @@
                                                                 }
                                                                 @if (hasGap2 && hour.Period3_StartTime.HasValue)
                                                                 {
+                                                                    var msg2 = playMsgs?.FirstOrDefault(x => x.PlayMessageNum.ToString() == hour.Closed2_MessageAudioFile);
+                                                                    var display2 = msg2 != null ? $"{msg2.MessageName} ({hour.Closed2_MessageAudioFile})" : (hour.Closed2_MessageAudioFile ?? "-");
                                                                     <div class="ms-2 mt-1">
                                                                         <span class="badge bg-info">Efter P2</span>
-                                                                        <span class="text-muted">@(SystemSettings.Value.IsOAS ? "Meddelande ID:" : "Meddelande:")</span> <code>@(hour.Closed2_MessageAudioFile ?? "-")</code>
+                                                                        <span class="text-muted">@(SystemSettings.Value.IsOAS ? "Meddelande ID:" : "Meddelande:")</span> <code>@display2</code>
                                                                         → <span class="text-muted">Vidareb:</span> <code>@(hour.Closed2_RedirectToNumber ?? "-")</code>
                                                                         @if (hour.Closed2_ClearCall.HasValue)
                                                                         {
@@ -256,9 +282,11 @@
                                                                 }
                                                                 @if (hasGap3 && hour.Period4_StartTime.HasValue)
                                                                 {
+                                                                    var msg3 = playMsgs?.FirstOrDefault(x => x.PlayMessageNum.ToString() == hour.Closed3_MessageAudioFile);
+                                                                    var display3 = msg3 != null ? $"{msg3.MessageName} ({hour.Closed3_MessageAudioFile})" : (hour.Closed3_MessageAudioFile ?? "-");
                                                                     <div class="ms-2 mt-1">
                                                                         <span class="badge bg-info">Efter P3</span>
-                                                                        <span class="text-muted">@(SystemSettings.Value.IsOAS ? "Meddelande ID:" : "Meddelande:")</span> <code>@(hour.Closed3_MessageAudioFile ?? "-")</code>
+                                                                        <span class="text-muted">@(SystemSettings.Value.IsOAS ? "Meddelande ID:" : "Meddelande:")</span> <code>@display3</code>
                                                                         → <span class="text-muted">Vidareb:</span> <code>@(hour.Closed3_RedirectToNumber ?? "-")</code>
                                                                         @if (hour.Closed3_ClearCall.HasValue)
                                                                         {
@@ -281,7 +309,14 @@
                                                     @* ✅ ALWAYS SHOW: Standard settings (for both open and closed days) *@
                                                     <div class="mt-2">
                                                         <div class="ms-2">
-                                                            <span class="text-muted">@(SystemSettings.Value.IsOAS ? "Meddelande ID:" : "Meddelande:")</span> <code>@(hour.ClosedMessageAudioFile ?? "")</code>
+                                                            @{
+                                                                var msgMain = playMsgs?.FirstOrDefault(m => m.PlayMessageNum.ToString() == hour.ClosedMessageAudioFile);
+                                                                var displayMain = msgMain != null
+                                                                    ? $"{msgMain.MessageName} ({hour.ClosedMessageAudioFile})"
+                                                                    : (hour.ClosedMessageAudioFile ?? "");
+                                                            }
+                                                            <span class="text-muted">@(SystemSettings.Value.IsOAS ? "Meddelande ID:" : "Meddelande:")</span>
+                                                            <code>@displayMain</code>
                                                             → <span class="text-muted">Vidareb:</span> <code>@(hour.RedirectToNumber ?? "-")</code>
                                                             , Avsluta Samtal: <strong class="@(hour.ClearCall ? "text-danger" : "text-success")">@(hour.ClearCall ? "Ja" : "Nej")</strong>
                                                         </div>
@@ -333,7 +368,6 @@
                                     @foreach (var exception in Model.UpcomingExceptions)
                                     {
                                         <tr>
-                                            @* <td><strong>@exception.ExceptionName</strong></td> *@
                                             <td>
                                                 <strong>
                                                     @if (SystemSettings.Value.EnableQuickEditLinks)
@@ -350,20 +384,9 @@
                                                     }
                                                 </strong>
                                             </td>
-
-                                            @* <td>
-                                                <strong>
-                                                    <a asp-action="Calendar"
-                                                       asp-route-id="@Model.Schedule.ScheduleID"
-                                                       asp-route-exceptionId="@exception.ExceptionID">
-                                                        @exception.ExceptionName
-                                                    </a>
-                                                </strong>
-                                            </td> *@
                                             <td>@exception.StartDateTime.ToString("yyyy-MM-dd HH:mm")</td>
                                             <td>@exception.EndDateTime.ToString("yyyy-MM-dd HH:mm")</td>
                                             <td>
-                                                @* <span class="badge bg-info">@exception.ExceptionType</span> *@
                                                 <span class="badge bg-info">@(exception.ExceptionTypeName ?? exception.ExceptionType ?? "Custom")</span>
                                             </td>
                                             <td>
@@ -379,7 +402,11 @@
                                             <td>
                                                 @if (!string.IsNullOrEmpty(exception.ClosedMessageAudioFile))
                                                 {
-                                                    <code>@exception.ClosedMessageAudioFile</code>
+                                                    var msgEx = playMsgs?.FirstOrDefault(m => m.PlayMessageNum.ToString() == exception.ClosedMessageAudioFile);
+                                                    var displayEx = msgEx != null
+                                                        ? $"{msgEx.MessageName} ({exception.ClosedMessageAudioFile})"
+                                                        : exception.ClosedMessageAudioFile;
+                                                    <code>@displayEx</code>
                                                 }
                                                 else
                                                 {
@@ -410,8 +437,9 @@
 
 @section Styles {
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-    
-  @* <link rel="stylesheet" href="~/css/pages/schedule-theme-test.css" asp-append-version="true" /> *@
-
-
+    <style>
+        tbody tr:nth-child(odd) td {
+            border-top: 2px solid #9eb3c8 !important;
+        }
+    </style>
 }

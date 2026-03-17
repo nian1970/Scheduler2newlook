@@ -1,9 +1,19 @@
-﻿@model SchedulerWeb.Data.ScheduleStatusResult
+@inject Microsoft.Extensions.Options.IOptions<SchedulerWeb.Models.SystemSettings> SystemSettings
+@model SchedulerWeb.Data.ScheduleStatusResult
 
 @{
     ViewData["Title"] = "Schema Status";
     var schedule = (SchedulerWeb.Models.Schedule)ViewBag.Schedule;
     var checkDateTime = (DateTime)ViewBag.CheckDateTime;
+
+    var playMsgs = (!SystemSettings.Value.IsOAS && ViewBag.PlayMessages != null)
+        ? (List<SchedulerWeb.Models.PlayMessage>)ViewBag.PlayMessages
+        : null;
+
+    var msgDisplay = playMsgs?.FirstOrDefault(m => m.PlayMessageNum.ToString() == Model.AudioFile);
+    var audioDisplay = msgDisplay != null
+        ? $"{msgDisplay.MessageName} ({Model.AudioFile})"
+        : Model.AudioFile;
 }
 
 <div class="container mt-4">
@@ -27,51 +37,6 @@
                         @(Model.Status == "Open" ? "Öppet" : "Stängt")
                     </h3>
                 </div>
-               @*  <div class="card-body">
-                    <dl class="row">
-                        <dt class="col-sm-4">Kontrollerad:</dt>
-                        <dd class="col-sm-8">@checkDateTime.ToString("dddd, MMMM dd, yyyy HH:mm:ss")</dd>
-
-                        <dt class="col-sm-4">Status:</dt>
-                        <dd class="col-sm-8">
-                            @if (Model.Status == "Open")
-                            {
-                                <span class="badge bg-success fs-6">Öppet</span>
-                            }
-                            else
-                            {
-                                <span class="badge bg-danger fs-6">Stängt</span>
-                            }
-                        </dd>
-
-                        @if (!string.IsNullOrEmpty(Model.AudioFile))
-                        {
-                            <dt class="col-sm-4">Ljudfil:</dt>
-                            <dd class="col-sm-8"><code>@Model.AudioFile</code></dd>
-                        }
-
-                        @if (!string.IsNullOrEmpty(Model.RedirectNumber))
-                        {
-                            <dt class="col-sm-4">Vidarekoppling:</dt>
-                            <dd class="col-sm-8">
-                                <span class="badge bg-primary fs-6">
-                                    <i class="bi bi-telephone-forward"></i> @Model.RedirectNumber
-                                </span>
-                            </dd>
-                        }
-                        else if (Model.ClearCall)
-                        {
-                            <dt class="col-sm-4">Åtgärd:</dt>
-                            <dd class="col-sm-8">
-                                <span class="badge bg-warning text-dark fs-6">
-                                    <i class="bi bi-telephone-x"></i> Samtalet avslutas
-                                </span>
-                            </dd>
-                        }
-                  
-              
-                    </dl> *@
-
 
                 <div class="card-body">
                     <p class="text-muted mb-4">
@@ -88,7 +53,7 @@
                                     <div class="card-body text-center">
                                         <i class="bi bi-music-note-beamed fs-1 text-info mb-2"></i>
                                         <h6 class="text-muted mb-1">Ljudfil</h6>
-                                        <p class="fs-5 mb-0"><code>@Model.AudioFile</code></p>
+                                        <p class="fs-5 mb-0"><code>@audioDisplay</code></p>
                                     </div>
                                 </div>
                             </div>
@@ -122,7 +87,6 @@
                             </div>
                         }
                     </div>
-
 
                     <hr />
 

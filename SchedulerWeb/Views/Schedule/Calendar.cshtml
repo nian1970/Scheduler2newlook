@@ -64,7 +64,7 @@
                     <input type="hidden" id="recurrenceGroupId" value="">
 
                     <div class="mb-3">
-                        <label for="exceptionName" class="form-label">avvikelsenamn *</label>
+                        <label for="exceptionName" class="form-label">Avvikelsenamn *</label>
                         <input type="text" class="form-control" id="exceptionName" required>
                     </div>
 
@@ -249,13 +249,20 @@
                     </select>
                 </div>
 
-                <div class="mb-3">
-                    <label for="holidayMessage" class="form-label">@(SystemSettings.Value.IsOAS ? "Meddelande ID" : "Meddelande")</label>
-                    <select class="form-select" id="holidayMessage">
-                        <option value="">-- Inget meddelande --</option>
-                    </select>
-                    <small class="form-text text-muted">Används för alla helgdagar</small>
-                </div>
+<div class="mb-3">
+    <label for="holidayMessage" class="form-label">@(SystemSettings.Value.IsOAS ? "Meddelande ID" : "Meddelande")</label>
+    @if (SystemSettings.Value.IsOAS)
+    {
+        <input type="text" class="form-control" id="holidayMessage" placeholder="ex. helgdag_stängt">
+    }
+    else
+    {
+        <select class="form-select" id="holidayMessage">
+            <option value="">-- Inget meddelande --</option>
+        </select>
+    }
+    <small class="form-text text-muted">Används för alla helgdagar</small>
+</div>
 
                @*  <div class="mb-3">
                     <label for="holidayMessage" class="form-label">@(SystemSettings.Value.IsOAS ? "Meddelande ID" : "Meddelande")</label>
@@ -321,7 +328,17 @@
 
         /* Closed/non-opening hours */
         .fc-bg-event {
-            background-color: #616161 !important;
+            opacity: 0.45 !important;
+        }
+
+        /* Blue theme: today column tint (replaces default yellow) */
+        .fc .fc-day-today {
+            background-color: rgba(100, 160, 220, 0.05) !important;
+        }
+
+        /* Blue theme: today column header */
+        .fc .fc-col-header-cell.fc-day-today {
+            background-color: rgba(100, 160, 220, 0.22) !important;
         }
 
 
@@ -525,23 +542,22 @@
         //     holidayModal.show();
         //     loadHolidayPreview();
         // });
-                document.getElementById('importHolidaysBtn').addEventListener('click', function() {
-            // Copy message options from exception modal
-            var exceptionMessages = document.getElementById('closedMessageAudio');
-            var holidayMessages = document.getElementById('holidayMessage');
+document.getElementById('importHolidaysBtn').addEventListener('click', function() {
+    var exceptionMessages = document.getElementById('closedMessageAudio');
+    var holidayMessages = document.getElementById('holidayMessage');
 
-            holidayMessages.innerHTML = '<option value="">-- Inget meddelande --</option>';
+    // Only copy options on TAS (select element). OAS uses a text input — nothing to copy.
+    if (holidayMessages.tagName === 'SELECT' && exceptionMessages && exceptionMessages.tagName === 'SELECT') {
+        holidayMessages.innerHTML = '<option value="">-- Inget meddelande --</option>';
+        for (var i = 1; i < exceptionMessages.options.length; i++) {
+            var opt = exceptionMessages.options[i].cloneNode(true);
+            holidayMessages.appendChild(opt);
+        }
+    }
 
-            if (exceptionMessages) {
-                for (var i = 1; i < exceptionMessages.options.length; i++) {
-                    var opt = exceptionMessages.options[i].cloneNode(true);
-                    holidayMessages.appendChild(opt);
-                }
-            }
-
-            holidayModal.show();
-            loadHolidayPreview();
-        });
+    holidayModal.show();
+    loadHolidayPreview();
+});
 
         function loadHolidayPreview() {
             var year = document.getElementById('holidayYear').value;
@@ -739,6 +755,29 @@
                     selectMirror: true,
                     dayMaxEvents: true,
                     weekends: true,
+                            height: 'calc(100vh - 160px)',
+
+                       eventDidMount: function(info) {
+                           if (info.event.display === 'background') return;
+
+                           var props = info.event.extendedProps;
+                           var lines = [];
+
+                           if (props.status) lines.push('Status: ' + (props.status === 'Open' ? 'Öppet.' : 'Stängt.'));
+                           if (props.audioFile) lines.push('Meddelande: ' + props.audioFile);
+                           if (props.redirectNumber) lines.push('Vidareb: ' + props.redirectNumber);
+                          
+
+                           if (lines.length > 0) {
+                               info.el.setAttribute('data-bs-toggle', 'tooltip');
+                               info.el.setAttribute('data-bs-placement', 'top');
+                               info.el.setAttribute('title', lines.join('\n'));
+                               info.el.setAttribute('data-bs-html', 'false');
+                               new bootstrap.Tooltip(info.el, {
+                                   delay: { show: 600, hide: 100 }
+                               });
+                           }
+                       },
 
                     eventSources: [
                         {
@@ -972,7 +1011,7 @@
                                 start: dateStr + 'T00:00:00',
                                 end: dateStr + 'T23:59:59',
                                 display: 'background',
-                                backgroundColor: '#e0e0e0'
+                                backgroundColor: '#b8cce4'
                             });
                         } else {
                             var periods = [];
@@ -994,7 +1033,7 @@
                                     start: dateStr + 'T00:00:00',
                                     end: dateStr + 'T' + periods[0].start,
                                     display: 'background',
-                                    backgroundColor: '#e0e0e0'
+                                    backgroundColor: '#b8cce4'
                                 });
 
                                 for (var i = 0; i < periods.length - 1; i++) {
@@ -1002,7 +1041,7 @@
                                         start: dateStr + 'T' + periods[i].end,
                                         end: dateStr + 'T' + periods[i + 1].start,
                                         display: 'background',
-                                        backgroundColor: '#e0e0e0'
+                                        backgroundColor: '#b8cce4'
                                     });
                                 }
 
@@ -1010,7 +1049,7 @@
                                     start: dateStr + 'T' + periods[periods.length - 1].end,
                                     end: dateStr + 'T23:59:59',
                                     display: 'background',
-                                    backgroundColor: '#e0e0e0'
+                                    backgroundColor: '#b8cce4'
                                 });
                             }
                         }
