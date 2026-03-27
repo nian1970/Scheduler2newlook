@@ -26,15 +26,20 @@ namespace SchedulerWeb.Controllers
         {
             var currentUser = await _userService.GetCurrentUserAsync();
 
-            // Only admins can access
-            if (currentUser == null || !currentUser.IsAdmin)
+            if (currentUser == null || !currentUser.UserRole.CanManageUsers())
             {
                 TempData["Error"] = "You do not have permission to access this page.";
                 return RedirectToAction("Index", "Schedule");
             }
 
-            // Get all tenants for dropdown
-            ViewBag.Tenants = await _repository.GetAllTenantsAsync();
+            // TenantAdmin is locked to their own tenant
+            if (currentUser.UserRole.IsTenantAdmin())
+                tenantId = currentUser.TenantID;
+
+            var allTenants = await _repository.GetAllTenantsAsync();
+            ViewBag.Tenants = currentUser.UserRole.IsTenantAdmin()
+                ? allTenants.Where(t => t.TenantID == currentUser.TenantID).ToList()
+                : allTenants;
             ViewBag.SelectedTenantId = tenantId;
 
             List<ExceptionType> exceptionTypes = new();
@@ -52,13 +57,19 @@ namespace SchedulerWeb.Controllers
         {
             var currentUser = await _userService.GetCurrentUserAsync();
 
-            if (currentUser == null || !currentUser.IsAdmin)
+            if (currentUser == null || !currentUser.UserRole.CanManageUsers())
             {
                 TempData["Error"] = "You do not have permission to access this page.";
                 return RedirectToAction("Index", "Schedule");
             }
 
-            ViewBag.Tenants = await _repository.GetAllTenantsAsync();
+            if (currentUser.UserRole.IsTenantAdmin())
+                tenantId = currentUser.TenantID;
+
+            var allTenants = await _repository.GetAllTenantsAsync();
+            ViewBag.Tenants = currentUser.UserRole.IsTenantAdmin()
+                ? allTenants.Where(t => t.TenantID == currentUser.TenantID).ToList()
+                : allTenants;
             ViewBag.SelectedTenantId = tenantId;
 
             var model = new ExceptionType();
@@ -77,11 +88,15 @@ namespace SchedulerWeb.Controllers
         {
             var currentUser = await _userService.GetCurrentUserAsync();
 
-            if (currentUser == null || !currentUser.IsAdmin)
+            if (currentUser == null || !currentUser.UserRole.CanManageUsers())
             {
                 TempData["Error"] = "You do not have permission to perform this action.";
                 return RedirectToAction("Index", "Schedule");
             }
+
+            // TenantAdmin can only create for their own tenant
+            if (currentUser.UserRole.IsTenantAdmin())
+                exceptionType.TenantID = currentUser.TenantID;
 
             if (ModelState.IsValid)
             {
@@ -105,7 +120,10 @@ namespace SchedulerWeb.Controllers
                 }
             }
 
-            ViewBag.Tenants = await _repository.GetAllTenantsAsync();
+            var allTenantsCreate = await _repository.GetAllTenantsAsync();
+            ViewBag.Tenants = currentUser.UserRole.IsTenantAdmin()
+                ? allTenantsCreate.Where(t => t.TenantID == currentUser.TenantID).ToList()
+                : allTenantsCreate;
             ViewBag.SelectedTenantId = exceptionType.TenantID;
             return View(exceptionType);
         }
@@ -115,7 +133,7 @@ namespace SchedulerWeb.Controllers
         {
             var currentUser = await _userService.GetCurrentUserAsync();
 
-            if (currentUser == null || !currentUser.IsAdmin)
+            if (currentUser == null || !currentUser.UserRole.CanManageUsers())
             {
                 TempData["Error"] = "You do not have permission to access this page.";
                 return RedirectToAction("Index", "Schedule");
@@ -127,7 +145,16 @@ namespace SchedulerWeb.Controllers
                 return NotFound();
             }
 
-            ViewBag.Tenants = await _repository.GetAllTenantsAsync();
+            if (currentUser.UserRole.IsTenantAdmin() && exceptionType.TenantID != currentUser.TenantID)
+            {
+                TempData["Error"] = "You do not have permission to edit this exception type.";
+                return RedirectToAction(nameof(Index), new { tenantId = currentUser.TenantID });
+            }
+
+            var allTenants = await _repository.GetAllTenantsAsync();
+            ViewBag.Tenants = currentUser.UserRole.IsTenantAdmin()
+                ? allTenants.Where(t => t.TenantID == currentUser.TenantID).ToList()
+                : allTenants;
             return View(exceptionType);
         }
 
@@ -138,10 +165,16 @@ namespace SchedulerWeb.Controllers
         {
             var currentUser = await _userService.GetCurrentUserAsync();
 
-            if (currentUser == null || !currentUser.IsAdmin)
+            if (currentUser == null || !currentUser.UserRole.CanManageUsers())
             {
                 TempData["Error"] = "You do not have permission to perform this action.";
                 return RedirectToAction("Index", "Schedule");
+            }
+
+            if (currentUser.UserRole.IsTenantAdmin() && exceptionType.TenantID != currentUser.TenantID)
+            {
+                TempData["Error"] = "You do not have permission to edit this exception type.";
+                return RedirectToAction(nameof(Index), new { tenantId = currentUser.TenantID });
             }
 
             if (id != exceptionType.ExceptionTypeID)
@@ -168,7 +201,10 @@ namespace SchedulerWeb.Controllers
                 }
             }
 
-            ViewBag.Tenants = await _repository.GetAllTenantsAsync();
+            var allTenantsEdit = await _repository.GetAllTenantsAsync();
+            ViewBag.Tenants = currentUser.UserRole.IsTenantAdmin()
+                ? allTenantsEdit.Where(t => t.TenantID == currentUser.TenantID).ToList()
+                : allTenantsEdit;
             return View(exceptionType);
         }
 
@@ -179,10 +215,16 @@ namespace SchedulerWeb.Controllers
         {
             var currentUser = await _userService.GetCurrentUserAsync();
 
-            if (currentUser == null || !currentUser.IsAdmin)
+            if (currentUser == null || !currentUser.UserRole.CanManageUsers())
             {
                 TempData["Error"] = "You do not have permission to perform this action.";
                 return RedirectToAction("Index", "Schedule");
+            }
+
+            if (currentUser.UserRole.IsTenantAdmin() && tenantId != currentUser.TenantID)
+            {
+                TempData["Error"] = "You do not have permission to delete this exception type.";
+                return RedirectToAction(nameof(Index), new { tenantId = currentUser.TenantID });
             }
 
             try
@@ -218,10 +260,16 @@ namespace SchedulerWeb.Controllers
         {
             var currentUser = await _userService.GetCurrentUserAsync();
 
-            if (currentUser == null || !currentUser.IsAdmin)
+            if (currentUser == null || !currentUser.UserRole.CanManageUsers())
             {
                 TempData["Error"] = "You do not have permission to perform this action.";
                 return RedirectToAction("Index", "Schedule");
+            }
+
+            if (currentUser.UserRole.IsTenantAdmin() && tenantId != currentUser.TenantID)
+            {
+                TempData["Error"] = "You do not have permission to restore this exception type.";
+                return RedirectToAction(nameof(Index), new { tenantId = currentUser.TenantID });
             }
 
             try

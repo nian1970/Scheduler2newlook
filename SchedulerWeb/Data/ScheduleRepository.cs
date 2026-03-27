@@ -787,13 +787,14 @@ namespace SchedulerWeb.Data
         SELECT COUNT(*)
         FROM Schedules s
         LEFT JOIN ScheduleGroupMembers sgm ON s.ScheduleID = sgm.ScheduleID
-        LEFT JOIN UserGroupAccess uga ON sgm.GroupID = uga.GroupID
+        LEFT JOIN UserGroupAccess uga ON sgm.GroupID = uga.GroupID AND uga.UserID = @UserID
+        LEFT JOIN UserTenantAccess uta ON uta.TenantID = s.TenantID AND uta.UserID = @UserID
         WHERE s.ScheduleID = @ScheduleID
             AND s.IsActive = 1
             AND (
-                (uga.UserID = @UserID AND uga.AccessLevel IN ('Edit', 'Admin'))
+                (uga.AccessLevel IN ('Edit', 'Admin'))
                 OR
-                sgm.GroupID IS NULL
+                (sgm.GroupID IS NULL AND uta.UserID IS NOT NULL AND uta.CanEdit = 1)
             )";
 
             var count = await conn.ExecuteScalarAsync<int>(sql, new { ScheduleID = scheduleId, UserID = userId });
