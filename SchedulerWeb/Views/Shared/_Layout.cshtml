@@ -170,8 +170,16 @@
     </div>
 
     <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - Telenor - MiCC Enterprise Scheduler
+        <div class="container d-flex justify-content-between align-items-center">
+            <span>&copy; 2026 - Telenor - MiCC Enterprise Scheduler</span>
+            @if (isSysadmin)
+            {
+                <small class="text-muted">
+                    <i class="bi bi-cpu"></i>
+                    v@SchedulerWeb.BuildInfo.Version &nbsp;|&nbsp;
+                    @SchedulerWeb.BuildInfo.BuildDate
+                </small>
+            }
         </div>
     </footer>
 
