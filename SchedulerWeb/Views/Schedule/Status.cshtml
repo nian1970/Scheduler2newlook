@@ -28,7 +28,7 @@
         </div>
     </div>
 
-    @if (Model.IsAvalancheActive)
+    @if (SystemSettings.Value.AvalancheEnabled && Model.IsAvalancheActive)
     {
         var avalancheMsgDisplay = playMsgs?.FirstOrDefault(m => m.PlayMessageNum.ToString() == Model.AvalancheAudioFile);
         var avalancheAudioDisplay = avalancheMsgDisplay != null

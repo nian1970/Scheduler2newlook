@@ -530,6 +530,7 @@ namespace SchedulerWeb.Controllers
 
             var status = await _repository.GetScheduleStatusAsync(id, DateTime.Now);
 
+            var avalancheEnabled = _systemSettings.Value.AvalancheEnabled;
             return Json(new
             {
                 status = status.Status,
@@ -538,8 +539,8 @@ namespace SchedulerWeb.Controllers
                 redirectNumber = status.RedirectNumber,
                 clearCall = status.ClearCall,
                 checkedDateTime = status.CheckedDateTime.ToString("yyyy-MM-dd HH:mm:ss"),
-                isAvalancheActive = status.IsAvalancheActive,
-                avalancheAudioFile = status.AvalancheAudioFile
+                isAvalancheActive = avalancheEnabled && status.IsAvalancheActive,
+                avalancheAudioFile = avalancheEnabled ? status.AvalancheAudioFile : null
             });
         }
 

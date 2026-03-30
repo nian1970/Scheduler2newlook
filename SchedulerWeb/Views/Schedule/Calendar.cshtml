@@ -17,9 +17,12 @@
             <p class="text-muted">@schedule.Description</p>
         </div>
         <div class="col-md-4 text-end">
-            <button type="button" class="btn btn-danger" id="lavinBtn">
-                <i class="bi bi-exclamation-triangle-fill"></i> Lavin
-            </button>
+            @if (SystemSettings.Value.AvalancheEnabled)
+            {
+                <button type="button" class="btn btn-danger" id="lavinBtn">
+                    <i class="bi bi-exclamation-triangle-fill"></i> Lavin
+                </button>
+            }
             <button type="button" class="btn btn-warning" id="importHolidaysBtn">
                 <i class="bi bi-calendar-plus"></i> Helgdagar
             </button>
@@ -52,6 +55,8 @@
     </div>
 </div>
 
+@if (SystemSettings.Value.AvalancheEnabled)
+{
 <!-- Lavin Modal -->
 <div class="modal fade" id="lavinModal" tabindex="-1">
     <div class="modal-dialog">
@@ -113,6 +118,7 @@
         </div>
     </div>
 </div>
+}
 
 <!-- Exception Modal -->
 <div class="modal fade" id="exceptionModal" tabindex="-1">

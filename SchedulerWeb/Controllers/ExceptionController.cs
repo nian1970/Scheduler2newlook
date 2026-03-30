@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using SchedulerWeb.Data;
 using SchedulerWeb.Models;
 using SchedulerWeb.Services;
@@ -12,15 +13,18 @@ namespace SchedulerWeb.Controllers
         private readonly IScheduleRepository _repository;
         private readonly IUserService _userService;
         private readonly ILogger<ExceptionController> _logger;
+        private readonly IOptions<SystemSettings> _systemSettings;
 
         public ExceptionController(
             IScheduleRepository repository,
             IUserService userService,
-            ILogger<ExceptionController> logger)
+            ILogger<ExceptionController> logger,
+            IOptions<SystemSettings> systemSettings)
         {
             _repository = repository;
             _userService = userService;
             _logger = logger;
+            _systemSettings = systemSettings;
         }
 
         #region Helper Methods
@@ -362,6 +366,11 @@ namespace SchedulerWeb.Controllers
                 if (string.IsNullOrWhiteSpace(model.ExceptionName))
                 {
                     model.ExceptionName = "New Exception";
+                }
+
+                if (model.IsAvalanche && !_systemSettings.Value.AvalancheEnabled)
+                {
+                    return Json(new { success = false, message = "Lavin-funktionen är inte aktiverad" });
                 }
 
                 if (model.IsAvalanche && string.IsNullOrWhiteSpace(model.ClosedMessageAudioFile))
@@ -728,6 +737,11 @@ namespace SchedulerWeb.Controllers
                 if (string.IsNullOrWhiteSpace(model.ExceptionName))
                 {
                     return Json(new { success = false, message = "Exception name is required" });
+                }
+
+                if (model.IsAvalanche && !_systemSettings.Value.AvalancheEnabled)
+                {
+                    return Json(new { success = false, message = "Lavin-funktionen är inte aktiverad" });
                 }
 
                 if (model.IsAvalanche && string.IsNullOrWhiteSpace(model.ClosedMessageAudioFile))
