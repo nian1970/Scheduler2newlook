@@ -29,17 +29,9 @@ namespace SchedulerWeb.Services
                 }
             }
 
-            // Pre-build existing exception list for overlap checking
             var existing = existingExceptions ?? new List<ScheduleException>();
 
-            //// ✅ ADD THIS
-            //Console.WriteLine("=== RECURRENCE SERVICE ===");
-            //Console.WriteLine($"Template.RecurrenceEndDate: {template.RecurrenceEndDate}");
-            //Console.WriteLine($"EndDate being used: {endDate}");
-
-
             int count = 0;
-            //while (currentStart <= endDate && count < maxOccurrences)
             while (currentStart.Date <= endDate.Date && count < maxOccurrences)
             {
                 // Skip dates that fall on closed days (only for non-Open exceptions)
@@ -51,9 +43,12 @@ namespace SchedulerWeb.Services
                     continue;
                 }
 
-                // Skip if a time overlap exists with an already saved exception on this date
+                // Skip if a time overlap exists with an already saved exception of the same type.
+                // Avalanche events only check against other Avalanche events (not regular ones).
+                // Regular events only check against other regular events (not Avalanche ones).
                 var candidateEnd = currentStart + duration;
                 bool hasOverlap = existing.Any(e =>
+                    e.IsAvalanche == template.IsAvalanche &&
                     e.StartDateTime < candidateEnd &&
                     e.EndDateTime > currentStart);
 
@@ -71,11 +66,12 @@ namespace SchedulerWeb.Services
                     StartDateTime = currentStart,
                     EndDateTime = currentStart + duration,
                     ExceptionType = template.ExceptionType,
-                    ExceptionTypeID = template.ExceptionTypeID,  // ← FIXED
+                    ExceptionTypeID = template.ExceptionTypeID,
                     Status = template.Status,
                     ClosedMessageAudioFile = template.ClosedMessageAudioFile,
                     RedirectToNumber = template.RedirectToNumber,
                     ClearCall = template.ClearCall,
+                    IsAvalanche = template.IsAvalanche,
                     IsRecurring = true,
                     RecurrencePattern = template.RecurrencePattern,
                     RecurrenceEndDate = template.RecurrenceEndDate,
@@ -85,11 +81,6 @@ namespace SchedulerWeb.Services
                     ModifiedDate = DateTime.Now,
                     IsActive = true
                 };
-                // ✅ ADD THIS (first one only)
-                if (count == 0)
-                {
-                    Console.WriteLine($"First exception.RecurrenceEndDate: {exception.RecurrenceEndDate}");
-                }
                 exceptions.Add(exception);
                 count++;
 
@@ -114,7 +105,6 @@ namespace SchedulerWeb.Services
             };
         }
 
-        // ✅ COMPLETELY REWRITTEN METHOD
         private DateTime GetNextMonthSameDayOfWeek(DateTime current)
         {
             // Determine which occurrence this is (1st, 2nd, 3rd, 4th, or 5th)
@@ -150,7 +140,6 @@ namespace SchedulerWeb.Services
             );
         }
 
-        // ✅ NEW: Determine which occurrence (1st, 2nd, 3rd, 4th, or 5th)
         private int GetOccurrenceInMonth(DateTime date)
         {
             DayOfWeek targetDay = date.DayOfWeek;
@@ -169,7 +158,6 @@ namespace SchedulerWeb.Services
             return occurrence;
         }
 
-        // ✅ NEW: Get the Nth occurrence of a specific day of week in a given month
         private DateTime GetNthDayOfWeekInMonth(int year, int month, DayOfWeek dayOfWeek, int occurrence)
         {
             DateTime firstDayOfMonth = new DateTime(year, month, 1);

@@ -18,7 +18,7 @@ namespace SchedulerWeb.Data
 
         Task<List<PlayMessage>> GetPlayMessagesForTenantAsync(int tenantId);
 
-        Task<bool> CheckExceptionOverlapAsync(int scheduleId, DateTime startDateTime, DateTime endDateTime, int? excludeExceptionId = null);
+        Task<bool> CheckExceptionOverlapAsync(int scheduleId, DateTime startDateTime, DateTime endDateTime, int? excludeExceptionId = null, bool isAvalanche = false);
 
         Task<int> UpdateRecurringSeriesAsync(
              Guid recurrenceGroupId,
@@ -47,6 +47,7 @@ namespace SchedulerWeb.Data
         Task<int> CreateExceptionAsync(ScheduleException exception);
         Task<bool> UpdateExceptionAsync(ScheduleException exception);
         Task<bool> DeleteExceptionAsync(int exceptionId);
+        Task<int> ConvertToRecurringAsync(int originalExceptionId, List<ScheduleException> newExceptions);
         Task<bool> DeleteRecurringSeriesAsync(Guid recurrenceGroupId);
         //Task<bool> CheckExceptionOverlapAsync(int scheduleId, DateTime startDateTime, DateTime endDateTime, int? excludeExceptionId = null);
         Task<int> RemoveHolidaysAsync(int scheduleId);
@@ -159,9 +160,10 @@ namespace SchedulerWeb.Data
         public string Message { get; set; } = string.Empty;
         public string? AudioFile { get; set; }
         public DateTime CheckedDateTime { get; set; }
-        // ✅ ADD THESE TWO PROPERTIES
-        // Dapper will automatically fill these from the SP's 'RedirectNumber' and 'ClearCall' columns
         public string? RedirectNumber { get; set; }
         public bool ClearCall { get; set; }
+        // Avalanche: additive pre-message, does not affect the fields above
+        public bool IsAvalancheActive { get; set; }
+        public string? AvalancheAudioFile { get; set; }
     }
 }

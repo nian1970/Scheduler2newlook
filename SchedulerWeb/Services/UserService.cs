@@ -259,7 +259,6 @@ namespace SchedulerWeb.Services
                 string encryptedPassword = cryptResult?.Result
                     ?? throw new Exception("Empty response from crypt service.");
 
-                _logger.LogWarning("Encrypted result: {Encrypted}", encryptedPassword);
                 _logger.LogDebug("Verifying {Username} against nextccdb tenant {TenantId}", username, tenantId);
 
                 using var conn = new SqlConnection(_nextccConnectionString);

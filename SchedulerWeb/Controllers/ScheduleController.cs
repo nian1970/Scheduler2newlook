@@ -534,7 +534,12 @@ namespace SchedulerWeb.Controllers
             {
                 status = status.Status,
                 message = status.Message,
-                checkedDateTime = status.CheckedDateTime.ToString("yyyy-MM-dd HH:mm:ss")
+                audioFile = status.AudioFile,
+                redirectNumber = status.RedirectNumber,
+                clearCall = status.ClearCall,
+                checkedDateTime = status.CheckedDateTime.ToString("yyyy-MM-dd HH:mm:ss"),
+                isAvalancheActive = status.IsAvalancheActive,
+                avalancheAudioFile = status.AvalancheAudioFile
             });
         }
 

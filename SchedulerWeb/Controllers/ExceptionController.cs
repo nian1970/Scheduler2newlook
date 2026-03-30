@@ -171,15 +171,16 @@ namespace SchedulerWeb.Controllers
                     title = e.ExceptionName,
                     start = e.StartDateTime.ToString("yyyy-MM-ddTHH:mm:ss"),
                     end = e.EndDateTime.ToString("yyyy-MM-ddTHH:mm:ss"),
-                    color = e.Status == "Open" ? "#28a745" : "#dc3545",
+                    color = e.IsAvalanche ? "#fd7e14" : (e.Status == "Open" ? "#28a745" : "#dc3545"),
                     extendedProps = new
                     {
                         type = e.ExceptionType,  // Keep for backward compatibility
-                        exceptionTypeId = e.ExceptionTypeID,  // ← ADD THIS LINE
+                        exceptionTypeId = e.ExceptionTypeID,
                         status = e.Status,
                         audioFile = e.ClosedMessageAudioFile,
                         redirectNumber = e.RedirectToNumber,
                         clearCall = e.ClearCall,
+                        isAvalanche = e.IsAvalanche,
                         isRecurring = e.IsRecurring,
                         recurrencePattern = e.RecurrencePattern,
                         recurrenceEndDate = e.RecurrenceEndDate?.ToString("yyyy-MM-dd"),
@@ -363,6 +364,11 @@ namespace SchedulerWeb.Controllers
                     model.ExceptionName = "New Exception";
                 }
 
+                if (model.IsAvalanche && string.IsNullOrWhiteSpace(model.ClosedMessageAudioFile))
+                {
+                    return Json(new { success = false, message = "Lavin-avvikelser kräver ett meddelande" });
+                }
+
                 _logger.LogInformation("Received ExceptionTypeID: {TypeId}, ExceptionType: {Type}",
                 model.ExceptionTypeID, model.ExceptionType);
 
@@ -371,7 +377,8 @@ namespace SchedulerWeb.Controllers
                     model.ScheduleID,
                     model.StartDateTime,
                     model.EndDateTime,
-                    null  // No exclusion for new exceptions
+                    null,  // No exclusion for new exceptions
+                    model.IsAvalanche
                 );
 
                 if (hasOverlap)
@@ -396,6 +403,7 @@ namespace SchedulerWeb.Controllers
                     ClosedMessageAudioFile = model.ClosedMessageAudioFile,
                     RedirectToNumber = model.RedirectToNumber,
                     ClearCall = model.ClearCall,
+                    IsAvalanche = model.IsAvalanche,
                     IsRecurring = model.IsRecurring,
                     RecurrencePattern = model.RecurrencePattern,
                     RecurrenceEndDate = model.RecurrenceEndDate,
@@ -644,7 +652,8 @@ namespace SchedulerWeb.Controllers
                     exception.ScheduleID,
                     model.Start,
                     model.End,
-                    model.Id  // Exclude self
+                    model.Id,  // Exclude self
+                    exception.IsAvalanche
                 );
 
                 if (hasOverlap)
@@ -721,6 +730,11 @@ namespace SchedulerWeb.Controllers
                     return Json(new { success = false, message = "Exception name is required" });
                 }
 
+                if (model.IsAvalanche && string.IsNullOrWhiteSpace(model.ClosedMessageAudioFile))
+                {
+                    return Json(new { success = false, message = "Lavin-avvikelser kräver ett meddelande" });
+                }
+
                 var existingException = await _repository.GetExceptionByIdAsync(model.ExceptionID);
                 if (existingException == null)
                 {
@@ -748,9 +762,6 @@ namespace SchedulerWeb.Controllers
                 {
                     // ✅ CONVERTING TO RECURRING - Use same approach as CreateAjax
 
-                    // Delete the original one-time exception
-                    await _repository.DeleteExceptionAsync(model.ExceptionID);
-
                     // Create template for recurring series
                     var template = new ScheduleException
                     {
@@ -764,6 +775,7 @@ namespace SchedulerWeb.Controllers
                         ClosedMessageAudioFile = model.ClosedMessageAudioFile,
                         RedirectToNumber = model.RedirectToNumber,
                         ClearCall = model.ClearCall,
+                        IsAvalanche = model.IsAvalanche,
                         IsRecurring = true,
                         RecurrencePattern = model.RecurrencePattern,
                         RecurrenceEndDate = model.RecurrenceEndDate,
@@ -773,19 +785,24 @@ namespace SchedulerWeb.Controllers
                         IsActive = true
                     };
 
-                    // ✅ Generate recurring exceptions (skip closed days + skip time overlaps)
+                    // Generate BEFORE touching the database so the original is safe if generation fails.
+                    // Exclude the original row from the conflict list — it becomes the first occurrence.
                     var openingHours = await _repository.GetOpeningHoursAsync(model.ScheduleID);
                     var recurrenceEnd = model.RecurrenceEndDate ?? template.StartDateTime.AddYears(5);
-                    var existingExceptions = await _repository.GetExceptionsAsync(model.ScheduleID, template.StartDateTime, recurrenceEnd);
+                    var existingExceptions = (await _repository.GetExceptionsAsync(model.ScheduleID, template.StartDateTime, recurrenceEnd))
+                        .Where(e => e.ExceptionID != model.ExceptionID)
+                        .ToList();
                     var recurrenceService = new RecurrenceService();
                     var exceptions = recurrenceService.GenerateRecurringExceptions(template, openingHours: openingHours, existingExceptions: existingExceptions);
 
-                    int createdCount = 0;
-                    foreach (var exception in exceptions)
+                    if (exceptions.Count == 0)
                     {
-                        await _repository.CreateExceptionAsync(exception);
-                        createdCount++;
+                        return Json(new { success = false, message = "Inga återkommande tillfällen kunde genereras för det valda mönstret" });
                     }
+
+                    // Atomic: soft-delete original + insert all new rows in one transaction.
+                    // If any insert fails the original is rolled back and stays intact.
+                    var createdCount = await _repository.ConvertToRecurringAsync(model.ExceptionID, exceptions);
 
                     _logger.LogInformation(
                         "User {Username} converted exception {ExceptionId} to recurring series with {Count} occurrences",
@@ -810,7 +827,8 @@ namespace SchedulerWeb.Controllers
                         model.ScheduleID,
                         model.StartDateTime,
                         model.EndDateTime,
-                        model.ExceptionID  // Exclude self when editing
+                        model.ExceptionID,  // Exclude self when editing
+                        model.IsAvalanche
                     );
 
                     if (hasOverlap)
@@ -836,6 +854,7 @@ namespace SchedulerWeb.Controllers
                         ClosedMessageAudioFile = model.ClosedMessageAudioFile,
                         RedirectToNumber = model.RedirectToNumber,
                         ClearCall = model.ClearCall,
+                        IsAvalanche = model.IsAvalanche,
                         IsRecurring = model.IsRecurring,
                         RecurrencePattern = model.IsRecurring ? model.RecurrencePattern : null,
                         RecurrenceEndDate = model.IsRecurring ? model.RecurrenceEndDate : null,
@@ -1150,8 +1169,7 @@ namespace SchedulerWeb.Controllers
         public bool IsRecurring { get; set; }
         public string? RecurrencePattern { get; set; }
         public DateTime? RecurrenceEndDate { get; set; }
-
-     
+        public bool IsAvalanche { get; set; } = false;
     }
 
 }

@@ -40,5 +40,6 @@
         public bool ClearCall { get; set; } = true;
         public string? RecurrencePattern { get; set; }
         public DateTime? RecurrenceEndDate { get; set; }
+        public bool IsAvalanche { get; set; } = false;
     }
 }

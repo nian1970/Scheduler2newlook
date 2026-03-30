@@ -17,6 +17,9 @@
             <p class="text-muted">@schedule.Description</p>
         </div>
         <div class="col-md-4 text-end">
+            <button type="button" class="btn btn-danger" id="lavinBtn">
+                <i class="bi bi-exclamation-triangle-fill"></i> Lavin
+            </button>
             <button type="button" class="btn btn-warning" id="importHolidaysBtn">
                 <i class="bi bi-calendar-plus"></i> Helgdagar
             </button>
@@ -44,6 +47,68 @@
                 <div class="card-body">
                     <div id="calendar"></div>
                 </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Lavin Modal -->
+<div class="modal fade" id="lavinModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content border-danger">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">
+                    <i class="bi bi-exclamation-triangle-fill"></i> Lavin-meddelande
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted small">Lavin-meddelandet spelas upp före det ordinarie meddelandet under angiven period. Det åsidosätter inte befintliga avvikelser eller öppettider.</p>
+                <form id="lavinForm">
+                    <input type="hidden" id="lavinExceptionId" value="0">
+
+                    <div class="mb-3">
+                        <label for="lavinName" class="form-label">Namn *</label>
+                        <input type="text" class="form-control" id="lavinName" value="Lavin" required>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="lavinStart" class="form-label">Start *</label>
+                            <input type="datetime-local" class="form-control" id="lavinStart" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="lavinEnd" class="form-label">Slut *</label>
+                            <input type="datetime-local" class="form-control" id="lavinEnd" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="lavinMessage" class="form-label">Meddelande *</label>
+                        @if (!SystemSettings.Value.IsOAS && ViewBag.PlayMessages != null)
+                        {
+                            <select class="form-select" id="lavinMessage" required>
+                                <option value="">-- Välj meddelande --</option>
+                                @foreach (var msg in (List<SchedulerWeb.Models.PlayMessage>)ViewBag.PlayMessages)
+                                {
+                                    <option value="@msg.PlayMessageNum">@msg.MessageName (@msg.PlayMessageNum)</option>
+                                }
+                            </select>
+                        }
+                        else
+                        {
+                            <input type="text" class="form-control" id="lavinMessage" placeholder="ex. 12062" required>
+                        }
+                        <small class="text-muted">Obligatoriskt för Lavin-avvikelser</small>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-danger" id="lavinDeleteBtn" style="display:none;">Ta bort</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Avbryt</button>
+                <button type="button" class="btn btn-danger" id="lavinSaveBtn">
+                    <i class="bi bi-exclamation-triangle-fill"></i> Spara Lavin
+                </button>
             </div>
         </div>
     </div>
@@ -326,6 +391,13 @@
             white-space: normal !important;
         }
 
+        /* Lavin events: right half of column so regular exceptions can be added on the left */
+        .fc-timegrid-event.avalanche-slim {
+            width: 50% !important;
+            left: auto !important;
+            right: 0 !important;
+        }
+
         /* Closed/non-opening hours */
         .fc-bg-event {
             opacity: 0.45 !important;
@@ -535,6 +607,82 @@
             document.getElementById('redirectNumber').addEventListener('input', updateClearCallState);
             document.getElementById('status').addEventListener('change', updateClearCallState);
 
+                    // Lavin modal
+        var lavinModal = new bootstrap.Modal(document.getElementById('lavinModal'));
+
+        document.getElementById('lavinBtn').addEventListener('click', function() {
+            document.getElementById('lavinExceptionId').value = '0';
+            document.getElementById('lavinName').value = 'Lavin';
+            document.getElementById('lavinStart').value = '';
+            document.getElementById('lavinEnd').value = '';
+            document.getElementById('lavinMessage').value = '';
+            document.getElementById('lavinDeleteBtn').style.display = 'none';
+            lavinModal.show();
+        });
+
+        document.getElementById('lavinSaveBtn').addEventListener('click', function() {
+            var exceptionId = parseInt(document.getElementById('lavinExceptionId').value) || 0;
+            var name = document.getElementById('lavinName').value.trim();
+            var start = document.getElementById('lavinStart').value;
+            var end = document.getElementById('lavinEnd').value;
+            var message = document.getElementById('lavinMessage').value.trim();
+
+            if (!name) { alert('Vänligen ange ett namn'); return; }
+            if (!start || !end) { alert('Vänligen ange start- och sluttid'); return; }
+            if (!message) { alert('Meddelande är obligatoriskt för Lavin-avvikelser'); document.getElementById('lavinMessage').focus(); return; }
+
+            var url = exceptionId > 0
+                ? '@Url.Action("EditAjax", "Exception")'
+                : '@Url.Action("CreateAjax", "Exception")';
+
+            fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    exceptionId: exceptionId,
+                    scheduleId: scheduleId,
+                    exceptionName: name,
+                    startDateTime: start + ':00',
+                    endDateTime: end + ':00',
+                    status: 'Closed',
+                    closedMessageAudioFile: message,
+                    clearCall: true,
+                    isAvalanche: true,
+                    isRecurring: false
+                })
+            })
+            .then(r => r.json())
+            .then(result => {
+                if (result.success) {
+                    lavinModal.hide();
+                    calendar.refetchEvents();
+                } else {
+                    alert('Fel: ' + (result.message || 'Okänt fel'));
+                }
+            })
+            .catch(err => alert('Fel vid sparande: ' + err));
+        });
+
+        document.getElementById('lavinDeleteBtn').addEventListener('click', function() {
+            var exceptionId = parseInt(document.getElementById('lavinExceptionId').value) || 0;
+            if (!exceptionId) return;
+            if (!confirm('Ta bort detta Lavin-meddelande?')) return;
+
+            fetch('@Url.Action("Delete", "Exception")' + '?id=' + exceptionId, {
+                method: 'POST'
+            })
+            .then(r => r.json())
+            .then(result => {
+                if (result.success) {
+                    lavinModal.hide();
+                    calendar.refetchEvents();
+                } else {
+                    alert('Fel: ' + (result.message || 'Okänt fel'));
+                }
+            })
+            .catch(err => alert('Fel vid borttagning: ' + err));
+        });
+
                     // Holiday import functionality
         var holidayModal = new bootstrap.Modal(document.getElementById('holidayModal'));
 
@@ -686,6 +834,9 @@ document.getElementById('importHolidaysBtn').addEventListener('click', function(
                 loadExceptionTypes();
 
                 calendar = new FullCalendar.Calendar(calendarEl, {
+                    eventClassNames: function(arg) {
+                        return arg.event.extendedProps.isAvalanche ? ['avalanche-slim'] : [];
+                    },
                     locale: 'sv',
                     buttonText: {
                         today: 'Idag',
@@ -696,11 +847,16 @@ document.getElementById('importHolidaysBtn').addEventListener('click', function(
                     },
                     initialView: 'timeGridWeek',
                     
-                      eventOverlap: false,   // ✅ Prevents dragging events to overlap
+                      eventOverlap: function(stillEvent, movingEvent) {
+                          // Allow only when exactly one event is Avalanche (they coexist with regular events)
+                          // Block Regular-vs-Regular and Avalanche-vs-Avalanche
+                          var a = stillEvent.extendedProps.isAvalanche;
+                          var b = movingEvent.extendedProps.isAvalanche;
+                          return (a && !b) || (!a && b);
+                      },
                       selectOverlap: function(event) {
-                          // Allow selecting over background events (closed hours)
-                          // Block selecting over real exceptions
-                          return event.display === 'background';
+                          // Allow selecting over background events (closed hours) or Avalanche events
+                          return event.display === 'background' || event.extendedProps.isAvalanche;
                       },
                     
                     firstDay: 1,
@@ -763,6 +919,26 @@ document.getElementById('importHolidaysBtn').addEventListener('click', function(
                            var props = info.event.extendedProps;
                            var lines = [];
 
+                           // Override FullCalendar's column-split layout via the harness element
+                           var harness = info.el.closest('.fc-timegrid-event-harness');
+                           if (harness) {
+                               if (props.isAvalanche) {
+                                   // Lavin: right 30% of the column, floats on top
+                                   harness.style.setProperty('width', '30%', 'important');
+                                   harness.style.setProperty('left', 'auto', 'important');
+                                   harness.style.setProperty('right', '0', 'important');
+                                   harness.style.zIndex = '10';
+                                   info.el.style.border = '2px solid #e8650a';
+                                   info.el.style.fontWeight = 'bold';
+                                   lines.push('Lavin: Meddelandet spelas upp före ordinarie meddelande under perioden');
+                               } else {
+                                   // Regular exceptions: always full column width
+                                   harness.style.setProperty('width', '100%', 'important');
+                                   harness.style.setProperty('left', '0', 'important');
+                                   harness.style.setProperty('right', 'auto', 'important');
+                               }
+                           }
+
                            if (props.status) lines.push('Status: ' + (props.status === 'Open' ? 'Öppet.' : 'Stängt.'));
                            if (props.audioFile) lines.push('Meddelande: ' + props.audioFile);
                            if (props.redirectNumber) lines.push('Vidareb: ' + props.redirectNumber);
@@ -814,6 +990,18 @@ document.getElementById('importHolidaysBtn').addEventListener('click', function(
                         if (info.event.display === 'background') return;
 
                         var event = info.event;
+
+                        // Lavin events open the dedicated Lavin modal
+                        if (event.extendedProps.isAvalanche) {
+                            document.getElementById('lavinExceptionId').value = event.id;
+                            document.getElementById('lavinName').value = event.title;
+                            document.getElementById('lavinStart').value = formatDateTimeLocal(event.start);
+                            document.getElementById('lavinEnd').value = formatDateTimeLocal(event.end);
+                            document.getElementById('lavinMessage').value = event.extendedProps.audioFile || '';
+                            document.getElementById('lavinDeleteBtn').style.display = 'block';
+                            lavinModal.show();
+                            return;
+                        }
                         document.getElementById('exceptionId').value = event.id;
                         document.getElementById('exceptionName').value = event.title;
                         document.getElementById('startDateTime').value = formatDateTimeLocal(event.start);
@@ -1199,6 +1387,7 @@ document.getElementById('importHolidaysBtn').addEventListener('click', function(
                       closedMessageAudioFile: document.getElementById('closedMessageAudio').value,
                       redirectToNumber: document.getElementById('redirectNumber').value,
                       clearCall: document.getElementById('clearCall').checked,
+                      isAvalanche: false,
                       isRecurring: isRecurring,
                       recurrencePattern: isRecurring ? document.getElementById('recurrencePattern').value : null,
                       recurrenceEndDate: isRecurring ? document.getElementById('recurrenceEndDate').value : null
@@ -1234,6 +1423,7 @@ document.getElementById('importHolidaysBtn').addEventListener('click', function(
                     closedMessageAudioFile: data.closedMessageAudioFile,
                     redirectToNumber: data.redirectToNumber,
                     clearCall: data.clearCall,
+                    isAvalanche: data.isAvalanche,
                     isRecurring: data.isRecurring,
                     recurrencePattern: data.recurrencePattern,
                     // recurrenceEndDate: data.recurrenceEndDate ? data.recurrenceEndDate + 'T00:00:00' : null

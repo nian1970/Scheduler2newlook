@@ -295,15 +295,20 @@ namespace SchedulerWeb.Data
             return exceptions.ToList();
         }
 
-        public async Task<bool> CheckExceptionOverlapAsync(int scheduleId, DateTime startDateTime, DateTime endDateTime, int? excludeExceptionId = null)
+        public async Task<bool> CheckExceptionOverlapAsync(int scheduleId, DateTime startDateTime, DateTime endDateTime, int? excludeExceptionId = null, bool isAvalanche = false)
         {
             using var conn = CreateConnection();
 
+            // Each event type is checked only against its own kind:
+            // - Avalanche vs Avalanche: blocked
+            // - Regular vs Regular: blocked
+            // - Avalanche vs Regular (or vice versa): allowed (they coexist)
             var sql = @"
         SELECT COUNT(*)
         FROM ScheduleExceptions
         WHERE ScheduleID = @ScheduleID
           AND IsActive = 1
+          AND IsAvalanche = @IsAvalanche
           AND (@ExcludeId IS NULL OR ExceptionID != @ExcludeId)
           AND (
               (@StartDateTime >= StartDateTime AND @StartDateTime < EndDateTime)
@@ -316,7 +321,8 @@ namespace SchedulerWeb.Data
                 ScheduleID = scheduleId,
                 StartDateTime = startDateTime,
                 EndDateTime = endDateTime,
-                ExcludeId = excludeExceptionId
+                ExcludeId = excludeExceptionId,
+                IsAvalanche = isAvalanche
             });
 
             return count > 0;
@@ -371,13 +377,13 @@ namespace SchedulerWeb.Data
             var sql = @"
         INSERT INTO ScheduleExceptions (
             ScheduleID, ExceptionName, StartDateTime, EndDateTime, ExceptionType, ExceptionTypeID, Status,
-            ClosedMessagePrompt, ClosedMessageAudioFile, RedirectToNumber, ClearCall, 
+            ClosedMessagePrompt, ClosedMessageAudioFile, RedirectToNumber, ClearCall, IsAvalanche,
             IsRecurring, RecurrencePattern, RecurrenceEndDate, RecurrenceGroupID,
             IsActive, CreatedDate, ModifiedDate, CreatedBy
         )
         VALUES (
             @ScheduleID, @ExceptionName, @StartDateTime, @EndDateTime, @ExceptionType, @ExceptionTypeID, @Status,
-            @ClosedMessagePrompt, @ClosedMessageAudioFile, @RedirectToNumber, @ClearCall,
+            @ClosedMessagePrompt, @ClosedMessageAudioFile, @RedirectToNumber, @ClearCall, @IsAvalanche,
             @IsRecurring, @RecurrencePattern, @RecurrenceEndDate, @RecurrenceGroupID,
             @IsActive, GETDATE(), GETDATE(), @CreatedBy
         );
@@ -400,6 +406,7 @@ namespace SchedulerWeb.Data
                     ClosedMessageAudioFile = @ClosedMessageAudioFile,
                     RedirectToNumber = @RedirectToNumber,
                     ClearCall = @ClearCall,
+                    IsAvalanche = @IsAvalanche,
                     IsRecurring = @IsRecurring,
                     RecurrencePattern = @RecurrencePattern,
                     RecurrenceEndDate = @RecurrenceEndDate,
@@ -469,6 +476,45 @@ namespace SchedulerWeb.Data
             var sql = "UPDATE ScheduleExceptions SET IsActive = 0 WHERE ExceptionID = @ExceptionID";
             var rows = await conn.ExecuteAsync(sql, new { ExceptionID = exceptionId });
             return rows > 0;
+        }
+
+        public async Task<int> ConvertToRecurringAsync(int originalExceptionId, List<ScheduleException> newExceptions)
+        {
+            using var conn = CreateConnection();
+            conn.Open();
+            using var tx = conn.BeginTransaction();
+            try
+            {
+                await conn.ExecuteAsync(
+                    "UPDATE ScheduleExceptions SET IsActive = 0 WHERE ExceptionID = @ExceptionID",
+                    new { ExceptionID = originalExceptionId },
+                    tx);
+
+                var insertSql = @"
+        INSERT INTO ScheduleExceptions (
+            ScheduleID, ExceptionName, StartDateTime, EndDateTime, ExceptionType, ExceptionTypeID, Status,
+            ClosedMessagePrompt, ClosedMessageAudioFile, RedirectToNumber, ClearCall, IsAvalanche,
+            IsRecurring, RecurrencePattern, RecurrenceEndDate, RecurrenceGroupID,
+            IsActive, CreatedDate, ModifiedDate, CreatedBy
+        )
+        VALUES (
+            @ScheduleID, @ExceptionName, @StartDateTime, @EndDateTime, @ExceptionType, @ExceptionTypeID, @Status,
+            @ClosedMessagePrompt, @ClosedMessageAudioFile, @RedirectToNumber, @ClearCall, @IsAvalanche,
+            @IsRecurring, @RecurrencePattern, @RecurrenceEndDate, @RecurrenceGroupID,
+            @IsActive, GETDATE(), GETDATE(), @CreatedBy
+        )";
+
+                foreach (var ex in newExceptions)
+                    await conn.ExecuteAsync(insertSql, ex, tx);
+
+                tx.Commit();
+                return newExceptions.Count;
+            }
+            catch
+            {
+                tx.Rollback();
+                throw;
+            }
         }
 
         public async Task<bool> DeleteRecurringSeriesAsync(Guid recurrenceGroupId)

@@ -121,6 +121,7 @@ namespace SchedulerWeb.Models
         public Guid? RecurrenceGroupID { get; set; }
         public bool IsActive { get; set; } = true;
         public bool ClearCall { get; set; } = true;
+        public bool IsAvalanche { get; set; } = false;
         public DateTime CreatedDate { get; set; }
         public DateTime ModifiedDate { get; set; }
         public string? CreatedBy { get; set; }
@@ -131,7 +132,7 @@ namespace SchedulerWeb.Models
         public string Title => ExceptionName;
         public string Start => StartDateTime.ToString("yyyy-MM-ddTHH:mm:ss");
         public string End => EndDateTime.ToString("yyyy-MM-ddTHH:mm:ss");
-        public string Color => Status == "Open" ? "#28a745" : "#dc3545";
+        public string Color => IsAvalanche ? "#fd7e14" : (Status == "Open" ? "#28a745" : "#dc3545");
     }
 
     public class ScheduleGroup
