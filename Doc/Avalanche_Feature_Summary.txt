@@ -1,0 +1,289 @@
+SCHEDULERWEB - LAVIN (AVALANCHE) FEATURE SUMMARY
+=================================================
+Date: March 30, 2026
+Version: v1.6
+
+================================================================================
+OVERVIEW
+================================================================================
+
+Lavin (Swedish for "Avalanche") is an emergency broadcast feature that allows
+operators to inject a high-priority audio message that plays BEFORE the normal
+IVR call routing.
+
+Key design principle: Lavin is ADDITIVE, not an override.
+  - It does NOT replace the existing schedule status, opening hours, or
+    closed-day logic.
+  - The IVR plays the Lavin audio first, then continues with normal routing.
+  - A Lavin exception can coexist with any regular exception or opening hours.
+
+Use case: Unexpected closures, emergency announcements, building evacuations,
+system outages — anything that needs to reach callers immediately regardless
+of what the normal schedule says.
+
+
+================================================================================
+FEATURE DESCRIPTION
+================================================================================
+
+1. LAVIN EXCEPTIONS
+   - Created via a dedicated "Lavin" button (red, exclamation icon) in calendar
+   - Displayed in orange (#fd7e14) in the right 30% of the calendar column
+   - Regular exceptions are forced to 100% width so they remain visible side-by-side
+   - An audio message (ClosedMessageAudioFile) is MANDATORY for Lavin exceptions
+   - Overlap rules:
+       Lavin vs Lavin     → BLOCKED  (two active Lavin messages at the same time
+                                       makes no sense and is prevented)
+       Lavin vs Regular   → ALLOWED  (both apply simultaneously; IVR handles both)
+       Regular vs Regular → BLOCKED  (unchanged from existing behavior)
+
+2. CALENDAR VIEW
+   - Dedicated "Lavin" button opens its own modal (separate from the regular
+     exception modal)
+   - Clicking an existing Lavin event opens the Lavin modal (not the regular one)
+   - Lavin events are visually distinct: orange color, slim right-side column strip
+   - eventOverlap callback uses XOR logic: overlap is allowed only when exactly
+     one of the two events is Lavin
+
+3. STATUS PAGE
+   - A yellow warning banner is shown at the top of /Schedule/Status/ when a
+     Lavin exception is currently active
+   - Banner shows: heading "Lavin aktiv", description, and the audio file name
+
+4. IVR INTEGRATION (usp_GetScheduleStatus)
+   - The stored procedure returns two new output columns:
+       IsAvalancheActive  BIT           — 1 if a Lavin exception is active now
+       AvalancheAudioFile NVARCHAR(255) — audio message to play before normal routing
+   - All existing output columns are UNCHANGED
+   - The IVR is responsible for playing the Lavin audio first, then proceeding
+     with normal call routing based on the unchanged fields
+
+5. FEATURE FLAG (AvalancheEnabled)
+   - The entire feature can be toggled via appsettings.json:
+       "SystemSettings": {
+           "AvalancheEnabled": false
+       }
+   - When false:
+       UI:     Lavin button and modal are not rendered in the HTML
+       Server: ExceptionController rejects any POST with isAvalanche=true
+               (returns HTTP 200 with success=false and error message)
+       API:    GetScheduleStatusJson returns isAvalancheActive=false and
+               avalancheAudioFile=null regardless of database state
+       Status: Lavin active banner is suppressed
+   - Default value: true (feature is on unless explicitly disabled)
+   - No application restart required — appsettings.json is hot-reloaded by
+     ASP.NET Core
+
+
+================================================================================
+DATABASE CHANGES
+================================================================================
+
+Migration file: Database/migration_add_IsAvalanche.sql
+(Must be run against the Scheduler2 database before deploying the application)
+
+STEP 1 — New column on ScheduleExceptions:
+-------------------------------------------
+    ALTER TABLE ScheduleExceptions
+    ADD IsAvalanche BIT NOT NULL DEFAULT 0;
+
+    - Safe to run multiple times (guards with IF NOT EXISTS)
+    - DEFAULT 0 means all existing exceptions are unaffected (treated as regular)
+    - No data migration needed
+
+STEP 2 — Updated stored procedure usp_GetScheduleStatus:
+---------------------------------------------------------
+    The SP is updated with CREATE OR ALTER (idempotent, safe to re-run).
+
+    Existing logic block:
+      - Now explicitly filters WHERE IsAvalanche = 0
+      - All existing output columns unchanged
+
+    New Avalanche block (additive, runs after existing logic):
+      - Checks for any active exception WHERE IsAvalanche = 1
+      - Sets @IsAvalancheActive = 1 and captures @AvalancheAudioFile
+      - This block has NO effect on Status, Message, AudioFile, RedirectNumber,
+        or ClearCall
+
+    New output columns (appended to existing SELECT):
+      IsAvalancheActive  AS IsAvalancheActive
+      AvalancheAudioFile AS AvalancheAudioFile
+
+    To run the SP manually:
+      EXEC usp_GetScheduleStatus @ScheduleID = 123;
+      EXEC usp_GetScheduleStatus @ScheduleID = 123, @CheckDateTime = '2026-03-30 14:00';
+
+
+================================================================================
+CODE CHANGES
+================================================================================
+
+MODELS
+------
+Models/Schedule.cs
+  - ScheduleException: added  IsAvalanche bool  (default false)
+  - ScheduleException: Color property returns #fd7e14 when IsAvalanche = true
+
+Models/ViewModels/ScheduleViewModel.cs
+  - ExceptionFormModel: added  IsAvalanche bool  (default false)
+
+Models/SystemSettings.cs
+  - Added  AvalancheEnabled bool  (default true)
+
+Data/IScheduleRepository.cs
+  - ScheduleStatusResult: added  IsAvalancheActive bool
+  - ScheduleStatusResult: added  AvalancheAudioFile string?
+  - CheckExceptionOverlapAsync signature: added  bool isAvalanche = false
+
+DATA ACCESS LAYER
+-----------------
+Data/ScheduleRepository.cs
+  - CheckExceptionOverlapAsync:
+      Added  AND IsAvalanche = @IsAvalanche  to the overlap SQL
+      Avalanche events only conflict with other Avalanche events;
+      regular events only conflict with other regular events
+  - CreateExceptionAsync:
+      Added IsAvalanche column to INSERT
+  - UpdateExceptionAsync:
+      Added IsAvalanche = @IsAvalanche to UPDATE SET
+  - GetScheduleStatusAsync:
+      Maps IsAvalancheActive and AvalancheAudioFile from SP result
+
+SERVICES
+--------
+Services/RecurrenceService.cs
+  - GenerateRecurringInstancesAsync:
+      Overlap check now uses  e.IsAvalanche == template.IsAvalanche
+      so recurring Lavin exceptions only conflict with other Lavin exceptions
+  - Template copy: IsAvalanche = template.IsAvalanche
+
+CONTROLLERS
+-----------
+Controllers/ExceptionController.cs
+  - Constructor: added  IOptions<SystemSettings> systemSettings  injection
+  - CreateAjax:
+      Guard added: if isAvalanche=true and AvalancheEnabled=false → reject
+      Existing message validation (audio file required) unchanged
+  - EditAjax:
+      Same guard as CreateAjax (also covers convert-to-recurring path)
+      IsAvalanche preserved through update and series conversion
+
+Controllers/ScheduleController.cs
+  - GetScheduleStatusJson:
+      isAvalancheActive = avalancheEnabled && status.IsAvalancheActive
+      avalancheAudioFile = avalancheEnabled ? status.AvalancheAudioFile : null
+  - Status action: unchanged (banner suppressed in view via SystemSettings inject)
+
+VIEWS
+-----
+Views/Schedule/Calendar.cshtml
+  - Lavin button (red, top-right of calendar toolbar)
+  - Lavin modal (separate from exception modal):
+      Fields: Name, Start, End, Message (required)
+      Footer: Delete button (hidden until editing), Cancel, Save
+  - Both button and modal wrapped in @if (SystemSettings.Value.AvalancheEnabled)
+  - JavaScript:
+      lavinModal init, lavinBtn click, lavinSaveBtn click, lavinDeleteBtn click
+      All Lavin JS wrapped in @if (AvalancheEnabled) — prevents JS crash when
+      feature is disabled (null element crash would break holiday import button)
+      eventClick: Lavin events branch wrapped in @if (AvalancheEnabled)
+  - eventClassNames: adds 'avalanche-slim' CSS class to Lavin events
+  - eventOverlap: XOR rule — allows overlap only when exactly one event is Lavin
+  - eventDidMount: regular events forced to 100% width; Lavin events right 30%
+
+Views/Schedule/Status.cshtml
+  - Yellow alert banner when IsAvalancheActive && AvalancheEnabled
+  - Shows audio file name (with PlayMessage lookup in TAS mode)
+
+CONFIGURATION
+-------------
+appsettings.json
+  "SystemSettings": {
+    "AvalancheEnabled": true    // set to false to disable Lavin entirely
+  }
+
+
+================================================================================
+TESTS
+================================================================================
+
+Project: SchedulerWeb.Tests (xUnit, net8.0)
+File: SchedulerWeb.Tests/RecurrenceServiceTests.cs
+
+Avalanche-related test cases added:
+  - AvalancheDoesNotConflictWithRegularException
+      Verifies that a Lavin exception does not skip a date occupied by a
+      regular exception (they coexist)
+  - RegularDoesNotConflictWithAvalancheException
+      Verifies the reverse direction
+  - AvalancheConflictsWithAvalanche
+      Verifies that a Lavin exception DOES skip a date already occupied by
+      another Lavin exception
+
+All 15 tests in RecurrenceServiceTests.cs pass.
+
+
+================================================================================
+DEPLOYMENT CHECKLIST
+================================================================================
+
+DATABASE:
+  [ ] Run Database/migration_add_IsAvalanche.sql against Scheduler2
+      Verify output: "Column IsAvalanche added" + "Migration complete"
+      (If already run: "Column IsAvalanche already exists. Skipping." is fine)
+
+APPLICATION:
+  [ ] Stop IIS Application Pool
+  [ ] Deploy updated application binaries
+  [ ] Start IIS Application Pool
+
+CONFIGURATION:
+  [ ] Confirm AvalancheEnabled value in appsettings.json:
+        true  = feature visible and active (recommended for rollout)
+        false = feature hidden; no UI, server rejects all Lavin requests
+
+VERIFICATION:
+  [ ] Open calendar → "Lavin" button visible (if AvalancheEnabled = true)
+  [ ] Create a Lavin exception → orange event appears in right column
+  [ ] Open /Schedule/Status/ with active Lavin → yellow banner shown
+  [ ] Call usp_GetScheduleStatus for that schedule → IsAvalancheActive = 1
+  [ ] Set AvalancheEnabled = false → Lavin button disappears
+  [ ] Confirm holiday import button still works with AvalancheEnabled = false
+
+
+================================================================================
+BACKWARD COMPATIBILITY
+================================================================================
+
+  Existing exceptions:           No impact (IsAvalanche defaults to 0)
+  Existing SP callers (IVR):     New columns appended to end of result set;
+                                 existing column positions unchanged
+  AvalancheEnabled default:      true — feature is on after deploy unless
+                                 explicitly set to false
+  Schedules with no Lavin:       IsAvalancheActive = 0, AvalancheAudioFile = ''
+                                 (same as before migration)
+
+
+================================================================================
+KNOWN LIMITATIONS
+================================================================================
+
+  1. Lavin exceptions cannot be made recurring (by design — emergency broadcasts
+     are typically ad-hoc, not scheduled in advance as a series)
+  2. If AvalancheEnabled is switched from true to false after Lavin exceptions
+     have been created, those rows remain in the database but are suppressed
+     by the feature flag at every layer. Re-enabling will make them visible again.
+     Manual cleanup via SQL is possible if permanent removal is desired:
+       DELETE FROM ScheduleExceptions WHERE IsAvalanche = 1
+
+
+================================================================================
+SIGN-OFF
+================================================================================
+
+Developed By:  Nandersson
+AI Assistant:  Claude (Anthropic)
+Date:          March 30, 2026
+Status:        Feature complete — ready for deployment
+
+================================================================================

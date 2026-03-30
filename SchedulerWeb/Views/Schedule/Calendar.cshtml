@@ -613,6 +613,9 @@
             document.getElementById('redirectNumber').addEventListener('input', updateClearCallState);
             document.getElementById('status').addEventListener('change', updateClearCallState);
 
+                    @if (SystemSettings.Value.AvalancheEnabled)
+        {
+        <text>
                     // Lavin modal
         var lavinModal = new bootstrap.Modal(document.getElementById('lavinModal'));
 
@@ -688,6 +691,8 @@
             })
             .catch(err => alert('Fel vid borttagning: ' + err));
         });
+        </text>
+        }
 
                     // Holiday import functionality
         var holidayModal = new bootstrap.Modal(document.getElementById('holidayModal'));
@@ -997,6 +1002,9 @@ document.getElementById('importHolidaysBtn').addEventListener('click', function(
 
                         var event = info.event;
 
+                        @if (SystemSettings.Value.AvalancheEnabled)
+                        {
+                        <text>
                         // Lavin events open the dedicated Lavin modal
                         if (event.extendedProps.isAvalanche) {
                             document.getElementById('lavinExceptionId').value = event.id;
@@ -1007,6 +1015,8 @@ document.getElementById('importHolidaysBtn').addEventListener('click', function(
                             document.getElementById('lavinDeleteBtn').style.display = 'block';
                             lavinModal.show();
                             return;
+                        }
+                        </text>
                         }
                         document.getElementById('exceptionId').value = event.id;
                         document.getElementById('exceptionName').value = event.title;

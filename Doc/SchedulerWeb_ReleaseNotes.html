@@ -177,6 +177,119 @@
     <div class="legend-item"><div class="legend-dot" style="background:var(--danger)"></div> Borttaget</div>
   </div>
 
+  <!-- v1.6 -->
+  <div class="version-block">
+    <div class="version-header">
+      <span class="version-tag">v1.6</span>
+      <span class="version-date">2026-03-30</span>
+      <span class="version-title">Lavin (Avalanche) — prioriterat nödmeddelande</span>
+    </div>
+
+    <div class="category">
+      <div class="category-label">Ny funktion — Lavin</div>
+
+      <div class="entry">
+        <div class="bullet new"></div>
+        <div class="entry-body">
+          <strong>Lavin-avvikelse</strong><span class="tag new">ny</span>
+          <div class="detail">Dedikerat undantagsläge för nödmeddelanden som spelas upp FÖRE det ordinarie IVR-flödet. Lavin åsidosätter inte befintliga öppettider eller avvikelser — det är additivt. Dedikerad modal med obligatoriskt ljudfält, separat orange visning (höger 30 % av kolumnen) i kalendern. Överlappningsregler: Lavin&nbsp;↔&nbsp;Lavin blockeras; Lavin&nbsp;↔&nbsp;Reguljär tillåts.</div>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="bullet new"></div>
+        <div class="entry-body">
+          <strong>Statussida — Lavin aktiv-banner</strong><span class="tag new">ny</span>
+          <div class="detail">Gul varningsbanner visas högst upp på /Schedule/Status/ när en Lavin-avvikelse är aktiv just nu. Visar aktivt ljudfilnamn (med PlayMessage-uppslag i TAS-läge).</div>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="bullet new"></div>
+        <div class="entry-body">
+          <strong>IVR-integration — usp_GetScheduleStatus utökad</strong><span class="tag new">ny</span>
+          <div class="detail">SP returnerar två nya kolumner sist i resultatet: <code>IsAvalancheActive BIT</code> och <code>AvalancheAudioFile NVARCHAR(255)</code>. Alla befintliga kolumner och positioner är oförändrade. IVR-skript spelar Lavin-ljudet först och fortsätter sedan med normalt samtalsflöde.</div>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="bullet new"></div>
+        <div class="entry-body">
+          <strong>Funktionsflagga — AvalancheEnabled</strong><span class="tag new">ny</span>
+          <div class="detail">Hela Lavin-funktionen kan slås av via <code>appsettings.json → SystemSettings → AvalancheEnabled: false</code>. När av: knapp och modal renderas inte, servern avvisar alla POST med isAvalanche=true, API returnerar false/null, statusbanner döljs. Standard: true.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="category">
+      <div class="category-label">Databasändringar</div>
+
+      <div class="entry">
+        <div class="bullet new"></div>
+        <div class="entry-body">
+          <strong>ScheduleExceptions.IsAvalanche — ny kolumn</strong><span class="tag new">ny</span>
+          <div class="detail"><code>ALTER TABLE ScheduleExceptions ADD IsAvalanche BIT NOT NULL DEFAULT 0</code>. Befintliga rader påverkas inte (DEFAULT 0). Migrationsfil: <code>Database/migration_add_IsAvalanche.sql</code> — idempotent, säker att köra om.</div>
+        </div>
+      </div>
+
+      <div class="entry">
+        <div class="bullet change"></div>
+        <div class="entry-body">
+          <strong>usp_GetScheduleStatus uppdaterad</strong><span class="tag change">ändring</span>
+          <div class="detail">Befintlig logik filtrerar nu explicit på <code>IsAvalanche = 0</code>. Nytt additivt Lavin-block i slutet returnerar <code>IsAvalancheActive</code> och <code>AvalancheAudioFile</code>. Befintliga outputkolumner och SP-signatur oförändrade.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="category">
+      <div class="category-label">Buggfix</div>
+
+      <div class="entry">
+        <div class="bullet fix"></div>
+        <div class="entry-body">
+          <strong>Helgdagsimport slutade fungera när AvalancheEnabled = false</strong><span class="tag fix">fix</span>
+          <div class="detail"><code>new bootstrap.Modal(null)</code> kastade ett undantag i script-blocket när #lavinModal saknades i DOM, vilket förhindrade initialisering av holidayModal och klicklyssnare. Lavin-JS nu inlindat i <code>@if (AvalancheEnabled)</code> via Razor.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="category">
+      <div class="category-label">Tester</div>
+
+      <div class="entry">
+        <div class="bullet new"></div>
+        <div class="entry-body">
+          <strong>RecurrenceServiceTests — Lavin-överlappningsfall</strong><span class="tag new">ny</span>
+          <div class="detail">Tre nya testfall: Lavin kolliderar ej med reguljär, reguljär kolliderar ej med Lavin, Lavin blockeras av annan Lavin. Samtliga 15 tester i RecurrenceServiceTests.cs är godkända.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="category">
+      <div class="category-label">Ändrade filer</div>
+      <div class="entry">
+        <div class="bullet change"></div>
+        <div class="entry-body">
+          <div class="detail">
+            Database/migration_add_IsAvalanche.sql (ny) &middot;
+            Models/Schedule.cs &middot;
+            Models/SystemSettings.cs &middot;
+            Models/ViewModels/ScheduleViewModel.cs &middot;
+            Data/IScheduleRepository.cs &middot;
+            Data/ScheduleRepository.cs &middot;
+            Services/RecurrenceService.cs &middot;
+            Controllers/ExceptionController.cs &middot;
+            Controllers/ScheduleController.cs &middot;
+            Views/Schedule/Calendar.cshtml &middot;
+            Views/Schedule/Status.cshtml &middot;
+            appsettings.json &middot;
+            SchedulerWeb.Tests/RecurrenceServiceTests.cs
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- v1.5 -->
   <div class="version-block">
     <div class="version-header">
@@ -624,7 +737,7 @@
 
   <footer>
     <span>SchedulerWeb &middot; github.com/nian1970/SchedulerWeb</span>
-    <span>Genererad 2026-03-17</span>
+    <span>Genererad 2026-03-30</span>
   </footer>
 
 </div>
