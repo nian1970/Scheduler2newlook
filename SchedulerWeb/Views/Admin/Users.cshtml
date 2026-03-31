@@ -38,7 +38,6 @@
                     <th>Login ID</th>
                     <th>Namn</th>
                     <th>Roll</th>
-                    <th>Status</th>
                     <th>Tenants</th>
                     <th>Default tenant</th>
                     <th>Senaste login</th>
@@ -55,16 +54,6 @@
                             <span class="badge @u.UserRole.BadgeClass()">
                                 @u.UserRole.DisplayName()
                             </span>
-                        </td>
-                        <td>
-                            @if (u.IsActive)
-                            {
-                                <span class="badge bg-success">Aktivt</span>
-                            }
-                            else
-                            {
-                                <span class="badge bg-secondary">Inaktivt</span>
-                            }
                         </td>
                         <td>@u.TenantCount</td>
                         <td>@u.DefaultTenantName</td>

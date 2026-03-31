@@ -9,6 +9,7 @@
         : null;
 
     var todayDow = (int)DateTime.Now.DayOfWeek;
+    var currentStatus = (SchedulerWeb.Data.ScheduleStatusResult?)ViewBag.CurrentStatus;
 }
 
 
@@ -61,13 +62,13 @@
 
                         <dt class="col-sm-4">Status:</dt>
                         <dd class="col-sm-8">
-                            @if (Model.Schedule.IsActive)
+                            @if (currentStatus?.Status == "Open")
                             {
-                                <span class="badge bg-success">Active</span>
+                                <span class="badge bg-success"><i class="bi bi-unlock"></i> Öppet</span>
                             }
                             else
                             {
-                                <span class="badge bg-danger">Inactive</span>
+                                <span class="badge bg-danger"><i class="bi bi-lock"></i> Stängt</span>
                             }
                         </dd>
 

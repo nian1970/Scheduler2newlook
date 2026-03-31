@@ -210,6 +210,7 @@ namespace SchedulerWeb.Controllers
                 UpcomingExceptions = await _repository.GetExceptionsAsync(id, DateTime.Now, DateTime.Now.AddMonths(12))
             };
 
+            ViewBag.CurrentStatus = await _repository.GetScheduleStatusAsync(id, DateTime.Now);
             ViewBag.CanEdit = await CanUserEditScheduleAsync(currentUser, id);
             HttpContext.Session.SetInt32("SelectedTenantID", schedule.TenantID);
 
