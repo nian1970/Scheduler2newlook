@@ -314,7 +314,7 @@
                                                                 var msgMain = playMsgs?.FirstOrDefault(m => m.PlayMessageNum.ToString() == hour.ClosedMessageAudioFile);
                                                                 var displayMain = msgMain != null
                                                                     ? $"{msgMain.MessageName} ({hour.ClosedMessageAudioFile})"
-                                                                    : (hour.ClosedMessageAudioFile ?? "");
+                                                                    : (hour.ClosedMessageAudioFile ?? "-");
                                                             }
                                                             <span class="text-muted">@(SystemSettings.Value.IsOAS ? "Meddelande ID:" : "Meddelande:")</span>
                                                             <code>@displayMain</code>
