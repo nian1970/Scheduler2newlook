@@ -260,7 +260,7 @@
                                                                     <div class="ms-2 mt-1">
                                                                         <span class="badge bg-info">Efter P1</span>
                                                                         <span class="text-muted">@(SystemSettings.Value.IsOAS ? "Meddelande ID:" : "Meddelande:")</span> <code>@display1</code>
-                                                                        → <span class="text-muted">Vidarekoppla</span> <code>@(hour.Closed1_RedirectToNumber ?? "-")</code>
+                                                                        , <span class="text-muted">Vidarekoppla:</span> <code>@(hour.Closed1_RedirectToNumber ?? "-")</code>
                                                                         @if (hour.Closed1_ClearCall.HasValue)
                                                                         {
                                                                             <span>, Avsluta Samtal: <strong class="@(hour.Closed1_ClearCall.Value ? "text-danger" : "text-success")">@(hour.Closed1_ClearCall.Value ? "Ja" : "Nej")</strong></span>
@@ -274,7 +274,7 @@
                                                                     <div class="ms-2 mt-1">
                                                                         <span class="badge bg-info">Efter P2</span>
                                                                         <span class="text-muted">@(SystemSettings.Value.IsOAS ? "Meddelande ID:" : "Meddelande:")</span> <code>@display2</code>
-                                                                        → <span class="text-muted">Vidarekoppla</span> <code>@(hour.Closed2_RedirectToNumber ?? "-")</code>
+                                                                        , <span class="text-muted">Vidarekoppla:</span> <code>@(hour.Closed2_RedirectToNumber ?? "-")</code>
                                                                         @if (hour.Closed2_ClearCall.HasValue)
                                                                         {
                                                                             <span>, Avsluta Samtal: <strong class="@(hour.Closed2_ClearCall.Value ? "text-danger" : "text-success")">@(hour.Closed2_ClearCall.Value ? "Ja" : "Nej")</strong></span>
@@ -288,7 +288,7 @@
                                                                     <div class="ms-2 mt-1">
                                                                         <span class="badge bg-info">Efter P3</span>
                                                                         <span class="text-muted">@(SystemSettings.Value.IsOAS ? "Meddelande ID:" : "Meddelande:")</span> <code>@display3</code>
-                                                                        → <span class="text-muted">Vidarekoppla</span> <code>@(hour.Closed3_RedirectToNumber ?? "-")</code>
+                                                                        , <span class="text-muted">Vidarekoppla:</span> <code>@(hour.Closed3_RedirectToNumber ?? "-")</code>
                                                                         @if (hour.Closed3_ClearCall.HasValue)
                                                                         {
                                                                             <span>, Avsluta Samtal: <strong class="@(hour.Closed3_ClearCall.Value ? "text-danger" : "text-success")">@(hour.Closed3_ClearCall.Value ? "Ja" : "Nej")</strong></span>
@@ -318,7 +318,7 @@
                                                             }
                                                             <span class="text-muted">@(SystemSettings.Value.IsOAS ? "Meddelande ID:" : "Meddelande:")</span>
                                                             <code>@displayMain</code>
-                                                            → <span class="text-muted">Vidarekoppla</span> <code>@(hour.RedirectToNumber ?? "-")</code>
+                                                            , <span class="text-muted">Vidarekoppla:</span> <code>@(hour.RedirectToNumber ?? "-")</code>
                                                             , Avsluta Samtal: <strong class="@(hour.ClearCall ? "text-danger" : "text-success")">@(hour.ClearCall ? "Ja" : "Nej")</strong>
                                                         </div>
                                                     </div>
@@ -362,7 +362,7 @@
                                         <th>Typ</th>
                                         <th>Status</th>
                                         <th>Ljudfil</th>
-                                        <th>Vidarebefodra till</th>
+                                        <th>Vidarekoppla till</th>
                                     </tr>
                                 </thead>
                                 <tbody>

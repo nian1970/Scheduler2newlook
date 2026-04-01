@@ -3,8 +3,8 @@ namespace SchedulerWeb
 {
     public static class BuildInfo
     {
-        public const string Version = "1.0.260331.2332";
-        public const string BuildDate = "2026-03-31 23:32";
-        public const string BuildMachine = "MIRANDA";
+        public const string Version = "1.0.260401.1820";
+        public const string BuildDate = "2026-04-01 18:20";
+        public const string BuildMachine = "SE-SOI-20240911";
     }
 }
