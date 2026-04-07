@@ -1,0 +1,152 @@
+Imports System
+Imports SMScriptBox
+Imports Microsoft.VisualBasic
+Imports System.Data
+Imports System.Data.SqlClient
+
+<Serializable()> Public Class Script
+    Sub New()
+    End Sub
+    
+    Shared Sub Main()
+        FlowContext.SetResult(0)
+        FlowContext.Print("###### VB START - Schedule Status Check ######")
+        
+       Dim debug As Long = 0 'FlowContext.GetVariable("@debug")
+        Dim scheduleId As String = FlowContext.GetVariable("@Schedule_ID")
+        Dim ConnectionString As String = FlowContext.GetVariable("@ConnString")
+        Dim CC As Long
+        Dim status As String = ""
+        Dim message As String = ""
+        Dim MessageID as long
+	Dim redirectNumber As String = ""
+        Dim clearCall As Boolean = False  ' ? CHANGED: Boolean instead of String
+        Dim ErrorMsg As String = ""
+	Dim exceptionType As String = ""
+	'Dim exceptionTypeId As Integer = 0
+	Dim isAvalancheActive As Boolean = False
+	Dim avalancheAudioFile As String = ""
+	Dim AvalancheID as long
+        
+	' SQL Query
+        Dim CommandString As String = "EXEC usp_GetScheduleStatus @ScheduleID = @ScheduleID"
+        
+        Using con As New SqlConnection(ConnectionString)
+            Try
+                con.Open()
+                Using cmd As New SqlCommand(CommandString, con)
+                    cmd.Parameters.AddWithValue("@ScheduleID", scheduleId)
+                    
+                    Using lrd As SqlDataReader = cmd.ExecuteReader()
+                        If lrd.Read() Then
+                            status = If(Not lrd.IsDBNull(lrd.GetOrdinal("Status")), lrd("Status").ToString(), "Error")
+                            message = If(Not lrd.IsDBNull(lrd.GetOrdinal("Message")), lrd("Message").ToString(), "")
+                            redirectNumber = If(Not lrd.IsDBNull(lrd.GetOrdinal("RedirectNumber")), lrd("RedirectNumber").ToString(), "")
+                            clearCall = If(Not lrd.IsDBNull(lrd.GetOrdinal("ClearCall")), CBool(lrd("ClearCall")), False)
+                            Dim audioRaw As String = If(Not lrd.IsDBNull(lrd.GetOrdinal("AudioFile")), lrd("AudioFile").ToString().Trim(), "")
+							MessageID = If(audioRaw <> "", CLng(audioRaw), 0)
+							exceptionType = If(Not lrd.IsDBNull(lrd.GetOrdinal("ExceptionType")), lrd("ExceptionType").ToString(), "")
+                            isAvalancheActive = If(Not lrd.IsDBNull(lrd.GetOrdinal("IsAvalancheActive")), CBool(lrd("IsAvalancheActive")), False)
+                            avalancheAudioFile = If(Not lrd.IsDBNull(lrd.GetOrdinal("AvalancheAudioFile")), lrd("AvalancheAudioFile").ToString().Trim(), "")
+							AvalancheID = If(avalancheAudioFile <> "", CLng(avalancheAudioFile), 0)
+                        Else
+                            status = "Error"
+                            message = "No schedule data returned"
+                        End If
+                    End Using
+                End Using
+            Catch ex As Exception
+                ErrorMsg = "Schedule check error: " & ex.Message
+                FlowContext.Print(ErrorMsg)
+                status = "Error"
+                message = "Database connection failed"
+            End Try
+        End Using
+        
+        ' Debug output
+        If debug = 1 Then
+            FlowContext.Print("######## SCHEDULE DEBUG ############")
+            FlowContext.Print("### Schedule_ID = " & scheduleId)
+            FlowContext.Print("### Status = " & status)
+            FlowContext.Print("### Message = " & message)
+            FlowContext.Print("### MessageID = " & MessageID)
+            FlowContext.Print("### RedirectNumber = " & redirectNumber)
+            FlowContext.Print("### ClearCall = " & clearCall.ToString())  ' ? CHANGED: Convert to string for printing
+			FlowContext.Print("### ExceptionType = " & exceptionType)
+			'FlowContext.Print("### ExceptionTypeID = " & exceptionTypeId)
+			FlowContext.Print("### IsAvalancheActive = " & isAvalancheActive.ToString())
+			FlowContext.Print("### AvalancheAudioFile = " & avalancheAudioFile)
+        End If
+        
+		If clearCall Then
+			CC = 1
+		Else
+			CC = 0
+		End If
+		
+        ' Store results in flow variables
+        FlowContext.SetVariable("@ScheduleStatus", status)
+        FlowContext.SetVariable("@ScheduleMessage", message)
+        FlowContext.SetVariable("@MessageID", MessageID)
+        FlowContext.SetVariable("@RedirectNumber", redirectNumber)
+        FlowContext.SetVariable("@ClearCall", CC)  ' ? Now passes Boolean directly
+		FlowContext.SetVariable("@exceptionType", exceptionType)
+        'FlowContext.SetVariable("@exceptionTypeId", exceptionTypeId)
+		FlowContext.SetVariable("@IsAvalancheActive", If(isAvalancheActive, 1L, 0L))
+		FlowContext.SetVariable("@AvalancheID", AvalancheID)
+
+		FlowContext.SetVariable("@vbResult",3)
+		
+        ' Set result based on status
+		status = status.ToLower()
+		
+		Select Case status
+			Case "open"
+				' OPEN: Never clear calls, only play messages or redirect
+				If redirectNumber <> "" And MessageID <> 0 Then
+					FlowContext.SetResult(3)  ' Play message, then redirect
+					FlowContext.SetVariable("@vbResult",3)
+				ElseIf redirectNumber <> "" And MessageID = 0 Then
+					FlowContext.SetResult(2)  ' Redirect immediately (no message)
+					FlowContext.SetVariable("@vbResult",2)
+				ElseIf MessageID <> 0 Then
+					FlowContext.SetResult(1)  ' Play message, continue normal flow
+					FlowContext.SetVariable("@vbResult",1)
+				Else
+					FlowContext.SetResult(0)  ' No message, continue normal flow
+					FlowContext.SetVariable("@vbResult",0)
+				End If
+			
+			Case "closed"
+				' CLOSED: Must either clear call OR redirect (message optional in both)
+				If redirectNumber <> "" And MessageID <> 0 Then
+					FlowContext.SetResult(4)  ' Play message, then redirect
+					FlowContext.SetVariable("@vbResult",4)
+				ElseIf redirectNumber <> "" And MessageID = 0 Then
+					FlowContext.SetResult(5)  ' Redirect immediately (no message)
+					FlowContext.SetVariable("@vbResult",5)
+				ElseIf CC = 1 And MessageID <> 0 Then
+					FlowContext.SetResult(6)  ' Play message, then clear call
+					FlowContext.SetVariable("@vbResult",6)
+				ElseIf CC = 1 And MessageID = 0 Then
+					FlowContext.SetResult(7)  ' Clear call immediately (no message)
+					FlowContext.SetVariable("@vbResult",7)
+				ElseIf CC = 0 And MessageID <> 0 Then
+					FlowContext.SetResult(8)  ' Play message, then Continue
+					FlowContext.SetVariable("@vbResult",8)
+				ElseIf CC = 0 And MessageID = 0 Then
+					FlowContext.SetResult(8)  ' Just Continue
+					FlowContext.SetVariable("@vbResult",8)
+				Else
+					FlowContext.SetResult(9)  ' CLOSED but no ClearCall or Redirect - invalid config
+					FlowContext.SetVariable("@vbResult",9)
+				End If
+			
+			Case Else
+				FlowContext.SetResult(9)  ' Unknown schedule status
+				FlowContext.SetVariable("@vbResult",9)
+		End Select
+		       
+        FlowContext.Print("###### VB END ######")
+    End Sub
+End Class
