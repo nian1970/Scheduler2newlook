@@ -151,6 +151,9 @@ namespace SchedulerWeb.Controllers
         [HttpGet]
         public async Task<IActionResult> CreateUser()
         {
+            if (!_settings.LocalUserCreation)
+                return NotFound();
+
             var myRole = CurrentUserRole;
             var myTenantId = CurrentUserTenantId;
 
@@ -173,6 +176,9 @@ namespace SchedulerWeb.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> CreateUser(CreateUserViewModel vm)
         {
+            if (!_settings.LocalUserCreation)
+                return NotFound();
+
             var myRole = CurrentUserRole;
             var myTenantId = CurrentUserTenantId;
 
